@@ -17,6 +17,8 @@ pub(crate) enum Error {
     InvalidName,
     InvalidMove,
     InvalidVariation,
+    InvalidAnnotation,
+    AmbiguousLegacyComments,
     InvalidStart,
     UnsupportedVariant,
     MissingEnd,
@@ -478,7 +480,11 @@ fn decode_move(b: &Board, lists: &PieceLists, byte: u8, cursor: &mut Cursor<'_>)
         Role::Rook => (rook_target(from, code), None),
         Role::Queen => {
             let to = if code == from.file() {
-                square(i32::from(cursor.byte()?) - 64)?
+                let to = square(i32::from(cursor.byte()?) - 64)?;
+                if from.file().abs_diff(to.file()) != from.rank().abs_diff(to.rank()) {
+                    return Err(Error::InvalidMove);
+                }
+                to
             } else {
                 rook_target(from, code)
             };
@@ -545,6 +551,127 @@ pub(crate) enum Event<'a, 'b> {
     VariationEnd,
     CommentBytes(&'a [u8]),
 }
+/// Stable physical traversal ordinal, zero is the game start. Every move
+/// and variation start has one ordinal; returning from a variation restores
+/// the enclosing move target. Not a portable record identity.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct AnnotationTarget(pub u32);
+
+#[derive(Default)]
+pub(crate) struct AnnotationScratch {
+    moves: Scratch,
+    marks: Vec<AnnotationTarget>,
+    parents: Vec<AnnotationTarget>,
+}
+
+#[derive(Debug)]
+pub(crate) enum AnnotatedEvent<'a, 'b> {
+    Physical {
+        target: AnnotationTarget,
+        event: Event<'a, 'b>,
+    },
+    Comment {
+        target: AnnotationTarget,
+        bytes: &'a [u8],
+    },
+}
+
+/// Strict annotation pass: borrow comment bytes, associate them with game,
+/// move or variation start, keep every raw NAG and tag. No strings/trees.
+/// A caller must discard provisional output on error.
+pub(crate) fn scan_annotated<'a>(
+    bytes: &'a [u8],
+    scratch: &mut AnnotationScratch,
+    mut visit: impl for<'b> FnMut(AnnotatedEvent<'a, 'b>),
+) -> Result<()> {
+    scratch.marks.clear();
+    scratch.parents.clear();
+    let mut target = AnnotationTarget(0);
+    let mut last = 0u32;
+    let mut variation = false;
+    let mut tail = &[][..];
+    let mut failure = None;
+    scan(bytes, &mut scratch.moves, |event| {
+        if failure.is_some() {
+            return;
+        }
+        let updated = (|| -> Result<()> {
+            match &event {
+                Event::Move { .. } | Event::VariationStart => {
+                    if matches!(event, Event::VariationStart) {
+                        variation = true;
+                        scratch
+                            .parents
+                            .try_reserve(1)
+                            .map_err(|_| Error::ResourceLimit)?;
+                        scratch.parents.push(target);
+                    }
+                    last = last.checked_add(1).ok_or(Error::ResourceLimit)?;
+                    target = AnnotationTarget(last);
+                }
+                Event::VariationEnd => {
+                    target = scratch.parents.pop().ok_or(Error::InvalidVariation)?;
+                }
+                Event::CommentMark => {
+                    if scratch.marks.last().is_some_and(|x| x.0 >= target.0) {
+                        // Noncanonical repeated or out-of-order targets need
+                        // independent historical format evidence, not guessing.
+                        return Err(Error::InvalidAnnotation);
+                    }
+                    scratch
+                        .marks
+                        .try_reserve(1)
+                        .map_err(|_| Error::ResourceLimit)?;
+                    scratch.marks.push(target);
+                }
+                Event::CommentBytes(b) => tail = b,
+                _ => {}
+            }
+            Ok(())
+        })();
+        if let Err(e) = updated {
+            failure = Some(e);
+            return;
+        }
+        visit(AnnotatedEvent::Physical { target, event });
+    })?;
+    if let Some(e) = failure {
+        return Err(e);
+    }
+    let mut cursor = Cursor {
+        bytes: tail,
+        pos: 0,
+    };
+    for &target in &scratch.marks {
+        let comment = cursor.cstring().map_err(|_| Error::InvalidAnnotation)?;
+        visit(AnnotatedEvent::Comment {
+            target,
+            bytes: comment,
+        });
+    }
+    if cursor.remaining() != 0 {
+        // Legacy unmarked/hybrid strings are defined for sequential nodes.
+        // Variation end-marker traversal differs between historical readers;
+        // do not silently misattach those strings until oracle-qualified.
+        if variation {
+            return Err(Error::AmbiguousLegacyComments);
+        }
+        let mut next = scratch.marks.last().map_or(0, |t| t.0 + 1);
+        while cursor.remaining() != 0 {
+            if next > last {
+                return Err(Error::InvalidAnnotation);
+            }
+            let comment = cursor.cstring().map_err(|_| Error::InvalidAnnotation)?;
+            visit(AnnotatedEvent::Comment {
+                target: AnnotationTarget(next),
+                bytes: comment,
+            });
+            next += 1;
+        }
+    }
+    Ok(())
+}
+
 // Raw streaming physical events. Comment association and portable exchange
 // remain separate tasks. A successful scan validates the complete move stream,
 // not the complete logical record. Scratch is reused across games.
@@ -662,6 +789,184 @@ pub(crate) fn scan<'a>(
             }
         }
     }
+}
+
+/// Encode one canonical move using the current SCID physical piece slots.
+/// Opcode geometry is adapted from Brett; the only chess authority is
+/// GigaChess MoveEvent and the validated Board96 replay.
+fn encode_word(lists: &PieceLists, facts: MoveEvent, out: &mut Vec<u8>) -> Result<()> {
+    let MoveAction::Piece {
+        mover,
+        from,
+        to,
+        resulting_role,
+        castle_rook,
+        ..
+    } = facts.action
+    else {
+        out.push(0);
+        return Ok(());
+    };
+    let slot = lists.slot(color_index(facts.side), from)? as u8;
+    let df = i32::from(to.file()) - i32::from(from.file());
+    let dr = i32::from(to.rank()) - i32::from(from.rank());
+    let delta = i32::from(to.0) - i32::from(from.0);
+    let mut extension = None;
+    let code = if castle_rook.is_some() {
+        if slot != 0 {
+            return Err(Error::InvalidMove);
+        }
+        if df > 0 { 10 } else { 9 }
+    } else {
+        match mover.role {
+            Role::Pawn => {
+                let step = delta * if facts.side == Color::White { 1 } else { -1 };
+                if step == 16 {
+                    15
+                } else {
+                    let base = match step {
+                        7 => 0,
+                        8 => 1,
+                        9 => 2,
+                        _ => return Err(Error::InvalidMove),
+                    };
+                    base + match resulting_role {
+                        Role::Pawn => 0,
+                        Role::Queen => 3,
+                        Role::Rook => 6,
+                        Role::Bishop => 9,
+                        Role::Knight => 12,
+                        _ => return Err(Error::InvalidMove),
+                    }
+                }
+            }
+            Role::Knight => {
+                [-17, -15, -10, -6, 6, 10, 15, 17]
+                    .iter()
+                    .position(|&d| d == delta)
+                    .ok_or(Error::InvalidMove)? as u8
+                    + 1
+            }
+            Role::King => {
+                [-9, -8, -7, -1, 1, 7, 8, 9]
+                    .iter()
+                    .position(|&d| d == delta)
+                    .ok_or(Error::InvalidMove)? as u8
+                    + 1
+            }
+            Role::Bishop => to.file() + if df * dr < 0 { 8 } else { 0 },
+            Role::Rook | Role::Queen => {
+                if dr == 0 {
+                    to.file()
+                } else if df == 0 {
+                    8 + to.rank()
+                } else if mover.role == Role::Queen {
+                    extension = Some(64 + to.0);
+                    from.file()
+                } else {
+                    return Err(Error::InvalidMove);
+                }
+            }
+        }
+    };
+    out.push(slot << 4 | code);
+    if let Some(byte) = extension {
+        out.push(byte);
+    }
+    Ok(())
+}
+
+/// Diagnostic re-encoding of a physical SI4 record from decoded canonical
+/// moves. Raw tags/start prefix are retained exactly. Only sparse comment
+/// layout is accepted here; this is not a logical database creation API.
+pub(crate) fn rewrite_sparse_record(
+    bytes: &[u8],
+    scratch: &mut AnnotationScratch,
+    out: &mut Vec<u8>,
+) -> Result<()> {
+    out.clear();
+    out.try_reserve(bytes.len())
+        .map_err(|_| Error::ResourceLimit)?;
+    let mut c = Cursor { bytes, pos: 0 };
+    loop {
+        let n = c.byte()?;
+        if n == 0 {
+            break;
+        }
+        if n <= 240 {
+            c.take(n as usize)?;
+        }
+        let len = if n == 255 { 3 } else { c.byte()? as usize };
+        c.take(len)?;
+    }
+    let flags = c.byte()?;
+    if flags & 1 != 0 {
+        c.cstring()?;
+    }
+    out.extend_from_slice(&bytes[..c.pos]);
+    let mut current = None;
+    let mut parent = None;
+    let mut stack = Vec::new();
+    let mut failure = None;
+    let mut markers = 0;
+    let mut comments = 0;
+    scan_annotated(bytes, scratch, |event| {
+        if failure.is_some() {
+            return;
+        }
+        let result = (|| -> Result<()> {
+            match event {
+                AnnotatedEvent::Physical { event, .. } => match event {
+                    Event::Start { board, .. } => {
+                        current = Some(if flags & 1 != 0 {
+                            PieceLists::from_board(board)?
+                        } else {
+                            PieceLists::standard()
+                        });
+                    }
+                    Event::Move { facts, .. } => {
+                        let lists = current.as_mut().ok_or(Error::InvalidStart)?;
+                        parent = Some(*lists);
+                        encode_word(lists, facts, out)?;
+                        lists.apply(facts)?;
+                    }
+                    Event::Nag(n) => out.extend([11, n]),
+                    Event::CommentMark => {
+                        out.push(12);
+                        markers += 1;
+                    }
+                    Event::VariationStart => {
+                        stack.try_reserve(1).map_err(|_| Error::ResourceLimit)?;
+                        stack.push((current, parent));
+                        current = parent.take();
+                        out.push(13);
+                    }
+                    Event::VariationEnd => {
+                        (current, parent) = stack.pop().ok_or(Error::InvalidVariation)?;
+                        out.push(14);
+                    }
+                    Event::CommentBytes(_) => out.push(15),
+                    Event::Tag { .. } => {}
+                },
+                AnnotatedEvent::Comment { bytes, .. } => {
+                    comments += 1;
+                    out.extend_from_slice(bytes);
+                    out.push(0);
+                }
+            }
+            Ok(())
+        })();
+        if let Err(e) = result {
+            failure = Some(e);
+        }
+    })?;
+    if let Some(e) = failure {
+        return Err(e);
+    }
+    if markers != comments {
+        return Err(Error::AmbiguousLegacyComments);
+    }
+    Ok(())
 }
 
 // Adapted from Brett src/scid.rs; retains raw rating type nibbles.
@@ -1098,6 +1403,116 @@ mod selected_index_tests {
                 assert_eq!(r.reported_plies(), e.reported_plies);
                 assert_eq!(r.name_ids(), [e.white, e.black, e.event, e.site, e.round]);
             }
+        }
+    }
+}
+
+#[cfg(test)]
+mod annotation_tests {
+    use super::*;
+    fn comments(bytes: &[u8], scratch: &mut AnnotationScratch) -> Result<Vec<(u32, Vec<u8>)>> {
+        let mut got = Vec::new();
+        scan_annotated(bytes, scratch, |e| {
+            if let AnnotatedEvent::Comment { target, bytes } = e {
+                got.push((target.0, bytes.to_vec()))
+            }
+        })?;
+        Ok(got)
+    }
+    #[test]
+    fn sparse_root_move_nested_and_sibling_annotations() {
+        let mut bytes = vec![
+            0, 0, 12, 0xcf, 11, 220, 12, 13, 12, 0xbf, 12, 0xbf, 13, 12, 0xcf, 12, 14, 14, 13, 12,
+            0xaf, 12, 14, 0xcf, 12, 15,
+        ];
+        let expected = [
+            b"root".as_slice(),
+            b"e4",
+            b"before d4",
+            b"d4",
+            b"nested start",
+            b"e5",
+            b"sibling start",
+            b"c4",
+            b"main e5",
+        ];
+        for text in expected {
+            bytes.extend(text);
+            bytes.push(0);
+        }
+        let mut scratch = AnnotationScratch::default();
+        let got = comments(&bytes, &mut scratch).unwrap();
+        assert_eq!(
+            got.iter().map(|x| x.0).collect::<Vec<_>>(),
+            [0, 1, 2, 3, 5, 6, 7, 8, 9]
+        );
+        assert_eq!(
+            got.iter().map(|x| x.1.as_slice()).collect::<Vec<_>>(),
+            expected
+        );
+        let cap = scratch.marks.capacity();
+        assert_eq!(comments(&bytes, &mut scratch).unwrap(), got);
+        assert_eq!(scratch.marks.capacity(), cap);
+    }
+    #[test]
+    fn dense_and_hybrid_linear_comments_preserve_raw_bytes() {
+        let mut scratch = AnnotationScratch::default();
+        assert_eq!(
+            comments(b"\0\0\xcf\xcf\x0froot\0\0\xff\0", &mut scratch).unwrap(),
+            vec![(0, b"root".to_vec()), (1, vec![]), (2, vec![255])]
+        );
+        assert_eq!(
+            comments(b"\0\0\xcf\x0c\xcf\x0fmarked\0next\0", &mut scratch).unwrap(),
+            vec![(1, b"marked".to_vec()), (2, b"next".to_vec())]
+        );
+    }
+    #[test]
+    fn rejects_missing_unterminated_extra_and_ambiguous_comments() {
+        let mut scratch = AnnotationScratch::default();
+        for bytes in [
+            b"\0\0\x0c\x0f".as_slice(),
+            b"\0\0\x0c\x0fx",
+            b"\0\0\x0fa\0b\0",
+            b"\0\0\x0c\x0c\x0fa\0b\0",
+        ] {
+            assert!(comments(bytes, &mut scratch).is_err());
+        }
+        assert_eq!(
+            comments(b"\0\0\xcf\x0d\xbf\x0e\x0froot\0", &mut scratch),
+            Err(Error::AmbiguousLegacyComments)
+        );
+    }
+}
+
+#[cfg(test)]
+mod encoder_tests {
+    use super::*;
+    #[test]
+    fn reencode_canonical_moves_and_sparse_annotations() {
+        let mut scratch = AnnotationScratch::default();
+        let mut output = Vec::new();
+        let cases = [
+            vec![0, 0, 0xcf, 0xcf, 0x67, 0x22, 15],
+            vec![
+                0, 0, 12, 0xcf, 11, 220, 12, 13, 12, 0xbf, 14, 0xcf, 15, b'a', 0, b'b', 0, b'c', 0,
+            ],
+            vec![0, 0, 0xcf, 0x81, 0xc1, 0xbf, 0xc0, 0xb1, 15],
+            vec![0, 0, 0, 0, 15],
+        ];
+        for bytes in cases {
+            rewrite_sparse_record(&bytes, &mut scratch, &mut output).unwrap();
+            assert_eq!(bytes, output);
+        }
+        for (fen, moves) in [
+            ("r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1", vec![10, 9, 15]),
+            ("7k/P7/8/8/8/8/8/7K w - - 0 1", vec![0x1d, 15]),
+        ] {
+            let mut bytes = vec![0, 1];
+            bytes.extend(fen.as_bytes());
+            bytes.push(0);
+            bytes.extend(moves);
+            rewrite_sparse_record(&bytes, &mut scratch, &mut output).unwrap();
+            assert_eq!(bytes, output);
         }
     }
 }

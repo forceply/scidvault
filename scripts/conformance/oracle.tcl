@@ -1,0 +1,32 @@
+# Original test harness: official SCID public Tcl interface, no linked code.
+proc progressCallBack {args} {return}
+proc run {} {
+    global argv
+    lassign $argv mode input output
+    if {$mode eq "create"} {
+        set src [sc_base open PGN $input]
+        set dst [sc_base create SCID4 $output]
+        sc_base copygames $src dbfilter $dst
+        puts [sc_base numGames $dst]
+        sc_base close $dst
+        sc_base close $src
+    } elseif {$mode eq "export"} {
+        set src [sc_base open SCID4 $input]
+        set out [open $output w]
+        fconfigure $out -encoding utf-8 -translation lf
+        set n [sc_base numGames $src]
+        for {set i 1} {$i <= $n} {incr i} {
+            sc_game load $i
+            puts $out [sc_game pgn -tags 1 -comments 1 -variations 1 -symbols 0 -markCodes 0 -width 99999]
+            puts $out ""
+        }
+        close $out
+        sc_base close $src
+        puts $n
+    } else {error "unknown mode"}
+}
+if {[catch {run} err opts]} {
+    puts stderr [dict get $opts -errorinfo]
+    exit 1
+}
+exit 0

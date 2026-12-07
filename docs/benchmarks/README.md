@@ -121,3 +121,15 @@ buffered windows or another bounded sequential strategy before selecting
 the production scan implementation. No regression waiver or release gate
 is inferred from these measurements.
 [Raw measurements](evidence/file-backed-1339.json).
+
+## Complete Brett diagnostic
+
+Run [47934490689, full-with-brett](https://github.com/forceply/scidvault/actions/runs/47934490689/job/147031404692)
+passed exact ordered mainline hashes across all four implementations on
+both real-game corpora. Seven paired release samples at e2ff733.
+Results (median scan milliseconds, 1k / 25k): ScidVault 3.916 / 89.468;
+Brett 77.540 / 2151.182; scidtopgn 26.929 / 707.169; chess-scid-rw
+775.913 / 20710.299. Cached 25k opens: 3.254 / 45.083 / 11.291 /
+5.975 ms respectively. Brett generated 151,415 auxiliary bytes for 25k.
+The paths do different amounts of owned materialization: diagnostic only.
+Raw reports: evidence/47934490689-full-with-brett.

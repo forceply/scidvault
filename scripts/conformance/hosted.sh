@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+set -euo pipefail
+root="$(pwd)"
+work="$(mktemp -d "${RUNNER_TEMP}/independent-scid.XXXXXX")"
+mkdir -p evidence
+revision=4a0d935680980ef135db089d7292bac18f76b1ca
+git init -q "$work/scid"
+git -C "$work/scid" fetch --depth=1 https://github.com/benini/scid.git "$revision"
+git -C "$work/scid" checkout --detach FETCH_HEAD
+test "$(git -C "$work/scid" rev-parse HEAD)" = "$revision"
+printf '%s\n' "$revision" > evidence/oracle-revision.txt
+git rev-parse HEAD > evidence/scidvault-revision.txt
+rustc -vV > evidence/compiler.txt
+cmake -S "$work/scid" -B "$work/build" -DCMAKE_BUILD_TYPE=Release -DCMAKE_INTERPROCEDURAL_OPTIMIZATION_RELEASE=OFF
+cmake --build "$work/build" --target scid --parallel 2
+oracle="$work/build/scid"
+tool="$root/target/release/examples/native_conformance"
+cargo build --release --locked --example native_conformance
+python3 -m venv "$work/venv"
+"$work/venv/bin/pip" install --disable-pip-version-check 'chess==1.11.2'
+py="$work/venv/bin/python"
+check() {
+    local label="$1" base="$2" count="$3" semantic="$4"
+    sha256sum "$base".{si4,sn4,sg4} | sed "s|$work/||" > "evidence/$label-source.sha256"
+    "$tool" inspect "$base.si4" > "$work/$label.native.tsv"
+    "$tool" rewrite "$base.si4" "$work/$label-rewritten" | tee "evidence/$label-rewrite.txt"
+    "$tool" inspect "$work/$label-rewritten/copy.si4" > "$work/$label.rewritten.tsv"
+    cmp "$work/$label.native.tsv" "$work/$label.rewritten.tsv"
+    "$oracle" "$root/scripts/conformance/oracle.tcl" export "$base.si4" "$work/$label.oracle.pgn" | tee "evidence/$label-count.txt"
+    "$oracle" "$root/scripts/conformance/oracle.tcl" export "$work/$label-rewritten/copy.si4" "$work/$label.rewritten.pgn"
+    cmp "$work/$label.oracle.pgn" "$work/$label.rewritten.pgn"
+    sha256sum "$work/$label.native.tsv" "$work/$label.oracle.pgn" | sed "s|$work/||" > "evidence/$label-semantic.sha256"
+    test "$(grep -c '^G' "$work/$label.native.tsv")" = "$count"
+    if [[ "$semantic" == yes ]]; then
+        "$py" scripts/conformance/compare_pgn.py "$work/$label.native.tsv" "$work/$label.oracle.pgn" --count "$count" --output "evidence/$label-parity.json"
+    fi
+    sha256sum -c <(sed "s|  |  $work/|" "evidence/$label-source.sha256")
+}
+# Independently authored fixture, never used in Brett comparisons.
+"$oracle" "$root/scripts/conformance/oracle.tcl" create "$root/scripts/conformance/fixtures/annotated.pgn" "$work/authored.si4"
+check authored "$work/authored" 5 yes
+# Original upstream SCID native corpus. Retrieved in place, not redistributed.
+check official "$work/scid/gtest/res_database" 1339 no
+# Held-out real games from a distinct slice never given to Brett.
+curl --fail --location --retry 3 https://database.lichess.org/standard/lichess_db_standard_rated_2013-01.pgn.zst -o "$work/lichess.zst"
+printf '%s  %s\n' aa40b3671fa3cf1072eb182892cd90b0e1e003a4a5943492f64b77e7f3fd1635 "$work/lichess.zst" | sha256sum -c -
+zstd -dc "$work/lichess.zst" > "$work/lichess.pgn"
+python3 - "$work/lichess.pgn" "$work/heldout.pgn" <<'PY'
+import sys
+n=0
+with open(sys.argv[1],"rb") as src,open(sys.argv[2],"wb") as out:
+    for line in src:
+        if line.startswith(b'[Event "'):
+            n+=1
+            if n>27000: break
+        if 25000<n<=27000: out.write(line)
+assert n>27000
+PY
+sha256sum "$work/heldout.pgn" | sed "s|$work/||" > evidence/heldout-pgn.sha256
+"$oracle" "$root/scripts/conformance/oracle.tcl" create "$work/heldout.pgn" "$work/heldout.si4"
+check heldout "$work/heldout" 2000 yes

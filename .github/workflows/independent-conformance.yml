@@ -1,0 +1,29 @@
+name: Independent SCID reader and physical writer conformance
+on:
+  push:
+    paths: ['src/**', 'examples/native_conformance.rs', 'scripts/conformance/**', '.github/workflows/independent-conformance.yml']
+  pull_request:
+    paths: ['src/**', 'examples/native_conformance.rs', 'scripts/conformance/**', '.github/workflows/independent-conformance.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  CARGO_BUILD_JOBS: 2
+  CARGO_INCREMENTAL: 0
+jobs:
+  independent:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install 1.97.1 --profile minimal && rustup default 1.97.1
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends cmake tcl-dev zstd python3-venv
+      - run: bash scripts/conformance/hosted.sh
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: independent-conformance-evidence
+          path: evidence/
+          retention-days: 30
