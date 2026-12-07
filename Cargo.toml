@@ -1,0 +1,12 @@
+[package]
+name = "scidvault"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+license = "MIT"
+description = "Native SCID database driver (development)"
+repository = "https://github.com/forceply/scidvault"
+publish = false
+
+[dependencies]
+gigachess = "=0.4.1"

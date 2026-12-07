@@ -13,3 +13,9 @@ https://github.com/intermezzo-chess/scidtopgn currently declares GPL-3.0-or-late
 The paired benchmark runner, its tests, and reference workload definitions
 are imported verbatim from ForcePly PlyByte under MIT. See
 docs/benchmarks/upstream/plybyte/README.md and the retained license.
+
+## Brett SCID physical codec adaptation
+
+Copyright (c) 2026 Markus Hinterreiter. Adapted from Brett's MIT-licensed
+src/scid.rs at 61cf21fa7f9a05f7031df5287e20b04741d9a7be.
+See docs/provenance/brett-scid.md and docs/provenance/BRETT-LICENSE.
