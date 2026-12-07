@@ -1,0 +1,29 @@
+name: Comparative native SCID diagnostics
+on:
+  push:
+    paths:
+      - '.github/workflows/comparative-native.yml'
+      - 'scripts/comparison/**'
+      - 'examples/physical_bench.rs'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  comparative:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 80
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install 1.97.1 --profile minimal && rustup default 1.97.1
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends scid zstd pkg-config libwayland-dev libxkbcommon-dev libgl1-mesa-dev libegl1-mesa-dev libx11-dev libxcursor-dev libxi-dev libxrandr-dev libasound2-dev
+      - run: bash scripts/comparison/hosted.sh
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: comparative-evidence
+          path: evidence/
+          retention-days: 30

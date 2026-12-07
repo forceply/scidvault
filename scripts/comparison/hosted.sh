@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+set -euo pipefail
+root="$(pwd)"
+work="$(mktemp -d "${RUNNER_TEMP}/scid-comparison.XXXXXX")"
+export CARGO_BUILD_JOBS=2 CARGO_INCREMENTAL=0
+export CARGO_PROFILE_RELEASE_LTO=false CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16
+mkdir -p evidence
+{ rustc -vV; cargo -V; uname -a; lscpu; free -m; df -h "$work"; dpkg-query -W scid; } > evidence/environment.txt
+git rev-parse HEAD > evidence/scidvault-revision.txt
+fetch() {
+  local repo="$1" rev="$2" dir="$3"
+  git init -q "$dir"
+  git -C "$dir" fetch --depth=1 "https://github.com/$repo.git" "$rev"
+  git -C "$dir" checkout -q --detach FETCH_HEAD
+  test "$(git -C "$dir" rev-parse HEAD)" = "$rev"
+  printf '%s %s\n' "$repo" "$rev" >> "$root/evidence/reference-revisions.txt"
+}
+fetch Lakis01/Brett 61cf21fa7f9a05f7031df5287e20b04741d9a7be "$work/brett"
+fetch intermezzo-chess/scidtopgn e962e4dabd40cf40119e70092c14e9a505e57f3a "$work/scidtopgn"
+fetch Fab2bprog/chess-scid-rw 6253187d211ed872a3b545fc251e85fec88dd8f8 "$work/chess-scid-rw"
+mkdir -p "$work/scidtopgn/crates/scidtopgn/examples"
+cp scripts/comparison/brett.rs "$work/brett/examples/scidvault_compare.rs"
+cp scripts/comparison/scidtopgn.rs "$work/scidtopgn/crates/scidtopgn/examples/scidvault_compare.rs"
+cp scripts/comparison/chess-scid-rw.rs "$work/chess-scid-rw/examples/scidvault_compare.rs"
+cargo build --release --locked --example physical_bench
+(cd "$work/brett" && cargo build --release --locked --example scidvault_compare)
+(cd "$work/scidtopgn" && cargo build --release --locked -p scidtopgn --example scidvault_compare)
+(cd "$work/chess-scid-rw" && cargo build --release --locked --no-default-features --example scidvault_compare)
+# Official Lichess source data, pinned by CBVault's original corpus manifest.
+url=https://database.lichess.org/standard/lichess_db_standard_rated_2013-01.pgn.zst
+hash=aa40b3671fa3cf1072eb182892cd90b0e1e003a4a5943492f64b77e7f3fd1635
+curl --fail --location --retry 3 "$url" -o "$work/source.pgn.zst"
+printf '%s  %s\n' "$hash" "$work/source.pgn.zst" | sha256sum -c -
+zstd -dc "$work/source.pgn.zst" > "$work/source.pgn"
+# Lichess standard dump has one Event tag starting each record, no Event
+# tags inside movetext. Independently check generated native record count.
+for n in 1000 25000; do
+  python3 - "$work/source.pgn" "$work/$n.pgn" "$n" <<'PY'
+import sys
+source,target,count=sys.argv[1],sys.argv[2],int(sys.argv[3])
+seen=0
+with open(source,"rb") as f,open(target,"wb") as out:
+    for line in f:
+        if line.startswith(b'[Event "'):
+            seen+=1
+            if seen>count: break
+        if seen: out.write(line)
+assert seen>count
+PY
+  pgnscid="$(command -v pgnscid || true)"
+  if [[ -z "$pgnscid" ]]; then pgnscid=/usr/games/pgnscid; fi
+  test -x "$pgnscid"
+  "$pgnscid" "$work/$n.pgn" "$work/corpus-$n" > "evidence/scid-import-$n.txt"
+  sha256sum "$work/$n.pgn" "$work/corpus-$n".{si4,sn4,sg4} | sed "s|$work/||" > "evidence/corpus-$n.sha256"
+  python3 scripts/comparison/run.py --database "$work/corpus-$n.si4" --games "$n" --pairs 7 \
+    --driver "scidvault=$root/target/release/examples/physical_bench" \
+    --driver "brett=$work/brett/target/release/examples/scidvault_compare" \
+    --driver "scidtopgn=$work/scidtopgn/target/release/examples/scidvault_compare" \
+    --driver "chess-scid-rw=$work/chess-scid-rw/target/release/examples/scidvault_compare" \
+    --output "evidence/comparison-$n.json"
+done

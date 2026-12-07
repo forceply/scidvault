@@ -50,6 +50,11 @@ pub(crate) struct Entry {
     pub black_elo: u16,
     pub white_rating_type: u8,
     pub black_rating_type: u8,
+    pub reported_plies: u16,
+    pub final_material: u32,
+    pub stored_line: u8,
+    pub home_pawn_data: [u8; 9],
+    pub packed_event_date: u16,
 }
 
 pub(crate) struct Index<'a> {
@@ -442,6 +447,7 @@ pub(crate) enum Event<'a, 'b> {
         ply: u32,
         depth: usize,
         board: &'b Board,
+        facts: MoveEvent,
     },
     Nag(u8),
     CommentMark,
@@ -561,6 +567,7 @@ pub(crate) fn scan<'a>(
                     ply: current.ply,
                     depth: scratch.stack.len(),
                     board: &current.board,
+                    facts: event,
                 });
             }
         }
@@ -614,6 +621,13 @@ fn decode_entry(buf: &[u8], version: u16) -> Entry {
     let white_elo = white_elo_raw & 0x0FFF;
     let black_elo_raw = be_u16(&buf[p..p + 2]);
     let black_elo = black_elo_raw & 0x0FFF;
+    p += 2;
+    let final_signature = be_u32(&buf[p..p + 4]);
+    p += 4;
+    let reported_plies = u16::from(buf[p]) | (u16::from(buf[p + 1] & 0xc0) << 2);
+    let mut home_pawn_data = [0; 9];
+    home_pawn_data.copy_from_slice(&buf[p + 1..p + 10]);
+    home_pawn_data[0] &= 0x3f;
 
     Entry {
         offset,
@@ -633,6 +647,11 @@ fn decode_entry(buf: &[u8], version: u16) -> Entry {
         black_elo,
         white_rating_type: (white_elo_raw >> 12) as u8,
         black_rating_type: (black_elo_raw >> 12) as u8,
+        reported_plies,
+        final_material: final_signature & 0x00ff_ffff,
+        stored_line: (final_signature >> 24) as u8,
+        home_pawn_data,
+        packed_event_date: edate_raw as u16,
     }
 }
 
@@ -931,5 +950,25 @@ mod external_fixture {
             "local diagnostic (numeric slots only): {:?}",
             &errors[..errors.len().min(20)]
         );
+    }
+}
+
+#[cfg(test)]
+mod native_metadata_tests {
+    use super::*;
+    #[test]
+    fn index_tail_is_preserved_for_each_legacy_layout() {
+        for (version, width) in [(300, 46), (400, 47)] {
+            let mut raw = vec![0u8; width];
+            let tail = width - 14;
+            raw[tail..tail + 4].copy_from_slice(&[0x7b, 0x12, 0x34, 0x56]);
+            raw[tail + 4] = 0x34;
+            raw[tail + 5..].copy_from_slice(&[0x92, 1, 2, 3, 4, 5, 6, 7, 8]);
+            let e = decode_entry(&raw, version);
+            assert_eq!(e.final_material, 0x123456);
+            assert_eq!(e.stored_line, 0x7b);
+            assert_eq!(e.reported_plies, 0x234);
+            assert_eq!(e.home_pawn_data, [0x12, 1, 2, 3, 4, 5, 6, 7, 8]);
+        }
     }
 }

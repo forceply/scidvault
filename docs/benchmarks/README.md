@@ -38,3 +38,28 @@ local private-data qualification and regression gates. Until native adapters
 exist, benchmark results, baseline histories, platform runtime evidence,
 and release qualification remain NOT RUN. Unsupported comparisons are N/A,
 not successes. Never publish raw private-input logs or command paths.
+
+## Initial native comparison diagnostic
+`examples/physical_bench.rs` is a development executable, not a supported
+driver API. It loads the three files in memory and validates/replays native
+moves with Board96. `scripts/comparison/run.py` runs fresh processes in
+rotating order, isolates source copies and checks source hashes before/after,
+retains first-run and warm-filesystem timings, per-child peak RSS, and hashes
+of normalized per-game mainline UCI sequences outside timed regions.
+Do not confuse process RSS (including process-launch overhead) with heap
+allocation counts or retained driver memory. The first run is not proven
+OS-cold. The report deliberately does not claim equal full-record coverage:
+Brett/scidtopgn materialize richer records, chess-scid-rw materializes a
+different internal tree, ScidVault currently streams raw annotations.
+Brett's automatic accelerator is included in its first open and reported
+separately from cached opens. No competitive speed claim before parity and
+matched full logical coverage.
+
+Hosted diagnostic generates 1k and 25k actual Lichess games from the pinned
+CC0 January 2013 archive using independent SCID pgnscid. Source and output
+hashes, exact reference revisions and aggregate reports retained. GPL tools
+are standalone executables on hosted CI only, never dependencies of the
+ScidVault crate, and their binaries and source data are not uploaded.
+Public artifacts contain timing, environment, hashes and aggregate counts.
+The 1339-record official SCID fixture local run is a single-driver
+diagnostic, not a competitive baseline (fixture not redistributed).
