@@ -1,0 +1,25 @@
+name: Proposed ChessDB metadata projection
+on:
+  push:
+    paths: ['src/**', 'qualification/metadata/**', '.github/workflows/metadata-projection.yml']
+  pull_request:
+    paths: ['src/**', 'qualification/metadata/**', '.github/workflows/metadata-projection.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  CARGO_BUILD_JOBS: 2
+  CARGO_INCREMENTAL: 0
+  CARGO_NET_GIT_FETCH_WITH_CLI: 'true'
+jobs:
+  projection:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install 1.97.1 --profile minimal --component rustfmt --component clippy
+      - run: cargo +1.97.1 fmt --manifest-path qualification/metadata/Cargo.toml --check
+      - run: cargo +1.97.1 clippy --manifest-path qualification/metadata/Cargo.toml --locked --all-targets -- -D warnings
+      - run: cargo +1.97.1 test --manifest-path qualification/metadata/Cargo.toml --release --locked

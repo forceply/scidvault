@@ -68,3 +68,31 @@ event-date evidence. Header projections and portable exchange adapter are
 not frozen until coordinator disposes these findings. No competing public
 metadata vocabulary or production dependency on an unqualified ChessDB
 candidate. Requalify CBVault/PlyByte performance for shared changes.
+
+## Compiled proof and first performance measurement
+
+Development-only package qualification/metadata pins the exact proposal.
+No unqualified dependency was added to the production manifest.
+It implements a borrowed MetadataView in src/metadata_projection.rs,
+with native ECO text, conservative base-code projection, explicit
+unsupported exact/unsuitable move counts, typed date and lifecycle facts,
+and non-Elo rating separation. No public capability is advertised.
+Four additional targeted tests pass; the combined isolated suite passes
+14 tests, with the optional local fixture explicitly ignored.
+
+On the official 1,339-game fixture, release Rust 1.97.1, 11 interleaved
+samples, 1,000 scans per sample, both Elo >= 2000 and active records:
+981 matches, exact per-slot equality across all paths. Median per scan:
+native decoded entry 29.456 us; typed view 30.203 us; generic compiled
+metadata expression 72.391 us. All three had zero allocator calls or
+allocated bytes within measured loops (development allocator instrumentation;
+scratch allocation outside measurement). Small corpus, no formal noise
+envelope or release-level performance qualification. The generic evaluator
+has a clear cost on this simple workload; keep native predicate
+specialization and use shared semantics as oracle/portable fallback.
+The typed view does not require owned records. Optimize selected raw
+field projection before accepting a production query path.
+
+Reproduce:
+CARGO_TARGET_DIR=target cargo run --release --locked --manifest-path qualification/metadata/Cargo.toml --example metadata_bench -- /path/to/base.si4
+Raw samples: docs/benchmarks/evidence/metadata-42317bc-1339.json.
