@@ -1,0 +1,13 @@
+/target/
+/fixtures/local/
+.env
+*.si3
+*.sn3
+*.sg3
+*.si4
+*.sn4
+*.sg4
+*.si5
+*.sn5
+*.sg5
+*.brettacc

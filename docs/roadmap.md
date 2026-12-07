@@ -1,0 +1,2 @@
+# Roadmap
+Planned, not shipped: (1) provenance and shared contract qualification; (2) SI3/SI4 read; (3) SI4 new-database verified export; (4) native query acceleration and paired benchmarks; (5) SI5 research and implementation only for independently qualified scope; (6) independent review, Rust crate/CLI and downstream handoff. In-place writes, deletion and compaction require a later crash-safe change. No automatic publication.

@@ -1,0 +1,13 @@
+schema: spec-driven
+context: |
+  English. MIT native SCID driver; canonical ChessDB/GigaChess contracts.
+  Maximum verified permissive reuse, explicit attribution and fidelity.
+rules:
+  proposal:
+    - Identify provenance, scope and non-goals.
+  design:
+    - Preserve correctness, source immutability and performance.
+  specs:
+    - Use SHALL requirements and WHEN/THEN scenarios.
+  tasks:
+    - Include strict validation, fmt, Clippy, tests and hosted CI.

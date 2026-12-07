@@ -1,0 +1,2 @@
+# Contributing
+Contributions are welcome. Start with an OpenSpec proposal for substantial changes; explain provenance, scope, evidence and tests. Preserve original authorship and notices. Use lawful synthetic and redistributable fixtures, separate executable oracles, no proprietary database redistribution or incompatible implementation code. Follow AGENTS.md and docs/provenance.md. Self-roundtrip alone is not conformance evidence.
