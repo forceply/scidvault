@@ -1,0 +1,2 @@
+intermezzo-chess/scidtopgn e962e4dabd40cf40119e70092c14e9a505e57f3a
+Fab2bprog/chess-scid-rw 6253187d211ed872a3b545fc251e85fec88dd8f8

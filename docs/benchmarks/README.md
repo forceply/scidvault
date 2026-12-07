@@ -1,8 +1,8 @@
 # Benchmarking and qualification
 
-Status: infrastructure bootstrap, not native format qualification.
-No competitive measurements exist yet. The imported protocol tests exercise
-only evidence machinery.
+Status: native decoding diagnostics with independent mainline parity; not
+complete format qualification. The imported protocol tests exercise only
+evidence machinery.
 
 ## Reproduction (protocol tests)
 From the repository root: `python3 -m unittest discover -s scripts/tests -p 'test_*.py' -v`.
@@ -87,3 +87,26 @@ This is an internal implementation, not a qualified public driver.
 On the local official SI4 fixture, the release file-backed test scanned all
 1,339 records and 108,805 moves, with final reusable body capacity 4,722
 bytes. No external fixture bytes were added to the repository.
+
+## Hosted real-game diagnostic results
+
+Run [47934490689, quick-independent](https://github.com/forceply/scidvault/actions/runs/47934490689/job/147031405013)
+at e2ff733175940caec6ba2b5c500b94581fd0af29 passed both corpus tiers.
+Seven rotating fresh-process paired samples on Linux x86-64, Intel Xeon
+6975P-C, four logical CPUs, rustc 1.97.1, release profile, LTO disabled,
+16 codegen units; warm filesystem. Source hashes and reference revisions
+are retained alongside the reports.
+
+| Implementation | 1k scan median | 25k scan median | 25k open median |
+| --- | ---: | ---: | ---: |
+| ScidVault | 3.972 ms | 90.526 ms | 3.393 ms |
+| scidtopgn | 26.926 ms | 713.202 ms | 11.642 ms |
+| chess-scid-rw | 779.020 ms | 20,885.406 ms | 6.246 ms |
+
+Exact ordered mainline hashes agree for all three paths: 61,169 moves
+on 1,000 games and 1,658,987 moves on 25,000 games. These timings are
+diagnostics, not equivalent full-record measurements or release gates.
+The process-launch RSS floor dominates the recorded small-corpus values;
+do not infer relative heap usage from them. File-backed ScidVault was
+implemented after this measured revision and is not included in this run.
+Reports: [evidence/47934490689-quick-independent](evidence/47934490689-quick-independent/).
