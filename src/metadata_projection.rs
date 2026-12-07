@@ -3,7 +3,11 @@
 use crate::codec::{IndexRecord, Names};
 use chessdb::{
     lifecycle::RecordState,
-    metadata::{EcoCode, Fact, MetadataView, NumberField, PartialDate, Score, TextField},
+    metadata::{
+        CountPrecision, CountUnit, EcoCode, EcoExtension, EcoScheme, Fact, MetadataView,
+        NumberField, PartialDate, PlayerSide, ProvenanceSchema, ProvenanceView, RatingCategory,
+        RatingKind, RatingSystem, ReportedCount, Score, TextField,
+    },
 };
 use std::cell::OnceCell;
 
@@ -64,8 +68,15 @@ impl<'a> HeaderView<'a> {
             RecordState::MarkedDeleted
         }
     }
-    pub fn event_date(&self) -> Fact<PartialDate> {
-        date(self.entry.dates().1)
+    pub fn provenance(
+        &self,
+        origin: chessdb::query::Snapshot,
+        id: chessdb::GameId,
+    ) -> ProvenanceView<'a> {
+        static SCHEMA: ProvenanceSchema =
+            ProvenanceSchema::new("io.github.forceply.scidvault", "native-index", 1);
+        ProvenanceView::from_static(&SCHEMA, Some(origin), Some(id), self.entry.bytes())
+            .expect("bounded native index")
     }
     pub fn reported_plies(&self) -> u16 {
         self.entry.reported_plies()
@@ -121,7 +132,7 @@ impl MetadataView for HeaderView<'_> {
                 elo(w & 0xfff, (w >> 12) as u8)
             }
             NumberField::Year => match self.date() {
-                Fact::Value(d) => Fact::Value(u32::from(d.year.expect("validated year"))),
+                Fact::Value(d) => Fact::Value(u32::from(d.year)),
                 Fact::Missing => Fact::Missing,
                 Fact::Undecodable => Fact::Undecodable,
                 Fact::Unsupported => Fact::Unsupported,
@@ -131,6 +142,50 @@ impl MetadataView for HeaderView<'_> {
     }
     fn date(&self) -> Fact<PartialDate> {
         date(self.entry.dates().0)
+    }
+    fn event_date(&self) -> Fact<PartialDate> {
+        date(self.entry.dates().1)
+    }
+    fn rating(&self, side: PlayerSide, kind: RatingKind) -> Fact<u32> {
+        let (w, b) = self.entry.rating_words();
+        let raw = match side {
+            PlayerSide::White => w,
+            PlayerSide::Black => b,
+        };
+        let value = raw & 0xfff;
+        let system = match raw >> 12 {
+            0 => RatingSystem::Elo,
+            1 | 2 => RatingSystem::Generic,
+            3 => RatingSystem::Iccf,
+            4 => RatingSystem::Uscf,
+            5 => RatingSystem::Dwz,
+            6 => RatingSystem::Ecf,
+            _ => return Fact::Undecodable,
+        };
+        if value > 4000 {
+            return Fact::Undecodable;
+        }
+        let category = if raw >> 12 == 2 {
+            RatingCategory::Rapid
+        } else {
+            RatingCategory::Unspecified
+        };
+        if value == 0 || kind != (RatingKind { system, category }) {
+            Fact::Missing
+        } else {
+            Fact::Value(u32::from(value))
+        }
+    }
+    fn reported_count(&self, unit: CountUnit) -> Fact<ReportedCount> {
+        if unit == CountUnit::Plies {
+            Fact::Value(ReportedCount {
+                value: u32::from(self.entry.reported_plies()),
+                unit,
+                precision: CountPrecision::Modulo(std::num::NonZeroU32::new(1024).unwrap()),
+            })
+        } else {
+            Fact::Unsupported
+        }
     }
     fn score(&self) -> Fact<Score> {
         match self.entry.score() {
@@ -144,7 +199,13 @@ impl MetadataView for HeaderView<'_> {
     }
     fn eco_code(&self) -> Fact<EcoCode> {
         match eco_parts(self.entry.eco()) {
-            Some((code, _)) => Fact::Value(EcoCode { code, sub: None }),
+            Some((code, sub)) => Fact::Value(EcoCode {
+                code,
+                extension: (sub != 0).then_some(EcoExtension {
+                    scheme: EcoScheme::Scid,
+                    subdivision: sub,
+                }),
+            }),
             None if self.entry.eco() == 0 => Fact::Missing,
             None => Fact::Undecodable,
         }
@@ -192,7 +253,10 @@ mod tests {
                 view.eco_code(),
                 Fact::Value(EcoCode {
                     code: (raw - 1) / 131,
-                    sub: None
+                    extension: ((raw - 1) % 131 != 0).then_some(EcoExtension {
+                        scheme: EcoScheme::Scid,
+                        subdivision: ((raw - 1) % 131) as u8
+                    })
                 })
             );
         }
@@ -203,13 +267,45 @@ mod tests {
         assert_eq!(
             date((2024 << 9) | (2 << 5) | 29),
             Fact::Value(PartialDate {
-                year: Some(2024),
+                year: 2024,
                 month: Some(2),
                 day: Some(29)
             })
         );
         assert_eq!(date((2023 << 9) | (2 << 5) | 29), Fact::Undecodable);
         assert_eq!(date(1), Fact::Undecodable);
+    }
+    #[test]
+    fn typed_native_rating_and_wrapped_count() {
+        let names = Names::default();
+        let mut bytes = index_bytes();
+        for (code, system, category) in [
+            (0, RatingSystem::Elo, RatingCategory::Unspecified),
+            (1, RatingSystem::Generic, RatingCategory::Unspecified),
+            (2, RatingSystem::Generic, RatingCategory::Rapid),
+            (3, RatingSystem::Iccf, RatingCategory::Unspecified),
+            (4, RatingSystem::Uscf, RatingCategory::Unspecified),
+            (5, RatingSystem::Dwz, RatingCategory::Unspecified),
+            (6, RatingSystem::Ecf, RatingCategory::Unspecified),
+        ] {
+            bytes[182 + 29..182 + 31].copy_from_slice(&((code << 12) | 2400u16).to_be_bytes());
+            let index = Index::parse(&bytes).unwrap();
+            let raw = index.view(0).unwrap();
+            let view = HeaderView::new(raw, &names);
+            assert_eq!(
+                view.rating(PlayerSide::White, RatingKind { system, category }),
+                Fact::Value(2400)
+            );
+            let p = view.provenance(
+                chessdb::query::Snapshot {
+                    source: [5; 16],
+                    generation: 0,
+                },
+                chessdb::GameId(0),
+            );
+            assert_eq!(p.bytes.as_ptr(), raw.bytes().as_ptr());
+            assert_eq!(p.bytes.len(), 47);
+        }
     }
     #[test]
     fn deleted_body_and_reported_plies_are_independent() {
@@ -222,6 +318,14 @@ mod tests {
         let view = HeaderView::new(index.view(0).unwrap(), &names);
         assert_eq!(view.state(), RecordState::MarkedDeleted);
         assert_eq!(view.reported_plies(), 1023);
+        assert!(matches!(
+            view.reported_count(CountUnit::Plies),
+            Fact::Value(ReportedCount {
+                value: 1023,
+                precision: CountPrecision::Modulo(_),
+                ..
+            })
+        ));
         assert_eq!(view.number(NumberField::MainlinePlies), Fact::Unsupported);
         assert_eq!(
             view.number(NumberField::ReportedMainlineMoves),
