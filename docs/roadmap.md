@@ -1,2 +1,5 @@
 # Roadmap
 Planned, not shipped: (1) provenance and shared contract qualification; (2) SI3/SI4 read; (3) SI4 new-database verified export; (4) native query acceleration and paired benchmarks; (5) SI5 research and implementation only for independently qualified scope; (6) independent review, Rust crate/CLI and downstream handoff. In-place writes, deletion and compaction require a later crash-safe change. No automatic publication.
+
+## Mandatory milestone gates
+Start with recovered ForcePly qualification infrastructure and strict OpenSpec. Build public CI, lawful deterministic corpus generation, independent logical oracles, permanent Brett comparisons, cross-format workloads, paired regression gates and local private qualification in parallel with the native driver; complete and execute them before external review. SCID3 and SCID4 reading and SCID4 new-database creation/export require whole-capability qualification. SCID5 read/write must each be complete and independently qualified or explicitly unsupported and deferred to isolated research and a later OpenSpec change. No partial release, no in-place mutation, no archive/publication before acceptance.
