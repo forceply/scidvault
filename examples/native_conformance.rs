@@ -86,37 +86,53 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             }
         }
         output.flush()?;
-    } else if mode == "rewrite" {
+    } else if mode == "rewrite" || mode == "rebuild" {
         let dest = PathBuf::from(args.next().ok_or("new output directory")?);
         if args.next().is_some() {
             return Err("extra argument".into());
         }
         fs::create_dir(&dest)?;
-        let result = rewrite(&index, &name_bytes, &data, &dest, &mut scratch);
+        let result = rewrite(
+            &index,
+            &name_bytes,
+            &names,
+            &data,
+            &dest,
+            &mut scratch,
+            mode == "rebuild",
+        );
         if result.is_err() {
             let _ = fs::remove_dir_all(&dest);
         }
         result?;
     } else {
-        return Err("mode must be inspect or rewrite".into());
+        return Err("mode must be inspect, rewrite or rebuild".into());
     }
     Ok(())
 }
 fn rewrite(
     index: &Index<'_>,
     names: &[u8],
+    decoded_names: &Names,
     data: &[u8],
     dest: &Path,
     scratch: &mut AnnotationScratch,
+    rebuild: bool,
 ) -> Result<(), Box<dyn std::error::Error>> {
-    // Only offsets and lengths are newly generated in the index. Other
-    // physical source fields and namebase are preserved; this qualifies
-    // the body encoder, not arbitrary logical database export.
+    // Rewrite keeps source index/namebase bytes. Rebuild regenerates
+    // all row fields and name frequencies from decoded native facts.
+    // Neither is arbitrary portable logical database export.
     let mut idx = BufWriter::new(File::create_new(dest.join("copy.si4"))?);
     let mut body = BufWriter::new(File::create_new(dest.join("copy.sg4"))?);
     let mut name = File::create_new(dest.join("copy.sn4"))?;
     idx.write_all(index.header())?;
-    name.write_all(names)?;
+    if rebuild {
+        let mut out = Vec::new();
+        codec::rebuild_names4(decoded_names, index, &mut out)?;
+        name.write_all(&out)?;
+    } else {
+        name.write_all(names)?;
+    }
     let mut offset = 0u64;
     let mut out = Vec::new();
     let mut changed = 0usize;
@@ -128,10 +144,18 @@ fn rewrite(
         if out.len() >= 1 << 17 || offset + out.len() as u64 > 1u64 << 32 {
             return Err("SI4 size limit".into());
         }
-        let mut row: [u8; 47] = index.raw_entry(id).ok_or("row")?.try_into()?;
-        row[..4].copy_from_slice(&(offset as u32).to_be_bytes());
-        row[4..6].copy_from_slice(&(out.len() as u16).to_be_bytes());
-        row[6] = (row[6] & 0x7f) | (((out.len() >> 16) as u8) << 7);
+        let row = if rebuild {
+            let mut e = index.entry(id).ok_or("row")?;
+            e.offset = offset;
+            e.length = out.len() as u32;
+            codec::encode_index4(e)?
+        } else {
+            let mut row: [u8; 47] = index.raw_entry(id).ok_or("row")?.try_into()?;
+            row[..4].copy_from_slice(&(offset as u32).to_be_bytes());
+            row[4..6].copy_from_slice(&(out.len() as u16).to_be_bytes());
+            row[6] = (row[6] & 0x7f) | (((out.len() >> 16) as u8) << 7);
+            row
+        };
         body.write_all(&out)?;
         idx.write_all(&row)?;
         offset += out.len() as u64;

@@ -29,6 +29,12 @@ check() {
     "$oracle" "$root/scripts/conformance/oracle.tcl" export "$base.si4" "$work/$label.oracle.pgn" | tee "evidence/$label-count.txt"
     "$oracle" "$root/scripts/conformance/oracle.tcl" export "$work/$label-rewritten/copy.si4" "$work/$label.rewritten.pgn"
     cmp "$work/$label.oracle.pgn" "$work/$label.rewritten.pgn"
+    "$tool" rebuild "$base.si4" "$work/$label-rebuilt" | tee "evidence/$label-rebuild.txt"
+    "$tool" inspect "$work/$label-rebuilt/copy.si4" > "$work/$label.rebuilt.tsv"
+    cmp "$work/$label.native.tsv" "$work/$label.rebuilt.tsv"
+    "$oracle" "$root/scripts/conformance/oracle.tcl" export "$work/$label-rebuilt/copy.si4" "$work/$label.rebuilt.pgn"
+    cmp "$work/$label.oracle.pgn" "$work/$label.rebuilt.pgn"
+    sha256sum "$work/$label-rebuilt/copy".{si4,sn4,sg4} | sed "s|$work/||" > "evidence/$label-rebuilt.sha256"
     sha256sum "$work/$label.native.tsv" "$work/$label.oracle.pgn" | sed "s|$work/||" > "evidence/$label-semantic.sha256"
     test "$(grep -c '^G' "$work/$label.native.tsv")" = "$count"
     if [[ "$semantic" == yes ]]; then

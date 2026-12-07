@@ -49,3 +49,32 @@ read/write independently; lifecycle and metadata query conformance;
 search and explorer; storage limits and fuzzing; richer and million-game
 paired performance and independent interchange. No partial capability
 is advertised.
+
+## First completed independent gate
+
+Hosted run 47940133624 at a172118 passed all three datasets.
+Official SCID generated the authored and held-out native databases and
+independently opened and exported every physical rewrite. Byte-identical
+game bodies for all 3,344 records, and identical official SCID PGN exports.
+Independent python-chess comparison against official export:
+5 authored games, 21 moves, 6 variations, 19 comments, 5 NAGs;
+2,000 held-out games, 135,606 moves, 1,479 comments, 304 NAGs.
+Normalized per-node annotation and move-tree equality, not raw legacy
+text equality. The 1,339-game original upstream fixture additionally
+passed native body rewrite and identical external export; its full
+original-text independent comparison is not claimed.
+Aggregate evidence: evidence/47940133624.
+
+## Native reconstruction extension
+
+A separate diagnostic rebuild reconstructs all 47-byte index rows from
+decoded native fields, recomputes name frequencies and front-coded name
+tables while preserving byte-exact native name IDs/values, and encodes
+every game body anew. It preserves the source database header and
+source-derived search summaries. It is still NOT a general logical
+writer: summary computation from authored moves, metadata mapping,
+source-independent interning, collision/crash handling and full feature
+coverage remain open. 8,192 generated row encoder/decoder comparisons
+pass, and the local 1,339-record rebuilt database has identical
+native manifests. The official external gate now independently checks
+the rebuilt triplet as well.

@@ -11,8 +11,11 @@ views, checked bounds and GigaChess. No cozy-chess, UI, artwork, data
 assets, GPL implementation or third-party database imported.
 Move-event facts and move validation now use GigaChess 0.4.1.
 Index raw slices and compact name arenas, typed errors and physical
-streaming events are new implementation work. Original upstream writer
-and accelerator not imported yet. Upstream declares independent format
+streaming events are new implementation work. Native writer opcode geometry and namebase/index encoding facts are now
+adapted from src/scid/writer.rs; no upstream UI, game model or accelerator
+imported. Writer blob verified: 18a817c55515ca1ccf6e8e0556f03affc7d228d0.
+The writer is independently structured around borrowed native bytes and
+GigaChess move events. Upstream declares independent format
 implementation; full file-history and transitive provenance verification
 remain required before qualification or publication.
 

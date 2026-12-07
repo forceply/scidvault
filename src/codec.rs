@@ -1050,6 +1050,159 @@ fn decode_entry(buf: &[u8], version: u16) -> Entry {
     }
 }
 
+/// Rebuild an SI4 index row from native decoded facts, including summary
+/// and rating fields. A source-specific fact is not a portable contract.
+pub(crate) fn encode_index4(e: Entry) -> Result<[u8; 47]> {
+    if e.offset > u64::from(u32::MAX)
+        || e.length >= 1 << 17
+        || e.flags >= 1 << 22
+        || e.white >= 1 << 20
+        || e.black >= 1 << 20
+        || e.event >= 1 << 19
+        || e.site >= 1 << 19
+        || e.round >= 1 << 18
+        || e.date >= 1 << 20
+        || e.packed_event_date >= 1 << 12
+        || e.white_elo >= 1 << 12
+        || e.black_elo >= 1 << 12
+        || e.white_rating_type >= 16
+        || e.black_rating_type >= 16
+        || e.final_material >= 1 << 24
+        || e.reported_plies >= 1024
+        || e.home_pawn_data[0] >= 64
+        || e.result != ((e.var_counts >> 12) as u8)
+        || e.event_date != decode_event_date(e.date, u32::from(e.packed_event_date))
+    {
+        return Err(Error::InvalidIndex);
+    }
+    let mut row = [0u8; 47];
+    row[..4].copy_from_slice(&(e.offset as u32).to_be_bytes());
+    row[4..6].copy_from_slice(&(e.length as u16).to_be_bytes());
+    row[6] = ((e.length >> 9) as u8 & 0x80) | (e.flags >> 16) as u8;
+    row[7..9].copy_from_slice(&(e.flags as u16).to_be_bytes());
+    row[9] = ((e.white >> 16) as u8) << 4 | (e.black >> 16) as u8;
+    row[10..12].copy_from_slice(&(e.white as u16).to_be_bytes());
+    row[12..14].copy_from_slice(&(e.black as u16).to_be_bytes());
+    row[14] = ((e.event >> 16) as u8) << 5 | ((e.site >> 16) as u8) << 2 | (e.round >> 16) as u8;
+    row[15..17].copy_from_slice(&(e.event as u16).to_be_bytes());
+    row[17..19].copy_from_slice(&(e.site as u16).to_be_bytes());
+    row[19..21].copy_from_slice(&(e.round as u16).to_be_bytes());
+    row[21..23].copy_from_slice(&e.var_counts.to_be_bytes());
+    row[23..25].copy_from_slice(&e.eco.to_be_bytes());
+    row[25..29].copy_from_slice(&(e.date | (u32::from(e.packed_event_date) << 20)).to_be_bytes());
+    row[29..31]
+        .copy_from_slice(&(e.white_elo | (u16::from(e.white_rating_type) << 12)).to_be_bytes());
+    row[31..33]
+        .copy_from_slice(&(e.black_elo | (u16::from(e.black_rating_type) << 12)).to_be_bytes());
+    row[33..37]
+        .copy_from_slice(&(e.final_material | (u32::from(e.stored_line) << 24)).to_be_bytes());
+    row[37] = e.reported_plies as u8;
+    row[38..47].copy_from_slice(&e.home_pawn_data);
+    row[38] |= ((e.reported_plies >> 8) as u8) << 6;
+    Ok(row)
+}
+
+/// Construct a new namebase from borrowed native names and fresh frequency
+/// counts. Keep source IDs, avoid decoding/re-encoding text. The historical
+/// comparator uses unsigned leading byte and signed remaining bytes.
+pub(crate) fn rebuild_names4(names: &Names, index: &Index<'_>, out: &mut Vec<u8>) -> Result<()> {
+    let mut freq: [Vec<u32>; 4] = std::array::from_fn(|_| Vec::new());
+    for (kind, table) in names.tables.iter().enumerate() {
+        let n = table.spans.len();
+        if n > [1 << 20, 1 << 19, 1 << 19, 1 << 18][kind] {
+            return Err(Error::InvalidName);
+        }
+        freq[kind]
+            .try_reserve_exact(n)
+            .map_err(|_| Error::ResourceLimit)?;
+        freq[kind].resize(n, 0);
+    }
+    for id in 0..index.len() {
+        let row = index.view(id).ok_or(Error::InvalidIndex)?;
+        for (kind, name) in [0, 0, 1, 2, 3].into_iter().zip(row.name_ids()) {
+            let f = freq[kind]
+                .get_mut(name as usize)
+                .ok_or(Error::InvalidName)?;
+            *f = f
+                .checked_add(1)
+                .filter(|v| *v <= 0xffffff)
+                .ok_or(Error::ResourceLimit)?;
+        }
+    }
+    fn put(out: &mut Vec<u8>, n: u32, width: usize) {
+        out.extend_from_slice(&n.to_be_bytes()[4 - width..]);
+    }
+    fn cmp(a: &[u8], b: &[u8]) -> std::cmp::Ordering {
+        a.first()
+            .copied()
+            .unwrap_or(0)
+            .cmp(&b.first().copied().unwrap_or(0))
+            .then_with(|| {
+                a.iter()
+                    .skip(1)
+                    .map(|b| *b as i8)
+                    .chain([0])
+                    .cmp(b.iter().skip(1).map(|b| *b as i8).chain([0]))
+            })
+    }
+    out.clear();
+    out.extend_from_slice(b"Scid.sn\0");
+    out.extend([0; 4]);
+    for table in &names.tables {
+        put(out, table.spans.len() as u32, 3);
+    }
+    let maxima = freq
+        .each_ref()
+        .map(|f| f.iter().copied().max().unwrap_or(0));
+    for max in maxima {
+        put(out, max, 3);
+    }
+    for (kind, table) in names.tables.iter().enumerate() {
+        let count = table.spans.len();
+        let iw = if count >= 65536 { 3 } else { 2 };
+        let fw = if maxima[kind] >= 65536 {
+            3
+        } else if maxima[kind] >= 256 {
+            2
+        } else {
+            1
+        };
+        let mut ids = Vec::new();
+        ids.try_reserve_exact(count)
+            .map_err(|_| Error::ResourceLimit)?;
+        ids.extend(0..count as u32);
+        ids.sort_unstable_by(|&a, &b| {
+            cmp(
+                names.get(kind, a).unwrap_or_default(),
+                names.get(kind, b).unwrap_or_default(),
+            )
+        });
+        let mut previous = None;
+        for id in ids {
+            let n = names.get(kind, id).ok_or(Error::InvalidName)?;
+            if n.contains(&0) || n.len() > 255 {
+                return Err(Error::InvalidName);
+            }
+            put(out, id, iw);
+            put(out, freq[kind][id as usize], fw);
+            out.push(n.len() as u8);
+            let prefix = if let Some(prev) = previous {
+                if cmp(prev, n) != std::cmp::Ordering::Less {
+                    return Err(Error::InvalidName);
+                }
+                let prefix = prev.iter().zip(n).take_while(|(a, b)| a == b).count();
+                out.push(prefix as u8);
+                prefix
+            } else {
+                0
+            };
+            out.extend_from_slice(&n[prefix..]);
+            previous = Some(n);
+        }
+    }
+    Ok(())
+}
+
 fn decode_event_date(date: u32, packed: u32) -> u32 {
     let eyear = (packed >> 9) & 0x07;
     if eyear == 0 {
@@ -1513,6 +1666,27 @@ mod encoder_tests {
             bytes.extend(moves);
             rewrite_sparse_record(&bytes, &mut scratch, &mut output).unwrap();
             assert_eq!(bytes, output);
+        }
+    }
+}
+
+#[cfg(test)]
+mod index_encoder_tests {
+    use super::*;
+    #[test]
+    fn all_index_fields_roundtrip() {
+        let mut rng = 0x8f6a3a11u32;
+        for _ in 0..8192 {
+            let mut raw = [0u8; 47];
+            for b in &mut raw {
+                rng ^= rng << 13;
+                rng ^= rng >> 17;
+                rng ^= rng << 5;
+                *b = rng as u8;
+            }
+            raw[6] &= 0xbf; // Reserved physical bit is not a logical index fact.
+            let e = decode_entry(&raw, 400);
+            assert_eq!(encode_index4(e).unwrap(), raw);
         }
     }
 }
