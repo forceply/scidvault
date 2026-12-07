@@ -7,3 +7,9 @@ Upstream LICENSE identifies Copyright (c) 2026 Markus Hinterreiter; source MIT, 
 
 ## Other implementations
 https://github.com/intermezzo-chess/scidtopgn currently declares GPL-3.0-or-later: external oracle only unless a specific compatible historical revision is independently proven. SCID and SCID vs. PC are independent reference tools; no GPL code linked or copied.
+
+## PlyByte development tooling
+
+The paired benchmark runner, its tests, and reference workload definitions
+are imported verbatim from ForcePly PlyByte under MIT. See
+docs/benchmarks/upstream/plybyte/README.md and the retained license.
