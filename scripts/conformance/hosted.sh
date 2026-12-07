@@ -45,6 +45,14 @@ check() {
 # Independently authored fixture, never used in Brett comparisons.
 "$oracle" "$root/scripts/conformance/oracle.tcl" create "$root/scripts/conformance/fixtures/annotated.pgn" "$work/authored.si4"
 check authored "$work/authored" 5 yes
+# Independently generated annotation trees with stable source seed and
+# original PGN-to-native comparison; not a self-roundtrip.
+"$py" scripts/conformance/generate_rich.py "$work/generated.pgn" --count 1000
+sha256sum "$work/generated.pgn" | sed "s|$work/||" > evidence/generated-pgn.sha256
+"$oracle" "$root/scripts/conformance/oracle.tcl" create "$work/generated.pgn" "$work/generated.si4"
+check generated "$work/generated" 1000 yes
+"$py" scripts/conformance/compare_pgn.py "$work/generated.native.tsv" "$work/generated.pgn" --count 1000 --output evidence/generated-input-parity.json
+
 # Original upstream SCID native corpus. Retrieved in place, not redistributed.
 check official "$work/scid/gtest/res_database" 1339 no
 # Held-out real games from a distinct slice never given to Brett.

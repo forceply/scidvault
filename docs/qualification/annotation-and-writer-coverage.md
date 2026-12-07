@@ -78,3 +78,22 @@ coverage remain open. 8,192 generated row encoder/decoder comparisons
 pass, and the local 1,339-record rebuilt database has identical
 native manifests. The official external gate now independently checks
 the rebuilt triplet as well.
+
+## Completed independent full-triplet reconstruction gate
+
+Run 47940615235 at f0c6c2c passed all 3,344 records, including
+independently generated SCID4 input and the original upstream native
+database. The newly generated index rows and namebase were accepted
+by official SCID, with exact native manifests and identical official
+PGN exports. All six hosted OS/architecture native runtime jobs passed
+(run 47940615768). Shared metadata projection and strict Rust lint
+passed too. Evidence: evidence/47940615235.
+
+The following extension adds 1,000 independently generated legal
+annotation trees with deterministic seed 20261208, two siblings and
+nested branches, distinct initial and move comments, multiple NAGs,
+clock/evaluation/arrow/square markers and non-ASCII text. It checks
+against both the original independently generated PGN and official
+SCID's export, as well as independently reading the rebuilt triplet.
+This is a new qualification tier, not yet a completed result at this
+checkpoint. It tests preservation, not semantic marker evaluation.
