@@ -6,3 +6,5 @@
 // Internal implementation is deliberately not exported before qualification.
 #[allow(dead_code)]
 mod codec;
+#[allow(dead_code)]
+mod source;

@@ -56,7 +56,7 @@ separately from cached opens. No competitive speed claim before parity and
 matched full logical coverage.
 
 Hosted diagnostic generates 1k and 25k actual Lichess games from the pinned
-CC0 January 2013 archive using independent SCID pgnscid. Source and output
+CC0 January 2013 archive using the pinned independent scidtopgn writer. Source and output
 hashes, exact reference revisions and aggregate reports retained. GPL tools
 are standalone executables on hosted CI only, never dependencies of the
 ScidVault crate, and their binaries and source data are not uploaded.
@@ -73,3 +73,17 @@ import mode, with exact generated counts and hashes, and splits the
 reference-only and full-with-Brett jobs. The writer is independent of
 ScidVault, but the scidtopgn reader is not independent of its own writer.
 Official SCID cross-reader/writer qualification remains required.
+
+## Internal file-backed source
+
+The SI3/SI4 source keeps the native index and decoded name tables in memory,
+with configurable input byte limits. It reads individual game records via
+positional I/O into reusable scratch rather than loading the full game file.
+It checks companion metadata on entry and exit of each read scope; callers
+must still prevent concurrent external mutation. These checks are not a
+transactional snapshot or a proof against same-stamp modifications.
+This is an internal implementation, not a qualified public driver.
+
+On the local official SI4 fixture, the release file-backed test scanned all
+1,339 records and 108,805 moves, with final reusable body capacity 4,722
+bytes. No external fixture bytes were added to the repository.
