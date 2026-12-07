@@ -543,13 +543,24 @@ pub(crate) enum Event<'a, 'b> {
         ply: u32,
         depth: usize,
         board: &'b Board,
+        before: &'b Board,
         facts: MoveEvent,
     },
     Nag(u8),
     CommentMark,
-    VariationStart,
-    VariationEnd,
-    CommentBytes(&'a [u8]),
+    VariationStart {
+        board: &'b Board,
+        ply: u32,
+    },
+    VariationEnd {
+        board: &'b Board,
+        ply: u32,
+    },
+    CommentBytes {
+        bytes: &'a [u8],
+        board: &'b Board,
+        ply: u32,
+    },
 }
 /// Stable physical traversal ordinal, zero is the game start. Every move
 /// and variation start has one ordinal; returning from a variation restores
@@ -597,8 +608,8 @@ pub(crate) fn scan_annotated<'a>(
         }
         let updated = (|| -> Result<()> {
             match &event {
-                Event::Move { .. } | Event::VariationStart => {
-                    if matches!(event, Event::VariationStart) {
+                Event::Move { .. } | Event::VariationStart { .. } => {
+                    if matches!(event, Event::VariationStart { .. }) {
                         variation = true;
                         scratch
                             .parents
@@ -609,7 +620,7 @@ pub(crate) fn scan_annotated<'a>(
                     last = last.checked_add(1).ok_or(Error::ResourceLimit)?;
                     target = AnnotationTarget(last);
                 }
-                Event::VariationEnd => {
+                Event::VariationEnd { .. } => {
                     target = scratch.parents.pop().ok_or(Error::InvalidVariation)?;
                 }
                 Event::CommentMark => {
@@ -624,7 +635,7 @@ pub(crate) fn scan_annotated<'a>(
                         .map_err(|_| Error::ResourceLimit)?;
                     scratch.marks.push(target);
                 }
-                Event::CommentBytes(b) => tail = b,
+                Event::CommentBytes { bytes, .. } => tail = bytes,
                 _ => {}
             }
             Ok(())
@@ -755,19 +766,29 @@ pub(crate) fn scan<'a>(
                 current = p;
                 // No alternative of a nonexistent first move in this line.
                 parent = None;
-                visit(Event::VariationStart);
+                visit(Event::VariationStart {
+                    board: &current.board,
+                    ply: current.ply,
+                });
             }
             14 => {
                 let frame = scratch.stack.pop().ok_or(Error::InvalidVariation)?;
+                visit(Event::VariationEnd {
+                    board: &current.board,
+                    ply: current.ply,
+                });
                 current = frame.current;
                 parent = frame.parent;
-                visit(Event::VariationEnd);
             }
             15 => {
                 if !scratch.stack.is_empty() {
                     return Err(Error::InvalidVariation);
                 }
-                visit(Event::CommentBytes(c.take(c.remaining())?));
+                visit(Event::CommentBytes {
+                    bytes: c.take(c.remaining())?,
+                    board: &current.board,
+                    ply: current.ply,
+                });
                 return Ok(());
             }
             _ => {
@@ -784,6 +805,7 @@ pub(crate) fn scan<'a>(
                     ply: current.ply,
                     depth: scratch.stack.len(),
                     board: &current.board,
+                    before: &before.board,
                     facts: event,
                 });
             }
@@ -935,17 +957,17 @@ pub(crate) fn rewrite_sparse_record(
                         out.push(12);
                         markers += 1;
                     }
-                    Event::VariationStart => {
+                    Event::VariationStart { .. } => {
                         stack.try_reserve(1).map_err(|_| Error::ResourceLimit)?;
                         stack.push((current, parent));
                         current = parent.take();
                         out.push(13);
                     }
-                    Event::VariationEnd => {
+                    Event::VariationEnd { .. } => {
                         (current, parent) = stack.pop().ok_or(Error::InvalidVariation)?;
                         out.push(14);
                     }
-                    Event::CommentBytes(_) => out.push(15),
+                    Event::CommentBytes { .. } => out.push(15),
                     Event::Tag { .. } => {}
                 },
                 AnnotatedEvent::Comment { bytes, .. } => {
@@ -1366,7 +1388,7 @@ mod tests {
             } => seen |= 2,
             Event::Nag(1) => seen |= 4,
             Event::CommentMark => seen |= 8,
-            Event::CommentBytes(b"a\0") => seen |= 16,
+            Event::CommentBytes { bytes: b"a\0", .. } => seen |= 16,
             _ => {}
         })
         .unwrap();
@@ -1475,7 +1497,7 @@ mod external_fixture {
                 Ok(bytes) => {
                     if let Err(e) = scan(bytes, &mut scratch, |event| match event {
                         Event::Move { .. } => moves += 1,
-                        Event::VariationStart => branches += 1,
+                        Event::VariationStart { .. } => branches += 1,
                         _ => {}
                     }) {
                         errors.push((id, e));

@@ -15,3 +15,6 @@
 # Python development tooling
 __pycache__/
 *.py[cod]
+
+# Independent qualification package build outputs
+/qualification/metadata/target/

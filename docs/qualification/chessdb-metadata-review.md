@@ -112,3 +112,10 @@ Native selected-field specialization remains the intended production
 execution path; the portable view and interpreter support consumers
 and conformance but are not mandatory scan overhead. Results are
 preliminary same-host measurements, not formal release qualification.
+
+## Superseding integration
+The coordinator has implemented the requested portable metadata semantics in
+candidate 1daca4c1aa166683f19807f2b9f462ec7afc7703. ScidVault now consumes that
+candidate as its normal dependency; see chessdb-first-search.md for measured
+shared-first execution policy. Earlier isolated-prototype statements above
+describe historical checkpoints, not the present dependency arrangement.

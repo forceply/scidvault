@@ -8,3 +8,12 @@
 mod codec;
 #[allow(dead_code)]
 mod source;
+
+#[allow(dead_code)]
+mod metadata_projection;
+
+#[allow(dead_code)]
+mod search;
+
+#[allow(dead_code)]
+mod tree;

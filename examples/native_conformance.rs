@@ -63,8 +63,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                                 };
                                 writeln!(output, "M\t{}\t{depth}\t{m}", target.0)?;
                             }
-                            Event::VariationStart => writeln!(output, "V\t{}", target.0)?,
-                            Event::VariationEnd => writeln!(output, "E\t{}", target.0)?,
+                            Event::VariationStart { .. } => writeln!(output, "V\t{}", target.0)?,
+                            Event::VariationEnd { .. } => writeln!(output, "E\t{}", target.0)?,
                             Event::Nag(n) => writeln!(output, "N\t{}\t{n}", target.0)?,
                             _ => {}
                         },

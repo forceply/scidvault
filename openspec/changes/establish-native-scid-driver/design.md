@@ -29,3 +29,15 @@ Same logical corpus, same query semantics and exact result/occurrence parity bef
 
 ## Local qualification and evidence
 Provide exact pinned checkout/build instructions, one reproducible entry point, external read-only corpus paths, local fingerprints, expected manifests, machine-readable results, independent application cross-reader/writer instructions and sanitized shareable summary. Keep source immutable; stage outputs separately; no private names, annotations, moves, paths, proprietary files or raw private hashes in public logs/artifacts; use opaque corpus IDs for sharing. Prefer public CI when legal. Maintain docs/benchmarks/ with reproduction, corpus manifest, driver/format matrix, workload definitions, pinned reference revisions, baseline/latest/history, limitations and CI links. Store raw measurements and human summaries with schemas, commit, run and artifact IDs. A task is complete only when its workflow actually executes and evidence is inspected. Final external review requires exact links, local instructions, comparative results and explicit blockers; no archive or publication before owner acceptance.
+
+## ChessDB-first execution policy
+ChessDB is a normal dependency and owns public semantic types, query validation,
+metadata interpretation, exact position identity, material/persistence state,
+and result semantics. The shared executor is the reference and default for
+all qualified query shapes. Specialize only a narrowly identified, measured
+bottleneck behind that same contract, after full shared validation; retain a
+forced-shared comparison mode and independent exact-membership tests.
+Prefer CBVault/PlyByte techniques already moved into ChessDB; reuse permissive
+Brett format-specific algorithms where no qualified shared solution exists.
+Do not fork the public query model. Benchmark equivalent native/shared paths,
+record allocations and noise, and reject credible unapproved regressions.

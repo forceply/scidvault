@@ -15,7 +15,7 @@ cmake -S "$work/scid" -B "$work/build" -DCMAKE_BUILD_TYPE=Release -DCMAKE_INTERP
 cmake --build "$work/build" --target scid --parallel 2
 oracle="$work/build/scid"
 tool="$root/target/release/examples/native_conformance"
-cargo build --release --locked --example native_conformance
+cargo build --release --locked --example native_conformance --example search_conformance --example shared_search_bench
 python3 -m venv "$work/venv"
 "$work/venv/bin/pip" install --disable-pip-version-check 'chess==1.11.2'
 py="$work/venv/bin/python"
@@ -39,6 +39,9 @@ check() {
     test "$(grep -c '^G' "$work/$label.native.tsv")" = "$count"
     if [[ "$semantic" == yes ]]; then
         "$py" scripts/conformance/compare_pgn.py "$work/$label.native.tsv" "$work/$label.oracle.pgn" --count "$count" --output "evidence/$label-parity.json"
+        "$root/target/release/examples/search_conformance" "$base.si4" > "$work/$label-search.tsv"
+        "$py" scripts/conformance/compare_search.py "$work/$label-search.tsv" "$work/$label.oracle.pgn" --count "$count" --output "evidence/$label-search-parity.json"
+        "$root/target/release/examples/shared_search_bench" "$base.si4" > "evidence/$label-exact-modes.json"
     fi
     sha256sum -c <(sed "s|  |  $work/|" "evidence/$label-source.sha256")
 }

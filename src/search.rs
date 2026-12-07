@@ -1,0 +1,635 @@
+//! Shared ChessDB query execution over native Board96/moves2 replay.
+//! This is internal until the complete capability matrix is qualified.
+use crate::{
+    codec::{self, Event, IndexRecord, Names},
+    metadata_projection::HeaderView,
+};
+use chessdb::{
+    GameId, MoveNumbering, OccurrenceRef,
+    lifecycle::StateSelection,
+    metadata::{CountUnit, EcoScheme, Fact, Field, MetadataView, NumberField, TextField},
+    query::{
+        BoardAtom, Cancellation, Capabilities, Eligibility, ExactPosition, Expr, MetadataAtom,
+        MoveLabels, Projection, Query, QueryError, RecordAtom, ReplayPlan, ReplayState, Sort,
+        Truth, VariationScope,
+    },
+};
+#[cfg(test)]
+use gigachess::Board;
+
+pub(crate) struct MainlineCaps;
+impl Capabilities for MainlineCaps {
+    fn field(&self, f: Field) -> bool {
+        matches!(
+            f,
+            Field::Text(
+                TextField::White
+                    | TextField::Black
+                    | TextField::Event
+                    | TextField::Site
+                    | TextField::Round
+                    | TextField::Eco
+            ) | Field::Number(NumberField::Year | NumberField::WhiteElo | NumberField::BlackElo)
+                | Field::Date
+                | Field::EventDate
+                | Field::Score
+                | Field::EcoCode
+                | Field::Rating(..)
+                | Field::ReportedCount(CountUnit::Plies)
+        )
+    }
+    fn eco_scheme(&self, s: EcoScheme) -> bool {
+        s == EcoScheme::Scid
+    }
+    fn eligibility(&self, s: Eligibility) -> bool {
+        s == Eligibility::Games
+    }
+    fn state(&self, s: StateSelection) -> bool {
+        s == StateSelection::Active
+    }
+    fn sort(&self, s: Sort) -> bool {
+        s == Sort::Id
+    }
+    fn projection(&self, p: Projection) -> bool {
+        p == Projection::Ids
+    }
+    fn record_atom(&self, a: &RecordAtom) -> bool {
+        matches!(
+            a,
+            RecordAtom::Metadata(_) | RecordAtom::Exists(_) | RecordAtom::Terminal(_)
+        )
+    }
+    fn variation_scope(&self, s: VariationScope) -> bool {
+        matches!(s, VariationScope::Mainline | VariationScope::AllVariations)
+    }
+    fn board_atom(&self, a: &BoardAtom) -> bool {
+        matches!(
+            a,
+            BoardAtom::Exact(_)
+                | BoardAtom::Material(_)
+                | BoardAtom::Fragment(_)
+                | BoardAtom::RoleCount { .. }
+                | BoardAtom::PawnMask { .. }
+        )
+    }
+}
+#[derive(Clone, Copy)]
+struct NumericRange {
+    field: NumberField,
+    min: Option<u32>,
+    max: Option<u32>,
+}
+impl NumericRange {
+    fn from_atom(expr: &Expr<RecordAtom>) -> Option<Self> {
+        if let Expr::Atom(RecordAtom::Metadata(MetadataAtom::Number { field, min, max })) = expr
+            && matches!(field, NumberField::WhiteElo | NumberField::BlackElo)
+        {
+            return Some(Self {
+                field: *field,
+                min: *min,
+                max: *max,
+            });
+        }
+        None
+    }
+    #[inline]
+    fn evaluate(self, view: &HeaderView<'_>) -> chessdb::query::Result<Truth> {
+        match view.number(self.field) {
+            Fact::Value(v) => Ok(Truth::known(
+                self.min.is_none_or(|n| v >= n) && self.max.is_none_or(|n| v <= n),
+            )),
+            Fact::Missing => Ok(Truth::Unknown),
+            Fact::Undecodable => Err(QueryError::Undecodable("metadata field")),
+            Fact::Unsupported => Err(QueryError::Unsupported("metadata field")),
+        }
+    }
+}
+enum Specialization {
+    Exact(ExactPosition),
+    Elo(NumericRange, Option<NumericRange>),
+}
+pub(crate) struct Plan {
+    shared: ReplayPlan,
+    specialization: Option<Specialization>,
+}
+pub(crate) fn compile(query: &Query) -> chessdb::query::Result<Plan> {
+    // The canonical preflight checks EVERY leaf before a native choice.
+    let shared = ReplayPlan::new(query, &MainlineCaps)?;
+    let specialization = match query.expression() {
+        Expr::Atom(RecordAtom::Exists(p))
+            if p.window.scope() == VariationScope::Mainline
+                && p.window.first() == 1
+                && p.window.last() == u16::MAX
+                && p.window.length() == 1
+                && p.window.numbering() == MoveNumbering::Relative =>
+        {
+            match &p.expression {
+                Expr::Atom(BoardAtom::Exact(exact)) => Some(Specialization::Exact(exact.clone())),
+                _ => None,
+            }
+        }
+        Expr::All(v) if v.len() == 2 => NumericRange::from_atom(&v[0])
+            .zip(NumericRange::from_atom(&v[1]))
+            .map(|(a, b)| Specialization::Elo(a, Some(b))),
+        e => NumericRange::from_atom(e).map(|a| Specialization::Elo(a, None)),
+    };
+    Ok(Plan {
+        shared,
+        specialization,
+    })
+}
+pub(crate) struct Executor<'a> {
+    plan: &'a Plan,
+    state: ReplayState<'a>,
+    codec: codec::Scratch,
+    text: String,
+    force_shared: bool,
+    tree: crate::tree::TreeCursor,
+    prefixes: Vec<Vec<chessdb::query::Persistence>>,
+}
+fn decode_error(e: codec::Error) -> QueryError {
+    match e {
+        codec::Error::ResourceLimit => QueryError::ResourceLimit,
+        codec::Error::UnsupportedVariant => QueryError::Unsupported("SCID variant"),
+        _ => QueryError::Undecodable("SCID record"),
+    }
+}
+impl<'a> Executor<'a> {
+    pub fn new(plan: &'a Plan) -> Self {
+        Self {
+            plan,
+            state: plan.shared.state(),
+            codec: codec::Scratch::default(),
+            text: String::new(),
+            force_shared: false,
+            tree: crate::tree::TreeCursor::default(),
+            prefixes: Vec::new(),
+        }
+    }
+    pub fn shared(plan: &'a Plan) -> Self {
+        let mut e = Self::new(plan);
+        e.force_shared = true;
+        e
+    }
+    /// Borrow body lazily: header-only decisions never request game data.
+    pub fn matches<'b>(
+        &mut self,
+        id: GameId,
+        header: IndexRecord<'_>,
+        names: &Names,
+        body: impl FnOnce() -> chessdb::query::Result<&'b [u8]>,
+        cancel: Cancellation<'_>,
+    ) -> chessdb::query::Result<bool> {
+        cancel.check()?;
+        let view = HeaderView::new(header, names);
+        if !StateSelection::Active.accepts(view.state()) {
+            return Ok(false);
+        }
+        if !self.force_shared {
+            match &self.plan.specialization {
+                Some(Specialization::Exact(exact)) => {
+                    let result = native_exact(header, body()?, exact, &mut self.codec)?;
+                    cancel.check()?;
+                    return Ok(result);
+                }
+                Some(Specialization::Elo(a, b)) => {
+                    // Preserve canonical left-to-right short circuit: an
+                    // Unknown left operand must still observe the right one.
+                    let first = a.evaluate(&view)?;
+                    if first == Truth::No {
+                        return Ok(false);
+                    }
+                    let second = match b {
+                        Some(b) => b.evaluate(&view)?,
+                        None => Truth::Yes,
+                    };
+                    return Ok(first == Truth::Yes && second == Truth::Yes);
+                }
+                None => {}
+            }
+            if let Some(material) = self.plan.shared.material_existence() {
+                // Same shared transition cache used by CBVault, with native
+                // borrowed pre-move and terminal boards. No owned game.
+                let mut state = None;
+                codec::scan(body()?, &mut self.codec, |event| match event {
+                    Event::Start { board, .. } => state = Some(material.state(board)),
+                    Event::Move {
+                        word,
+                        ply,
+                        depth: 0,
+                        before,
+                        ..
+                    } => {
+                        if let Some(st) = &mut state {
+                            st.observe(before, ply - 1, Some(word.word()));
+                        }
+                    }
+                    Event::CommentBytes { board, ply, .. } => {
+                        if let Some(st) = &mut state {
+                            st.observe(board, ply, None);
+                        }
+                    }
+                    _ => {}
+                })
+                .map_err(decode_error)?;
+                cancel.check()?;
+                return Ok(state.ok_or(QueryError::Undecodable("SCID start"))?.found());
+            }
+        }
+        if let Some(result) = self.plan.shared.header_decision(&view, &mut self.text) {
+            return Ok(result);
+        }
+        self.state.reset();
+        if self.plan.shared.needs_variations() {
+            self.replay_tree(id, body()?, cancel)?;
+        } else if self.plan.shared.needs_replay() {
+            let mut labels = None;
+            let mut failure = None;
+            let mut done = false;
+            codec::scan(body()?, &mut self.codec, |event| {
+                if failure.is_some() || done {
+                    return;
+                }
+                let res = (|| -> chessdb::query::Result<()> {
+                    cancel.check()?;
+                    match event {
+                        Event::Start { board, .. } => {
+                            labels = Some(MoveLabels::new(board));
+                        }
+                        Event::Move {
+                            word,
+                            ply,
+                            depth: 0,
+                            before,
+                            ..
+                        } => {
+                            let labels = labels.ok_or(QueryError::Undecodable("SCID start"))?;
+                            self.state.observe_native(
+                                before,
+                                labels,
+                                OccurrenceRef {
+                                    game: id,
+                                    variation: &[],
+                                    ply: ply - 1,
+                                    next: Some(word.word()),
+                                },
+                            )?;
+                            done = self.state.line_exhausted(labels, ply, false);
+                        }
+                        Event::CommentBytes { board, ply, .. } => {
+                            self.state.observe_native(
+                                board,
+                                labels.ok_or(QueryError::Undecodable("SCID start"))?,
+                                OccurrenceRef {
+                                    game: id,
+                                    variation: &[],
+                                    ply,
+                                    next: None,
+                                },
+                            )?;
+                        }
+                        _ => {}
+                    }
+                    Ok(())
+                })();
+                if let Err(e) = res {
+                    failure = Some(e);
+                }
+            })
+            .map_err(decode_error)?;
+            cancel.check()?;
+            if let Some(e) = failure {
+                return Err(e);
+            }
+        }
+        Ok(self.state.finish(&view, &mut self.text)?.0 == Truth::Yes)
+    }
+    /// SCID emits alternatives inline after the replaced move. At entry,
+    /// ReplayState still holds the prefix at the pre-move anchor. Save it,
+    /// reuse it for the branch root, and restore on exit. Record-level
+    /// existential results intentionally survive all sibling transitions.
+    fn replay_tree(
+        &mut self,
+        id: GameId,
+        body: &[u8],
+        cancel: Cancellation<'_>,
+    ) -> chessdb::query::Result<()> {
+        self.tree.reset();
+        let mut labels = None;
+        let mut failure = None;
+        codec::scan(body, &mut self.codec, |event| {
+            if failure.is_some() {
+                return;
+            }
+            let result = (|| -> chessdb::query::Result<()> {
+                cancel.check()?;
+                match event {
+                    Event::Start { board, .. } => labels = Some(MoveLabels::new(board)),
+                    Event::Move {
+                        word, ply, before, ..
+                    } => {
+                        let endpoint = OccurrenceRef {
+                            game: id,
+                            variation: self.tree.path(),
+                            ply: ply - 1,
+                            next: Some(word.word()),
+                        };
+                        if self.tree.at_root() {
+                            self.state.branch_root(endpoint)?;
+                        } else {
+                            self.state.observe_native(
+                                before,
+                                labels.ok_or(QueryError::Undecodable("SCID start"))?,
+                                endpoint,
+                            )?;
+                        }
+                        self.tree.played(ply)?;
+                    }
+                    Event::VariationStart { ply, .. } => {
+                        let depth = self.tree.depth();
+                        if self.prefixes.len() == depth {
+                            self.prefixes
+                                .try_reserve(1)
+                                .map_err(|_| QueryError::ResourceLimit)?;
+                            self.prefixes.push(Vec::new());
+                        }
+                        self.state.save_prefix(&mut self.prefixes[depth]);
+                        self.tree.enter(ply)?;
+                    }
+                    Event::VariationEnd { board, ply } => {
+                        let endpoint = OccurrenceRef {
+                            game: id,
+                            variation: self.tree.path(),
+                            ply,
+                            next: None,
+                        };
+                        if self.tree.at_root() {
+                            self.state.branch_root(endpoint)?;
+                        } else {
+                            self.state.observe_native(
+                                board,
+                                labels.ok_or(QueryError::Undecodable("SCID start"))?,
+                                endpoint,
+                            )?;
+                        }
+                        self.tree.leave(ply)?;
+                        self.state
+                            .restore_prefix(&self.prefixes[self.tree.depth()])?;
+                    }
+                    Event::CommentBytes { board, ply, .. } => {
+                        self.state.observe_native(
+                            board,
+                            labels.ok_or(QueryError::Undecodable("SCID start"))?,
+                            OccurrenceRef {
+                                game: id,
+                                variation: &[],
+                                ply,
+                                next: None,
+                            },
+                        )?;
+                    }
+                    _ => {}
+                }
+                Ok(())
+            })();
+            if let Err(e) = result {
+                failure = Some(e);
+            }
+        })
+        .map_err(decode_error)?;
+        cancel.check()?;
+        if let Some(e) = failure {
+            return Err(e);
+        }
+        Ok(())
+    }
+}
+
+/// Benchmark-only native traversal specialization; exact identity still
+/// uses ChessDB. Equivalent to a single unbounded mainline existential.
+pub(crate) fn native_exact(
+    header: IndexRecord<'_>,
+    bytes: &[u8],
+    target: &chessdb::query::ExactPosition,
+    scratch: &mut codec::Scratch,
+) -> chessdb::query::Result<bool> {
+    if header.flags() & 8 != 0 {
+        return Ok(false);
+    }
+    let mut found = false;
+    codec::scan(bytes, scratch, |event| {
+        if !found {
+            match event {
+                Event::Start { board, .. }
+                | Event::Move {
+                    depth: 0, board, ..
+                } => found = target.holds(board),
+                _ => {}
+            }
+        }
+    })
+    .map_err(decode_error)?;
+    Ok(found)
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::codec::Index;
+    use chessdb::{
+        MoveNumbering,
+        query::{ExactPosition, Expr, PositionSearch, Window},
+    };
+    fn header() -> Vec<u8> {
+        let mut b = vec![0; 229];
+        b[..8].copy_from_slice(b"Scid.si\0");
+        b[8..10].copy_from_slice(&400u16.to_be_bytes());
+        b[16] = 1;
+        b
+    }
+    fn exact(b: &Board, scope: VariationScope, first: u16, last: u16, length: u16) -> Query {
+        Query::new(Expr::atom(RecordAtom::Exists(
+            PositionSearch::new(
+                Expr::atom(BoardAtom::Exact(ExactPosition::from_board(b))),
+                Window::new(first, last, length, MoveNumbering::Relative, scope).unwrap(),
+            )
+            .unwrap(),
+        )))
+    }
+    #[test]
+    fn shared_initial_terminal_and_variation_exclusion() {
+        let hdr = header();
+        let idx = Index::parse(&hdr).unwrap();
+        let h = idx.view(0).unwrap();
+        let bytes = [0, 0, 0xcf, 13, 0xbf, 14, 0xcf, 15];
+        let names = Names::default();
+        for (fen, expected) in [
+            (
+                "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+                true,
+            ),
+            (
+                "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2",
+                true,
+            ),
+            (
+                "rnbqkbnr/pppppppp/8/8/3P4/8/PPP1PPPP/RNBQKBNR b KQkq - 0 1",
+                false,
+            ),
+        ] {
+            let b = gigachess::fen::parse_fen(fen).unwrap();
+            let q = exact(&b, VariationScope::Mainline, 1, u16::MAX, 1);
+            let plan = compile(&q).unwrap();
+            let mut executor = Executor::shared(&plan);
+            assert_eq!(
+                executor
+                    .matches(GameId(0), h, &names, || Ok(&bytes), Cancellation::default())
+                    .unwrap(),
+                expected
+            );
+            assert_eq!(
+                native_exact(
+                    h,
+                    &bytes,
+                    &ExactPosition::from_board(&b),
+                    &mut codec::Scratch::default()
+                )
+                .unwrap(),
+                expected
+            );
+        }
+        assert!(
+            compile(&exact(
+                &Board::startpos(),
+                VariationScope::AllVariations,
+                1,
+                100,
+                1
+            ))
+            .is_ok()
+        );
+    }
+    #[test]
+    fn branch_membership_and_persistence_never_leak_across_siblings() {
+        let hdr = header();
+        let idx = Index::parse(&hdr).unwrap();
+        let h = idx.view(0).unwrap();
+        // e4 (d4 d5) (c4 c5) e5. Each complete path has three endpoints.
+        let bytes = [0, 0, 0xcf, 13, 0xbf, 0xbf, 14, 13, 0xaf, 0xaf, 14, 0xcf, 15];
+        let names = Names::default();
+        let d4 =
+            gigachess::fen::parse_fen("rnbqkbnr/pppppppp/8/8/3P4/8/PPP1PPPP/RNBQKBNR b KQkq - 0 1")
+                .unwrap();
+        let q = exact(&d4, VariationScope::AllVariations, 1, 100, 1);
+        let plan = compile(&q).unwrap();
+        assert!(
+            Executor::new(&plan)
+                .matches(GameId(0), h, &names, || Ok(&bytes), Cancellation::default())
+                .unwrap()
+        );
+        for (length, yes) in [(3, true), (4, false)] {
+            let q = Query::new(Expr::atom(RecordAtom::Exists(
+                PositionSearch::new(
+                    Expr::atom(BoardAtom::RoleCount {
+                        color: gigachess::Color::White,
+                        role: gigachess::Role::Queen,
+                        min: 1,
+                        max: 1,
+                    }),
+                    Window::new(
+                        1,
+                        100,
+                        length,
+                        MoveNumbering::Relative,
+                        VariationScope::AllVariations,
+                    )
+                    .unwrap(),
+                )
+                .unwrap(),
+            )));
+            let plan = compile(&q).unwrap();
+            assert_eq!(
+                Executor::new(&plan)
+                    .matches(GameId(0), h, &names, || Ok(&bytes), Cancellation::default())
+                    .unwrap(),
+                yes
+            );
+        }
+    }
+    #[test]
+    fn numeric_specialization_retains_error_and_missing_short_circuit() {
+        let names = Names::default();
+        let atom = |field| {
+            Expr::atom(RecordAtom::Metadata(MetadataAtom::Number {
+                field,
+                min: Some(2000),
+                max: None,
+            }))
+        };
+        let q = Query::new(atom(NumberField::WhiteElo).and(atom(NumberField::BlackElo)));
+        let plan = compile(&q).unwrap();
+        let mut shared = Executor::shared(&plan);
+        let mut auto = Executor::new(&plan);
+        for w in [0u16, 1500, 2000, 4000, 4001, 0x1000 | 2400, 0x7000 | 2400] {
+            for b in [0u16, 1500, 2000, 4000, 4001, 0x1000 | 2400, 0x7000 | 2400] {
+                let mut raw = header();
+                raw[182 + 29..182 + 31].copy_from_slice(&w.to_be_bytes());
+                raw[182 + 31..182 + 33].copy_from_slice(&b.to_be_bytes());
+                let index = Index::parse(&raw).unwrap();
+                let header = index.view(0).unwrap();
+                let a = auto.matches(
+                    GameId(0),
+                    header,
+                    &names,
+                    || panic!("metadata touched body"),
+                    Cancellation::default(),
+                );
+                let b = shared.matches(
+                    GameId(0),
+                    header,
+                    &names,
+                    || panic!("metadata touched body"),
+                    Cancellation::default(),
+                );
+                assert_eq!(a, b);
+            }
+        }
+    }
+    #[test]
+    fn shared_material_transition_specialization_parity() {
+        use chessdb::material::{Count, MaterialCondition};
+        let hdr = header();
+        let idx = Index::parse(&hdr).unwrap();
+        let h = idx.view(0).unwrap();
+        let names = Names::default();
+        let bytes = [0, 0, 0xcf, 13, 0xbf, 0xbf, 14, 0xcf, 15];
+        for n in [0, 1] {
+            for length in [1, 2, 3, 4] {
+                let mut material = MaterialCondition::default();
+                material.white.queens = Some(Count::exactly(n));
+                let q = Query::new(Expr::atom(RecordAtom::Exists(
+                    PositionSearch::new(
+                        Expr::atom(BoardAtom::Material(material)),
+                        Window::new(
+                            1,
+                            100,
+                            length,
+                            MoveNumbering::Relative,
+                            VariationScope::Mainline,
+                        )
+                        .unwrap(),
+                    )
+                    .unwrap(),
+                )));
+                let plan = compile(&q).unwrap();
+                let a = Executor::new(&plan)
+                    .matches(GameId(0), h, &names, || Ok(&bytes), Cancellation::default())
+                    .unwrap();
+                let b = Executor::shared(&plan)
+                    .matches(GameId(0), h, &names, || Ok(&bytes), Cancellation::default())
+                    .unwrap();
+                assert_eq!(a, b);
+                assert_eq!(a, n == 1 && length <= 3);
+            }
+        }
+    }
+}

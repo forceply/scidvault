@@ -1,9 +1,13 @@
-//! Experimental portable metadata view against the pinned ChessDB proposal.
-//! Compiled only by qualification/metadata until the shared API is accepted.
+//! Native borrowed metadata projection. ChessDB owns portable facts and
+//! semantic evaluation; pin the coordinated candidate until publication.
 use crate::codec::{IndexRecord, Names};
 use chessdb::{
     lifecycle::RecordState,
-    metadata::{EcoCode, Fact, MetadataView, NumberField, PartialDate, Score, TextField},
+    metadata::{
+        BorrowedProvenance, CountPrecision, CountUnit, EcoCode, EcoExtension, EcoScheme, Fact,
+        MetadataView, NumberField, PartialDate, PlayerSide, ProvenanceSchema, ProvenanceView,
+        RatingCategory, RatingKind, RatingSystem, ReportedCount, Score, TextField,
+    },
 };
 use std::cell::OnceCell;
 
@@ -89,15 +93,53 @@ fn date(raw: u32) -> Fact<PartialDate> {
     )
 }
 fn elo(value: u16, kind: u8) -> Fact<u32> {
-    if kind > 6 || value > 4000 {
-        Fact::Undecodable
-    } else if kind != 0 || value == 0 {
-        Fact::Missing
-    } else {
-        Fact::Value(u32::from(value))
+    rating(value | (u16::from(kind) << 12), RatingKind::ELO)
+}
+fn rating_kind(kind: u8) -> Option<RatingKind> {
+    use RatingCategory::{Rapid, Unspecified};
+    use RatingSystem::*;
+    let (system, category) = match kind {
+        0 => (Elo, Unspecified),
+        1 => (Generic, Unspecified),
+        2 => (Generic, Rapid),
+        3 => (Iccf, Unspecified),
+        4 => (Uscf, Unspecified),
+        5 => (Dwz, Unspecified),
+        6 => (Ecf, Unspecified),
+        _ => return None,
+    };
+    Some(RatingKind { system, category })
+}
+fn rating(word: u16, kind: RatingKind) -> Fact<u32> {
+    let value = word & 0xfff;
+    match rating_kind((word >> 12) as u8) {
+        None => Fact::Undecodable,
+        Some(_) if value > 4000 => Fact::Undecodable,
+        Some(k) if k == kind && value != 0 => Fact::Value(u32::from(value)),
+        _ => Fact::Missing,
     }
 }
-
+static SI3: ProvenanceSchema = ProvenanceSchema::new("forceply.scidvault", "si3-index", 1);
+static SI4: ProvenanceSchema = ProvenanceSchema::new("forceply.scidvault", "si4-index", 1);
+impl BorrowedProvenance for HeaderView<'_> {
+    fn visit_provenance(
+        &self,
+        mut visit: impl FnMut(ProvenanceView<'_>) -> Result<(), chessdb::record::Error>,
+    ) -> Result<(), chessdb::record::Error> {
+        // This borrowed view has no snapshot or source-local identity
+        // attached yet. Session-level integration must supply both.
+        visit(ProvenanceView::from_static(
+            if self.entry.bytes().len() == 47 {
+                &SI4
+            } else {
+                &SI3
+            },
+            None,
+            None,
+            self.entry.bytes(),
+        )?)
+    }
+}
 impl MetadataView for HeaderView<'_> {
     fn text(&self, field: TextField) -> Fact<&str> {
         match field {
@@ -121,7 +163,7 @@ impl MetadataView for HeaderView<'_> {
                 elo(w & 0xfff, (w >> 12) as u8)
             }
             NumberField::Year => match self.date() {
-                Fact::Value(d) => Fact::Value(u32::from(d.year.expect("validated year"))),
+                Fact::Value(d) => Fact::Value(u32::from(d.year)),
                 Fact::Missing => Fact::Missing,
                 Fact::Undecodable => Fact::Undecodable,
                 Fact::Unsupported => Fact::Unsupported,
@@ -131,6 +173,29 @@ impl MetadataView for HeaderView<'_> {
     }
     fn date(&self) -> Fact<PartialDate> {
         date(self.entry.dates().0)
+    }
+    fn event_date(&self) -> Fact<PartialDate> {
+        date(self.entry.dates().1)
+    }
+    fn rating(&self, side: PlayerSide, kind: RatingKind) -> Fact<u32> {
+        let (w, b) = self.entry.rating_words();
+        rating(
+            match side {
+                PlayerSide::White => w,
+                PlayerSide::Black => b,
+            },
+            kind,
+        )
+    }
+    fn reported_count(&self, unit: CountUnit) -> Fact<ReportedCount> {
+        match unit {
+            CountUnit::Plies => Fact::Value(ReportedCount {
+                value: u32::from(self.entry.reported_plies()),
+                unit,
+                precision: CountPrecision::Modulo(std::num::NonZeroU32::new(1024).unwrap()),
+            }),
+            CountUnit::FullMoves => Fact::Unsupported,
+        }
     }
     fn score(&self) -> Fact<Score> {
         match self.entry.score() {
@@ -144,7 +209,13 @@ impl MetadataView for HeaderView<'_> {
     }
     fn eco_code(&self) -> Fact<EcoCode> {
         match eco_parts(self.entry.eco()) {
-            Some((code, _)) => Fact::Value(EcoCode { code, sub: None }),
+            Some((code, sub)) => Fact::Value(EcoCode {
+                code,
+                extension: (sub != 0).then_some(EcoExtension {
+                    scheme: EcoScheme::Scid,
+                    subdivision: sub,
+                }),
+            }),
             None if self.entry.eco() == 0 => Fact::Missing,
             None => Fact::Undecodable,
         }
@@ -172,7 +243,7 @@ mod tests {
         assert_eq!(elo(0, 0), Fact::Missing);
     }
     #[test]
-    fn complete_native_eco_text_without_shared_subcode_guess() {
+    fn complete_native_eco_text_and_scheme() {
         let names = Names::default();
         let mut bytes = index_bytes();
         for (raw, expected) in [
@@ -192,7 +263,10 @@ mod tests {
                 view.eco_code(),
                 Fact::Value(EcoCode {
                     code: (raw - 1) / 131,
-                    sub: None
+                    extension: (((raw - 1) % 131) != 0).then_some(EcoExtension {
+                        scheme: EcoScheme::Scid,
+                        subdivision: ((raw - 1) % 131) as u8
+                    })
                 })
             );
         }
@@ -203,7 +277,7 @@ mod tests {
         assert_eq!(
             date((2024 << 9) | (2 << 5) | 29),
             Fact::Value(PartialDate {
-                year: Some(2024),
+                year: 2024,
                 month: Some(2),
                 day: Some(29)
             })

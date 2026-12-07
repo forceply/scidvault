@@ -1,0 +1,47 @@
+# ChessDB-first search integration — development checkpoint
+ChessDB candidate: 1daca4c1aa166683f19807f2b9f462ec7afc7703
+(implementation/universal-scid-conformance); GigaChess 0.4.1.
+Normal manifest dependency, not a feature-gated alternate API. The crate is
+still publish=false. Internal search capabilities are not release promises.
+
+Reuse: ChessDB's ReplayPlan, ReplayState, ExactPosition, metadata facts, rating
+kinds, ECO scheme, move labels, branch-local persistence, and material transition
+cache (shared CBVault-derived implementation). Compare CBVault candidate
+53cfc949a079ca324b47cb585b011c96608ded10, query/native.rs and bridge/annotation_view.rs:
+borrowed replay and prefix save/restore are adapted as a native SCID event
+adapter. Brett 61cf21fa7f9a05f7031df5287e20b04741d9a7be remains the source of
+audited format-specific codec/writer techniques; its postings and accelerator
+are candidates, not implemented here. No GPL oracle code linked or copied.
+
+Shared plan validates every leaf first. General queries use shared execution;
+automatic mode specializes simple Elo predicates and unbounded relative
+mainline exact existence, retaining ChessDB ExactPosition and Fact/Truth
+semantics. Single mainline material existence uses the shared transition cache.
+Forced-shared mode is retained. Native Board96 endpoints are borrowed from
+decoder state. No owned game, PGN conversion, or duplicate public query model.
+Physical variation events map to canonical branch paths; prefix persistence
+is restored on branch exit. Targeted tests exercise siblings, material,
+metadata missing/undecodable and short-circuit parity.
+
+## Preliminary measurements
+Official 1,339-game fixture, same-host release, 11 interleaved samples:
+both ordinary Elo >= 2000, 981 exact matches, median per scan:
+full native decode 26.579 us, raw fields 7.178 us, typed shared view 7.459 us,
+generic compiled 41.775 us. Zero measured allocations.
+Exact e4 membership, 267 matches: initial shared 16.478 ms versus native
+10.956 ms; borrowed endpoints 15.246 versus 10.994 ms; automatic comparison
+15.043 ms forced shared, 10.989 ms automatic, 12.324 ms standalone native.
+Zero measured allocations. Do not infer automatic is faster than standalone
+native from this small noisy run; both use the same matcher. No established
+A/A noise envelope or large-scale performance gate yet.
+Raw reports: docs/benchmarks/evidence/*1339.json.
+
+## Independent qualification
+Run 47941187292: 1,000 independently generated games, 241,427 moves, 51,882
+variations, 177,221 comments, 184,200 NAGs, exact normalized oracle parity;
+byte-identical body reconstruction and independent SCID reopen/export.
+New independent hosted search workload checks 11 query masks per game against
+Python-chess replay on authored, rich and held-out corpora. Hosted results
+must be inspected before acceptance. Public query API, occurrence witnesses,
+annotation semantic predicates, accelerators, arbitrary logical export,
+SCID3 real fixtures and SCID5 complete support remain unqualified.
