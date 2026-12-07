@@ -1,5 +1,8 @@
 //! Paired shared default vs native specialized loop using one exact contract.
 #[allow(dead_code)]
+#[path = "../src/annotations.rs"]
+mod annotations;
+#[allow(dead_code)]
 #[path = "../src/codec.rs"]
 mod codec;
 #[allow(dead_code)]

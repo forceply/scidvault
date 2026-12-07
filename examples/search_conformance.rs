@@ -1,5 +1,8 @@
 //! Independent query-oracle adapter. Outputs only ordinal and result bitmask.
 #[allow(dead_code)]
+#[path = "../src/annotations.rs"]
+mod annotations;
+#[allow(dead_code)]
 #[path = "../src/codec.rs"]
 mod codec;
 #[allow(dead_code)]
@@ -69,13 +72,20 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         },
         ..Default::default()
     };
+    use chessdb::annotation::{Criterion, Kind, Predicate, Scope};
+    let ann =
+        |scope, criterion| Expr::atom(RecordAtom::Annotation(Predicate::new(scope, criterion)));
+    let text = |value: &str| Criterion::Text {
+        value: value.into(),
+        mode: chessdb::text::TextMatch::Contains,
+    };
     let q = [
         Query::new(ex(e4.clone(), Mainline)),
         Query::new(ex(e4.clone(), AllVariations)),
         Query::new(ex(d4.clone(), AllVariations)),
         Query::new(ex(d4.clone(), Mainline)),
         Query::new(ex(e4.clone(), AllVariations).and(ex(d4.clone(), AllVariations))),
-        Query::new(ex(d4, AllVariations).negate()),
+        Query::new(ex(d4.clone(), AllVariations).negate()),
         Query::new(exists(
             role(0, 0),
             AllVariations,
@@ -104,6 +114,23 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         Query::new(Expr::atom(RecordAtom::Terminal(
             chessdb::metadata::Ending::Mate,
         ))),
+        Query::new(ann(Scope::Any, Criterion::Kind(Kind::Text))),
+        Query::new(ann(Scope::Initial, text("café"))),
+        Query::new(ann(Scope::VariationMove, Criterion::Symbol(3))),
+        Query::new(ann(Scope::MainlineMove, Criterion::Symbol(14))),
+        Query::new(
+            ann(Scope::VariationMove, text("branch")).and(ann(Scope::Initial, text("start"))),
+        ),
+        Query::new(ann(Scope::Any, Criterion::Symbol(5)).negate()),
+        Query::new(ann(Scope::Any, text("eval")).and(ex(d4, AllVariations))),
+        Query::new(ann(
+            Scope::MainlineMove,
+            Criterion::WholeWord("move".into()),
+        )),
+        Query::new(
+            ann(Scope::Any, Criterion::Symbol(1))
+                .or(ann(Scope::VariationMove, Criterion::Symbol(5))),
+        ),
     ];
     let plans = q
         .iter()

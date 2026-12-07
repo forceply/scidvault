@@ -1,0 +1,20 @@
+{
+  "status": "exact-membership-parity",
+  "records": 1000,
+  "queries": 11,
+  "record_query_checks": 11000,
+  "matches": [
+    43,
+    125,
+    171,
+    66,
+    16,
+    829,
+    105,
+    1000,
+    39,
+    998,
+    4
+  ],
+  "sha256": "aab5f39b7cc4bc362c21b169cbb4a10c72ad69e2b956a6172983077911c37a64"
+}

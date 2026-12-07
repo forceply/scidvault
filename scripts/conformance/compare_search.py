@@ -4,7 +4,7 @@ with native ChessDB query execution on all branches and inclusive windows.
 """
 import argparse
 import hashlib
-import itertools
+import re
 import json
 from pathlib import Path
 import chess
@@ -22,7 +22,12 @@ def expected(game):
     a = chess.Board()
     a.push_uci("d2d4")
     d4 = exact(a)
-    flags = [False] * 11
+    flags = [False] * 20
+    initial=[game.comment]
+    main_comments=[]
+    variation_comments=[]
+    main_nags=set()
+    variation_nags=set()
     # Each recursive frame carries independent branch-local persistence;
     # root-prefix states are copied, not continued across siblings.
     def visit(node, board, ply, main, runs):
@@ -48,12 +53,29 @@ def expected(game):
         if main and not node.variations:
             flags[10] = board.is_checkmate()
         for j, child in enumerate(node.variations):
+            child_main=main and j==0
+            if child.starting_comment:
+                initial.append(child.starting_comment)
+            (main_comments if child_main else variation_comments).append(child.comment)
+            (main_nags if child_main else variation_nags).update(child.nags)
             board.push(child.move)
             visit(child, board, ply + 1, main and j == 0, runs)
             board.pop()
     visit(game, start.copy(stack=False), 0, True, (0, 0, 0))
     flags[4] = flags[1] and flags[2]
     flags[5] = not flags[2]
+    all_comments=initial+main_comments+variation_comments
+    nags=main_nags|variation_nags
+    contains=lambda comments,text:any(text.casefold() in c.casefold() for c in comments)
+    flags[11]=any(all_comments)
+    flags[12]=contains(initial,"café")
+    flags[13]=3 in variation_nags
+    flags[14]=14 in main_nags
+    flags[15]=contains(variation_comments,"branch") and contains(initial,"start")
+    flags[16]=5 not in nags
+    flags[17]=contains(all_comments,"eval") and flags[2]
+    flags[18]=any(re.search(r"(?<!\w)move(?!\w)",c,re.I) for c in main_comments)
+    flags[19]=1 in nags or 5 in variation_nags
     return sum(int(v) << i for i, v in enumerate(flags))
 
 def main():
@@ -64,7 +86,7 @@ def main():
     p.add_argument("--output",type=Path,required=True)
     a=p.parse_args()
     h=hashlib.sha256()
-    counts=[0]*11
+    counts=[0]*20
     n=0
     with a.native.open() as native,a.pgn.open(encoding="utf-8-sig") as source:
         for n,line in enumerate(native,1):
@@ -74,7 +96,7 @@ def main():
             assert game is not None and not game.errors, f"invalid oracle record {idx}"
             value=expected(game)
             assert actual==value, f"record {idx}: query mask mismatch {actual ^ value:#x}"
-            for i in range(11):counts[i]+=bool(actual & (1<<i))
+            for i in range(len(counts)):counts[i]+=bool(actual & (1<<i))
             h.update(f"{idx}\t{actual}\n".encode())
         assert n==a.count and chess.pgn.read_game(source) is None
     result={"status":"exact-membership-parity","records":n,"queries":len(counts),"record_query_checks":n*len(counts),"matches":counts,"sha256":h.hexdigest()}

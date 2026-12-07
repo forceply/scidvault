@@ -59,3 +59,6 @@ No Lumbra data acquired or benchmarked in this checkpoint. Current aiserver
 disk space is insufficient for safe complete OTB paired extraction,
 reconstruction and independent comparison; use authorized external
 read-only corpus storage plus bounded temporary output on adequate disk.
+
+Owner decision: defer Lumbra paired-release work. It is not a release
+blocker; prioritize independently generated identical logical CC0 inputs.

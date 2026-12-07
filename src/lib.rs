@@ -17,3 +17,6 @@ mod search;
 
 #[allow(dead_code)]
 mod tree;
+
+#[allow(dead_code)]
+mod annotations;

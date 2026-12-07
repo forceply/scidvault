@@ -59,3 +59,22 @@ warm scans: whole-file buffered 12.800 ms, positional 14.357 ms, windowed
 The window costs about 3.3% versus whole-file memory on this small fixture,
 and reduces positional latency about 7.9%. Large-file and parallel scaling
 remain to be qualified. See windowed-source-1339.json.
+
+## Independent query qualification and annotation integration
+Run 47946295269 at 288aaa5 passed 33,055 record/query comparisons
+(5 authored, 1,000 rich, 2,000 held-out real games; 11 queries).
+Evidence in evidence/47946295269. All six native runtime targets passed.
+The owner deferred Lumbra's Gigabase because publisher editions differ;
+use matched CC0 corpora instead. Annotation search now uses ChessDB
+Compiled/Scan, borrowed comments and NAGs, canonical variation paths
+and reusable scratch; all requested annotation leaves share a traversal.
+Known text with invalid UTF-8 is not silently replaced; text matching is
+Unknown while kind/presence remains known. Incomplete or malformed framing
+is an error, not negative membership. Structured clock/eval/graphics
+interpretation and record-scope predicates are not advertised.
+Mixed annotation/board queries can require two native traversals; optimize
+only after parity. The hosted oracle now includes nine annotation/mixed
+queries in addition to the eleven position/material queries.
+Local exact-position diagnostic after integration: 1,339 records, 267
+matches, 15.153 ms forced shared, 10.953 ms automatic, 11.052 ms native,
+zero timed heap allocations. This is not a formal paired revision gate.

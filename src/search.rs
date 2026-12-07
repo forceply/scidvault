@@ -19,6 +19,12 @@ use gigachess::Board;
 
 pub(crate) struct MainlineCaps;
 impl Capabilities for MainlineCaps {
+    fn annotation_inventory(&self) -> chessdb::annotation::Inventory {
+        chessdb::annotation::Inventory::NativeSource
+    }
+    fn annotation(&self, p: &chessdb::annotation::Predicate) -> bool {
+        crate::annotations::supports(p)
+    }
     fn field(&self, f: Field) -> bool {
         matches!(
             f,
@@ -56,7 +62,10 @@ impl Capabilities for MainlineCaps {
     fn record_atom(&self, a: &RecordAtom) -> bool {
         matches!(
             a,
-            RecordAtom::Metadata(_) | RecordAtom::Exists(_) | RecordAtom::Terminal(_)
+            RecordAtom::Metadata(_)
+                | RecordAtom::Exists(_)
+                | RecordAtom::Terminal(_)
+                | RecordAtom::Annotation(_)
         )
     }
     fn variation_scope(&self, s: VariationScope) -> bool {
@@ -146,6 +155,57 @@ pub(crate) struct Executor<'a> {
     force_shared: bool,
     tree: crate::tree::TreeCursor,
     prefixes: Vec<Vec<chessdb::query::Persistence>>,
+    annotation_scratch: crate::annotations::Scratch,
+    annotation_predicates: Vec<&'a chessdb::annotation::Compiled>,
+    annotation_scans: Vec<chessdb::annotation::Scan<'a>>,
+    annotation_results: Vec<chessdb::query::Result<Truth>>,
+}
+struct AnnotationView<'a, 'b> {
+    header: &'a HeaderView<'b>,
+    predicates: &'a [&'a chessdb::annotation::Compiled],
+    results: &'a [chessdb::query::Result<Truth>],
+}
+impl MetadataView for AnnotationView<'_, '_> {
+    fn text(&self, f: TextField) -> Fact<&str> {
+        self.header.text(f)
+    }
+    fn number(&self, f: NumberField) -> Fact<u32> {
+        self.header.number(f)
+    }
+    fn date(&self) -> Fact<chessdb::metadata::PartialDate> {
+        MetadataView::date(self.header)
+    }
+    fn event_date(&self) -> Fact<chessdb::metadata::PartialDate> {
+        MetadataView::event_date(self.header)
+    }
+    fn score(&self) -> Fact<chessdb::metadata::Score> {
+        self.header.score()
+    }
+    fn eco_code(&self) -> Fact<chessdb::metadata::EcoCode> {
+        self.header.eco_code()
+    }
+    fn rating(
+        &self,
+        side: chessdb::metadata::PlayerSide,
+        kind: chessdb::metadata::RatingKind,
+    ) -> Fact<u32> {
+        self.header.rating(side, kind)
+    }
+    fn reported_count(&self, unit: CountUnit) -> Fact<chessdb::metadata::ReportedCount> {
+        self.header.reported_count(unit)
+    }
+    fn annotation(
+        &self,
+        p: &chessdb::annotation::Compiled,
+        _: &mut String,
+    ) -> chessdb::query::Result<Truth> {
+        let i = self
+            .predicates
+            .iter()
+            .position(|x| std::ptr::eq(*x, p))
+            .ok_or(QueryError::Backend("SCID annotation plan"))?;
+        self.results[i].clone()
+    }
 }
 fn decode_error(e: codec::Error) -> QueryError {
     match e {
@@ -164,6 +224,10 @@ impl<'a> Executor<'a> {
             force_shared: false,
             tree: crate::tree::TreeCursor::default(),
             prefixes: Vec::new(),
+            annotation_scratch: Default::default(),
+            annotation_predicates: plan.shared.annotation_predicates(),
+            annotation_scans: Vec::new(),
+            annotation_results: Vec::new(),
         }
     }
     pub fn shared(plan: &'a Plan) -> Self {
@@ -239,14 +303,44 @@ impl<'a> Executor<'a> {
         if let Some(result) = self.plan.shared.header_decision(&view, &mut self.text) {
             return Ok(result);
         }
+        let needs_body = self.plan.shared.needs_replay() || !self.annotation_predicates.is_empty();
+        let bytes = if needs_body { body()? } else { &[] };
+        self.annotation_results.clear();
+        if !self.annotation_predicates.is_empty() {
+            if let Err(e) = self.annotation_scratch.scan(
+                bytes,
+                &self.annotation_predicates,
+                &mut self.annotation_scans,
+                &mut self.annotation_results,
+                cancel,
+            ) {
+                if e == QueryError::Cancelled || e == QueryError::ResourceLimit {
+                    return Err(e);
+                }
+                self.annotation_results
+                    .resize(self.annotation_predicates.len(), Err(e));
+            }
+            let annotated = AnnotationView {
+                header: &view,
+                predicates: &self.annotation_predicates,
+                results: &self.annotation_results,
+            };
+            if let Some(result) =
+                self.plan
+                    .shared
+                    .annotation_decision(&annotated, &mut self.text, 0)
+            {
+                return Ok(result);
+            }
+        }
         self.state.reset();
         if self.plan.shared.needs_variations() {
-            self.replay_tree(id, body()?, cancel)?;
+            self.replay_tree(id, bytes, cancel)?;
         } else if self.plan.shared.needs_replay() {
             let mut labels = None;
             let mut failure = None;
             let mut done = false;
-            codec::scan(body()?, &mut self.codec, |event| {
+            codec::scan(bytes, &mut self.codec, |event| {
                 if failure.is_some() || done {
                     return;
                 }
@@ -302,7 +396,16 @@ impl<'a> Executor<'a> {
                 return Err(e);
             }
         }
-        Ok(self.state.finish(&view, &mut self.text)?.0 == Truth::Yes)
+        if self.annotation_predicates.is_empty() {
+            Ok(self.state.finish(&view, &mut self.text)?.0 == Truth::Yes)
+        } else {
+            let annotated = AnnotationView {
+                header: &view,
+                predicates: &self.annotation_predicates,
+                results: &self.annotation_results,
+            };
+            Ok(self.state.finish(&annotated, &mut self.text)?.0 == Truth::Yes)
+        }
     }
     /// SCID emits alternatives inline after the replaced move. At entry,
     /// ReplayState still holds the prefix at the pre-move anchor. Save it,
@@ -631,5 +734,56 @@ mod tests {
                 assert_eq!(a, n == 1 && length <= 3);
             }
         }
+    }
+    #[test]
+    fn native_annotation_scope_and_malformed_fail_closed() {
+        use chessdb::annotation::{Criterion, Predicate, Scope};
+        use chessdb::text::TextMatch;
+        let raw = header();
+        let idx = Index::parse(&raw).unwrap();
+        let h = idx.view(0).unwrap();
+        let names = Names::default();
+        let body=b"\0\0\x0c\xcf\x0b\x01\x0d\x0c\xbf\x0b\x03\x0c\x0e\x0froot\0before branch\0branch text\0";
+        let ann =
+            |scope, criterion| Expr::atom(RecordAtom::Annotation(Predicate::new(scope, criterion)));
+        for (expr, yes) in [
+            (
+                ann(
+                    Scope::Initial,
+                    Criterion::Text {
+                        value: "before branch".into(),
+                        mode: TextMatch::Contains,
+                    },
+                ),
+                true,
+            ),
+            (ann(Scope::VariationMove, Criterion::Symbol(3)), true),
+            (ann(Scope::MainlineMove, Criterion::Symbol(3)), false),
+            (
+                ann(Scope::MainlineMove, Criterion::Symbol(1))
+                    .and(ann(Scope::VariationMove, Criterion::Symbol(3))),
+                true,
+            ),
+        ] {
+            let plan = compile(&Query::new(expr)).unwrap();
+            assert_eq!(
+                Executor::new(&plan)
+                    .matches(GameId(0), h, &names, || Ok(body), Cancellation::default())
+                    .unwrap(),
+                yes
+            );
+        }
+        let plan = compile(&Query::new(ann(Scope::Any, Criterion::Symbol(5)).negate())).unwrap();
+        assert!(
+            Executor::new(&plan)
+                .matches(
+                    GameId(0),
+                    h,
+                    &names,
+                    || Ok(&body[..body.len() - 1]),
+                    Cancellation::default()
+                )
+                .is_err()
+        );
     }
 }
