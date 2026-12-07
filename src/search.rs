@@ -57,7 +57,10 @@ impl Capabilities for MainlineCaps {
         s == Sort::Id
     }
     fn projection(&self, p: Projection) -> bool {
-        p == Projection::Ids
+        matches!(
+            p,
+            Projection::Ids | Projection::FirstWitnessPerClause | Projection::AllWitnesses
+        )
     }
     fn record_atom(&self, a: &RecordAtom) -> bool {
         matches!(
@@ -120,31 +123,39 @@ enum Specialization {
 pub(crate) struct Plan {
     shared: ReplayPlan,
     specialization: Option<Specialization>,
+    projection: Projection,
 }
 pub(crate) fn compile(query: &Query) -> chessdb::query::Result<Plan> {
     // The canonical preflight checks EVERY leaf before a native choice.
     let shared = ReplayPlan::new(query, &MainlineCaps)?;
-    let specialization = match query.expression() {
-        Expr::Atom(RecordAtom::Exists(p))
-            if p.window.scope() == VariationScope::Mainline
-                && p.window.first() == 1
-                && p.window.last() == u16::MAX
-                && p.window.length() == 1
-                && p.window.numbering() == MoveNumbering::Relative =>
-        {
-            match &p.expression {
-                Expr::Atom(BoardAtom::Exact(exact)) => Some(Specialization::Exact(exact.clone())),
-                _ => None,
+    let specialization = if query.projection() == Projection::Ids {
+        match query.expression() {
+            Expr::Atom(RecordAtom::Exists(p))
+                if p.window.scope() == VariationScope::Mainline
+                    && p.window.first() == 1
+                    && p.window.last() == u16::MAX
+                    && p.window.length() == 1
+                    && p.window.numbering() == MoveNumbering::Relative =>
+            {
+                match &p.expression {
+                    Expr::Atom(BoardAtom::Exact(exact)) => {
+                        Some(Specialization::Exact(exact.clone()))
+                    }
+                    _ => None,
+                }
             }
+            Expr::All(v) if v.len() == 2 => NumericRange::from_atom(&v[0])
+                .zip(NumericRange::from_atom(&v[1]))
+                .map(|(a, b)| Specialization::Elo(a, Some(b))),
+            e => NumericRange::from_atom(e).map(|a| Specialization::Elo(a, None)),
         }
-        Expr::All(v) if v.len() == 2 => NumericRange::from_atom(&v[0])
-            .zip(NumericRange::from_atom(&v[1]))
-            .map(|(a, b)| Specialization::Elo(a, Some(b))),
-        e => NumericRange::from_atom(e).map(|a| Specialization::Elo(a, None)),
+    } else {
+        None
     };
     Ok(Plan {
         shared,
         specialization,
+        projection: query.projection(),
     })
 }
 pub(crate) struct Executor<'a> {
@@ -244,30 +255,41 @@ impl<'a> Executor<'a> {
         body: impl FnOnce() -> chessdb::query::Result<&'b [u8]>,
         cancel: Cancellation<'_>,
     ) -> chessdb::query::Result<bool> {
+        Ok(self.evaluate(id, header, names, body, cancel)?.0)
+    }
+    /// Borrow the canonical shared witnesses directly until the next call.
+    pub fn evaluate<'b>(
+        &mut self,
+        id: GameId,
+        header: IndexRecord<'_>,
+        names: &Names,
+        body: impl FnOnce() -> chessdb::query::Result<&'b [u8]>,
+        cancel: Cancellation<'_>,
+    ) -> chessdb::query::Result<(bool, &[chessdb::query::Witness])> {
         cancel.check()?;
         let view = HeaderView::new(header, names);
         if !StateSelection::Active.accepts(view.state()) {
-            return Ok(false);
+            return Ok((false, &[]));
         }
         if !self.force_shared {
             match &self.plan.specialization {
                 Some(Specialization::Exact(exact)) => {
                     let result = native_exact(header, body()?, exact, &mut self.codec)?;
                     cancel.check()?;
-                    return Ok(result);
+                    return Ok((result, &[]));
                 }
                 Some(Specialization::Elo(a, b)) => {
                     // Preserve canonical left-to-right short circuit: an
                     // Unknown left operand must still observe the right one.
                     let first = a.evaluate(&view)?;
                     if first == Truth::No {
-                        return Ok(false);
+                        return Ok((false, &[]));
                     }
                     let second = match b {
                         Some(b) => b.evaluate(&view)?,
                         None => Truth::Yes,
                     };
-                    return Ok(first == Truth::Yes && second == Truth::Yes);
+                    return Ok((first == Truth::Yes && second == Truth::Yes, &[]));
                 }
                 None => {}
             }
@@ -297,11 +319,18 @@ impl<'a> Executor<'a> {
                 })
                 .map_err(decode_error)?;
                 cancel.check()?;
-                return Ok(state.ok_or(QueryError::Undecodable("SCID start"))?.found());
+                return Ok((
+                    state.ok_or(QueryError::Undecodable("SCID start"))?.found(),
+                    &[],
+                ));
             }
         }
-        if let Some(result) = self.plan.shared.header_decision(&view, &mut self.text) {
-            return Ok(result);
+        if let Some(result) = self.plan.shared.header_decision(&view, &mut self.text)
+            && (!result
+                || self.plan.projection == Projection::Ids
+                || !self.plan.shared.needs_replay())
+        {
+            return Ok((result, &[]));
         }
         let needs_body = self.plan.shared.needs_replay() || !self.annotation_predicates.is_empty();
         let bytes = if needs_body { body()? } else { &[] };
@@ -329,8 +358,11 @@ impl<'a> Executor<'a> {
                 self.plan
                     .shared
                     .annotation_decision(&annotated, &mut self.text, 0)
+                && (!result
+                    || self.plan.projection == Projection::Ids
+                    || !self.plan.shared.needs_replay())
             {
-                return Ok(result);
+                return Ok((result, &[]));
             }
         }
         self.state.reset();
@@ -397,14 +429,16 @@ impl<'a> Executor<'a> {
             }
         }
         if self.annotation_predicates.is_empty() {
-            Ok(self.state.finish(&view, &mut self.text)?.0 == Truth::Yes)
+            let (truth, witnesses) = self.state.finish(&view, &mut self.text)?;
+            Ok((truth == Truth::Yes, witnesses))
         } else {
             let annotated = AnnotationView {
                 header: &view,
                 predicates: &self.annotation_predicates,
                 results: &self.annotation_results,
             };
-            Ok(self.state.finish(&annotated, &mut self.text)?.0 == Truth::Yes)
+            let (truth, witnesses) = self.state.finish(&annotated, &mut self.text)?;
+            Ok((truth == Truth::Yes, witnesses))
         }
     }
     /// SCID emits alternatives inline after the replaced move. At entry,
@@ -785,5 +819,45 @@ mod tests {
                 )
                 .is_err()
         );
+    }
+    #[test]
+    fn witnesses_preserve_branch_paths_and_shared_projection() {
+        let raw = header();
+        let idx = Index::parse(&raw).unwrap();
+        let h = idx.view(0).unwrap();
+        let names = Names::default();
+        let body = [0, 0, 0xcf, 13, 0xbf, 0xbf, 14, 13, 0xaf, 0xaf, 14, 0xcf, 15];
+        let d4 =
+            gigachess::fen::parse_fen("rnbqkbnr/pppppppp/8/8/3P4/8/PPP1PPPP/RNBQKBNR b KQkq - 0 1")
+                .unwrap();
+        let expr = exact(&d4, VariationScope::AllVariations, 1, 100, 1)
+            .expression()
+            .clone();
+        for projection in [Projection::FirstWitnessPerClause, Projection::AllWitnesses] {
+            // Membership is trivially true but positive evidence must still be supplied.
+            let q = Query::new(Expr::True.or(expr.clone())).with_projection(projection);
+            let plan = compile(&q).unwrap();
+            let mut e = Executor::new(&plan);
+            let (matched, witnesses) = e
+                .evaluate(GameId(7), h, &names, || Ok(&body), Cancellation::default())
+                .unwrap();
+            assert!(matched);
+            assert_eq!(witnesses.len(), 1);
+            let w = &witnesses[0];
+            assert_eq!(w.game, GameId(7));
+            assert_eq!(w.variation, [0, 0]);
+            assert_eq!(w.ply, 1);
+            assert_eq!(w.start_ply, 1);
+            assert_eq!(
+                w.next,
+                Some(
+                    gigachess::Move::quiet(
+                        gigachess::Square::from_alg("d7").unwrap(),
+                        gigachess::Square::from_alg("d5").unwrap()
+                    )
+                    .word()
+                )
+            );
+        }
     }
 }

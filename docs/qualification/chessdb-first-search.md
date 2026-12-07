@@ -95,3 +95,17 @@ forced-shared scan, resolved-ID scan, CSR and Brett's actual accelerator,
 with separate build/open/name resolution costs. 1k, 25k, 100k matched
 CC0 tiers, ASCII uniquely resolved player/event, seven rotated process
 rounds, 31 repeated queries each. No competitor claim until results pass.
+
+## Annotation qualification and occurrence evidence
+Hosted 47947974647 at 5c7b027 passed 60,100 exact per-record membership
+comparisons (20 queries, 3,005 games) including nine annotation/mixed
+queries. Retained artifact evidence in evidence/47947974647.
+The shared executor now returns borrowed ChessDB Witness slices, both
+FirstWitnessPerClause and AllWitnesses. Membership-only specializations
+are disabled for witness projections; a definitive positive header
+or annotation decision must not suppress positive existential evidence.
+Local tests check variation paths, next moves2 word, persistence start,
+source ID and positive witnesses under a trivially true OR. Independent
+hosted witness oracle compares canonical paths, ply, next move and
+persistence start on authored, rich and held-out corpora. Its result is
+not yet qualified. Public paging/witness session integration remains open.
