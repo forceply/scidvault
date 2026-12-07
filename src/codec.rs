@@ -272,6 +272,9 @@ impl Names {
         }
         Ok(names)
     }
+    pub fn count(&self, kind: usize) -> usize {
+        self.tables.get(kind).map_or(0, |t| t.spans.len())
+    }
     pub fn get(&self, kind: usize, id: u32) -> Option<&[u8]> {
         let t = self.tables.get(kind)?;
         let (start, len) = (*t.spans.get(id as usize)?)?;

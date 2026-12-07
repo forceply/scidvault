@@ -78,3 +78,20 @@ queries in addition to the eleven position/material queries.
 Local exact-position diagnostic after integration: 1,339 records, 267
 matches, 15.153 ms forced shared, 10.953 ms automatic, 11.052 ms native,
 zero timed heap allocations. This is not a formal paired revision gate.
+
+## Player/event CSR prototype and competitive benchmark
+Brett's pinned accelerator design (MIT, src/scid/accelerator.rs) uses
+CSR postings, and CBVault resolves name identities before hot scans.
+ScidVault implements an original two-pass dense-count CSR builder with
+bounded temporary storage, duplicate-free either-color player lists,
+active-only selection and checked IDs. No sidecar or external mutation.
+ChessDB Needle/fold_into resolves text once per native name, refusing
+undecodable name inventories instead of silently changing semantics.
+The historical local SCID fixture contains invalid UTF-8; no comparable
+text timing was accepted on it. Candidate integration into the shared
+query planner is pending qualification. No unqualified public accelerator.
+New hosted comparison materializes exact sorted result IDs across
+forced-shared scan, resolved-ID scan, CSR and Brett's actual accelerator,
+with separate build/open/name resolution costs. 1k, 25k, 100k matched
+CC0 tiers, ASCII uniquely resolved player/event, seven rotated process
+rounds, 31 repeated queries each. No competitor claim until results pass.

@@ -23,12 +23,13 @@ fetch Fab2bprog/chess-scid-rw 6253187d211ed872a3b545fc251e85fec88dd8f8 "$work/ch
 mkdir -p "$work/scidtopgn/crates/scidtopgn/examples"
 if [[ "${COMPARE_BRETT:-1}" == 1 ]]; then
   cp scripts/comparison/brett.rs "$work/brett/examples/scidvault_compare.rs"
+  cp scripts/comparison/brett_postings.rs "$work/brett/examples/scidvault_postings.rs"
 fi
 cp scripts/comparison/scidtopgn.rs "$work/scidtopgn/crates/scidtopgn/examples/scidvault_compare.rs"
 cp scripts/comparison/chess-scid-rw.rs "$work/chess-scid-rw/examples/scidvault_compare.rs"
-cargo build --release --locked --example physical_bench
+cargo build --release --locked --example physical_bench --example postings_bench
 if [[ "${COMPARE_BRETT:-1}" == 1 ]]; then
-  (cd "$work/brett" && cargo build --release --locked --example scidvault_compare)
+  (cd "$work/brett" && cargo build --release --locked --example scidvault_compare --example scidvault_postings)
 fi
 (cd "$work/scidtopgn" && cargo build --release --locked -p scidtopgn --example scidvault_compare)
 (cd "$work/scidtopgn" && cargo build --release --locked -p scidtopgn-cli)
@@ -41,7 +42,9 @@ printf '%s  %s\n' "$hash" "$work/source.pgn.zst" | sha256sum -c -
 zstd -dc "$work/source.pgn.zst" > "$work/source.pgn"
 # Lichess standard dump has one Event tag starting each record, no Event
 # tags inside movetext. Independently check generated native record count.
-for n in 1000 25000; do
+tiers=(1000 25000)
+if [[ "${COMPARE_BRETT:-1}" == 1 ]]; then tiers+=(100000); fi
+for n in "${tiers[@]}"; do
   python3 - "$work/source.pgn" "$work/$n.pgn" "$n" <<'PY'
 import sys
 source,target,count=sys.argv[1],sys.argv[2],int(sys.argv[3])
@@ -56,6 +59,16 @@ assert seen>count
 PY
   "$work/scidtopgn/target/release/scidtopgn" import "$work/$n.pgn" -o "$work/corpus-$n" --on-error=abort > "evidence/scid-import-$n.txt" 2>&1
   "$work/scidtopgn/target/release/scidtopgn" "$work/corpus-$n" --count >> "evidence/scid-import-$n.txt"
+  if [[ "${COMPARE_BRETT:-1}" == 1 ]]; then
+    python3 scripts/comparison/postings_compare.py --database "$work/corpus-$n.si4" \
+      --native "$root/target/release/examples/postings_bench" \
+      --brett "$work/brett/target/release/examples/scidvault_postings" \
+      --output "evidence/postings-$n.json"
+  fi
+  if [[ "$n" == 100000 ]]; then
+    sha256sum "$work/$n.pgn" "$work/corpus-$n".{si4,sn4,sg4} | sed "s|$work/||" > "evidence/corpus-$n.sha256"
+    continue
+  fi
   extra=()
   if [[ "${COMPARE_BRETT:-1}" == 1 ]]; then
     extra+=(--driver "brett=$work/brett/target/release/examples/scidvault_compare")

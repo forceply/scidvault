@@ -20,3 +20,6 @@ mod tree;
 
 #[allow(dead_code)]
 mod annotations;
+
+#[allow(dead_code)]
+mod postings;
