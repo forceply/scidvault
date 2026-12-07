@@ -12,7 +12,7 @@ labels. It is not a native runtime qualification job.
 ## Reuse inventory
 | Source | Revision | Reuse targets | State |
 | --- | --- | --- | --- |
-| forceply/plybyte | 9fa3918f2c8de299f76d912070ef62c864dfdba5 | paired-bench.py, protocol tests, workload definitions | imported, local tests required |
+| forceply/plybyte | 9fa3918f2c8de299f76d912070ef62c864dfdba5 | paired-bench.py, protocol tests, workload definitions | imported, 3 local protocol tests passed |
 | itshak/cbvault | 01efaf3f7d1ab5dbba572ef10ecb0ffaeb87e4dc | scripts/bench-corpus, docs/benchmark-corpus.md, native and annotation benchmarks, corpus manifests | inspected; reuse source generator and lawful source tiers, not private ChessBase inputs |
 | itshak/chessdb | 052af3f294cc55024179879b6f08085d7cf7de37 | universal-api-baseline.yml, compiler evidence and contract tests | inspected; candidate not final dependency pin |
 | itshak/gigachess-rs | d7aa8387acf9ed6e838248e6b3607b377ce652af | prepublication-primitives.yml, paired native runtime evidence, six-runner matrix | inspected; adapt for native tests |

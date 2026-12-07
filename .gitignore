@@ -11,3 +11,7 @@
 *.sn5
 *.sg5
 *.brettacc
+
+# Python development tooling
+__pycache__/
+*.py[cod]
