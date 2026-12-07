@@ -63,3 +63,13 @@ ScidVault crate, and their binaries and source data are not uploaded.
 Public artifacts contain timing, environment, hashes and aggregate counts.
 The 1339-record official SCID fixture local run is a single-driver
 diagnostic, not a competitive baseline (fixture not redistributed).
+
+The first hosted comparison (run 47932825294) built all four adapters
+successfully and verified the Lichess source hash. It failed before
+native corpus creation: Ubuntu's SCID package did not provide the
+expected pgnscid executable. No competitive measurements resulted.
+The replacement uses the pinned independent scidtopgn CLI in strict
+import mode, with exact generated counts and hashes, and splits the
+reference-only and full-with-Brett jobs. The writer is independent of
+ScidVault, but the scidtopgn reader is not independent of its own writer.
+Official SCID cross-reader/writer qualification remains required.

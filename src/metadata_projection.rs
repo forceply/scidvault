@@ -1,44 +1,54 @@
 //! Experimental portable metadata view against the pinned ChessDB proposal.
 //! Compiled only by qualification/metadata until the shared API is accepted.
-use crate::codec::{Entry, Names};
+use crate::codec::{IndexRecord, Names};
 use chessdb::{
     lifecycle::RecordState,
     metadata::{EcoCode, Fact, MetadataView, NumberField, PartialDate, Score, TextField},
 };
+use std::cell::OnceCell;
 
 pub(crate) struct HeaderView<'a> {
-    entry: Entry,
+    entry: IndexRecord<'a>,
     names: &'a Names,
-    // Store only the small native ECO display projection; no formatting heap.
-    eco_text: [u8; 5],
-    eco_len: usize,
+    // Only text requests initialize the inline native ECO representation.
+    eco_text: OnceCell<([u8; 5], usize)>,
 }
 
 impl<'a> HeaderView<'a> {
-    pub fn new(entry: Entry, names: &'a Names) -> Self {
-        let mut eco_text = [0; 5];
-        let mut eco_len = 0;
-        if let Some((code, sub)) = eco_parts(entry.eco) {
-            eco_text[0] = b'A' + (code / 100) as u8;
-            eco_text[1] = b'0' + ((code / 10) % 10) as u8;
-            eco_text[2] = b'0' + (code % 10) as u8;
-            eco_len = 3;
-            if sub > 0 {
-                let n = sub - 1;
-                eco_text[3] = b'a' + n / 5;
-                eco_len = 4;
-                if n % 5 != 0 {
-                    eco_text[4] = b'0' + n % 5;
-                    eco_len = 5;
-                }
-            }
-        }
+    #[inline]
+    pub fn new(entry: IndexRecord<'a>, names: &'a Names) -> Self {
         Self {
             entry,
             names,
-            eco_text,
-            eco_len,
+            eco_text: OnceCell::new(),
         }
+    }
+    fn eco_text(&self) -> Fact<&str> {
+        let raw = self.entry.eco();
+        if raw == 0 {
+            return Fact::Missing;
+        }
+        let Some((code, sub)) = eco_parts(raw) else {
+            return Fact::Undecodable;
+        };
+        let (text, len) = self.eco_text.get_or_init(|| {
+            let mut t = [0; 5];
+            t[0] = b'A' + (code / 100) as u8;
+            t[1] = b'0' + ((code / 10) % 10) as u8;
+            t[2] = b'0' + (code % 10) as u8;
+            let mut len = 3;
+            if sub > 0 {
+                let n = sub - 1;
+                t[3] = b'a' + n / 5;
+                len = 4;
+                if n % 5 != 0 {
+                    t[4] = b'0' + n % 5;
+                    len = 5;
+                }
+            }
+            (t, len)
+        });
+        std::str::from_utf8(&text[..*len]).map_or(Fact::Undecodable, Fact::Value)
     }
     fn name(&self, kind: usize, id: u32) -> Fact<&str> {
         match self.names.get(kind, id) {
@@ -48,17 +58,17 @@ impl<'a> HeaderView<'a> {
         }
     }
     pub fn state(&self) -> RecordState {
-        if self.entry.flags & 8 == 0 {
+        if self.entry.flags() & 8 == 0 {
             RecordState::Active
         } else {
             RecordState::MarkedDeleted
         }
     }
     pub fn event_date(&self) -> Fact<PartialDate> {
-        date(self.entry.event_date)
+        date(self.entry.dates().1)
     }
     pub fn reported_plies(&self) -> u16 {
-        self.entry.reported_plies
+        self.entry.reported_plies()
     }
 }
 
@@ -90,31 +100,26 @@ fn elo(value: u16, kind: u8) -> Fact<u32> {
 
 impl MetadataView for HeaderView<'_> {
     fn text(&self, field: TextField) -> Fact<&str> {
-        let e = &self.entry;
         match field {
-            TextField::White => self.name(0, e.white),
-            TextField::Black => self.name(0, e.black),
-            TextField::Event => self.name(1, e.event),
-            TextField::Site => self.name(2, e.site),
-            TextField::Round => self.name(3, e.round),
-            TextField::Eco => {
-                if e.eco == 0 {
-                    Fact::Missing
-                } else if self.eco_len == 0 {
-                    Fact::Undecodable
-                } else {
-                    std::str::from_utf8(&self.eco_text[..self.eco_len])
-                        .map_or(Fact::Undecodable, Fact::Value)
-                }
-            }
+            TextField::White => self.name(0, self.entry.name_ids()[0]),
+            TextField::Black => self.name(0, self.entry.name_ids()[1]),
+            TextField::Event => self.name(1, self.entry.name_ids()[2]),
+            TextField::Site => self.name(2, self.entry.name_ids()[3]),
+            TextField::Round => self.name(3, self.entry.name_ids()[4]),
+            TextField::Eco => self.eco_text(),
             _ => Fact::Unsupported,
         }
     }
     fn number(&self, field: NumberField) -> Fact<u32> {
-        let e = &self.entry;
         match field {
-            NumberField::WhiteElo => elo(e.white_elo, e.white_rating_type),
-            NumberField::BlackElo => elo(e.black_elo, e.black_rating_type),
+            NumberField::WhiteElo => {
+                let w = self.entry.rating_words().0;
+                elo(w & 0xfff, (w >> 12) as u8)
+            }
+            NumberField::BlackElo => {
+                let w = self.entry.rating_words().1;
+                elo(w & 0xfff, (w >> 12) as u8)
+            }
             NumberField::Year => match self.date() {
                 Fact::Value(d) => Fact::Value(u32::from(d.year.expect("validated year"))),
                 Fact::Missing => Fact::Missing,
@@ -125,10 +130,10 @@ impl MetadataView for HeaderView<'_> {
         }
     }
     fn date(&self) -> Fact<PartialDate> {
-        date(self.entry.date)
+        date(self.entry.dates().0)
     }
     fn score(&self) -> Fact<Score> {
-        match self.entry.result {
+        match self.entry.score() {
             // Provisional: no result is not evidence of a live/ongoing game.
             0 => Fact::Missing,
             1 => Fact::Value(Score::WhiteWin),
@@ -138,9 +143,9 @@ impl MetadataView for HeaderView<'_> {
         }
     }
     fn eco_code(&self) -> Fact<EcoCode> {
-        match eco_parts(self.entry.eco) {
+        match eco_parts(self.entry.eco()) {
             Some((code, _)) => Fact::Value(EcoCode { code, sub: None }),
-            None if self.entry.eco == 0 => Fact::Missing,
+            None if self.entry.eco() == 0 => Fact::Missing,
             None => Fact::Undecodable,
         }
     }
@@ -150,12 +155,12 @@ impl MetadataView for HeaderView<'_> {
 mod tests {
     use super::*;
     use crate::codec::Index;
-    fn entry() -> Entry {
+    fn index_bytes() -> Vec<u8> {
         let mut bytes = vec![0; 182 + 47];
         bytes[..8].copy_from_slice(b"Scid.si\0");
         bytes[8..10].copy_from_slice(&400u16.to_be_bytes());
         bytes[16] = 1;
-        Index::parse(&bytes).unwrap().entry(0).unwrap()
+        bytes
     }
     #[test]
     fn no_rating_system_conflation() {
@@ -169,7 +174,7 @@ mod tests {
     #[test]
     fn complete_native_eco_text_without_shared_subcode_guess() {
         let names = Names::default();
-        let mut e = entry();
+        let mut bytes = index_bytes();
         for (raw, expected) in [
             (1, "A00"),
             (2, "A00a"),
@@ -179,8 +184,9 @@ mod tests {
             (131, "A00z4"),
             (65500, "E99z4"),
         ] {
-            e.eco = raw;
-            let view = HeaderView::new(e, &names);
+            bytes[182 + 23..182 + 25].copy_from_slice(&u16::to_be_bytes(raw));
+            let index = Index::parse(&bytes).unwrap();
+            let view = HeaderView::new(index.view(0).unwrap(), &names);
             assert_eq!(view.text(TextField::Eco), Fact::Value(expected));
             assert_eq!(
                 view.eco_code(),
@@ -208,10 +214,12 @@ mod tests {
     #[test]
     fn deleted_body_and_reported_plies_are_independent() {
         let names = Names::default();
-        let mut e = entry();
-        e.flags = 8;
-        e.reported_plies = 1023;
-        let view = HeaderView::new(e, &names);
+        let mut bytes = index_bytes();
+        bytes[182 + 8] = 8;
+        bytes[182 + 37] = 255;
+        bytes[182 + 38] = 192;
+        let index = Index::parse(&bytes).unwrap();
+        let view = HeaderView::new(index.view(0).unwrap(), &names);
         assert_eq!(view.state(), RecordState::MarkedDeleted);
         assert_eq!(view.reported_plies(), 1023);
         assert_eq!(view.number(NumberField::MainlinePlies), Fact::Unsupported);

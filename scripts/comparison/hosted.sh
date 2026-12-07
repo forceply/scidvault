@@ -5,7 +5,7 @@ work="$(mktemp -d "${RUNNER_TEMP}/scid-comparison.XXXXXX")"
 export CARGO_BUILD_JOBS=2 CARGO_INCREMENTAL=0
 export CARGO_PROFILE_RELEASE_LTO=false CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16
 mkdir -p evidence
-{ rustc -vV; cargo -V; uname -a; lscpu; free -m; df -h "$work"; dpkg-query -W scid; } > evidence/environment.txt
+{ rustc -vV; cargo -V; uname -a; lscpu; free -m; df -h "$work"; printf "profile=lto-off/codegen-units-16/jobs-2\n"; } > evidence/environment.txt
 git rev-parse HEAD > evidence/scidvault-revision.txt
 fetch() {
   local repo="$1" rev="$2" dir="$3"
@@ -15,16 +15,23 @@ fetch() {
   test "$(git -C "$dir" rev-parse HEAD)" = "$rev"
   printf '%s %s\n' "$repo" "$rev" >> "$root/evidence/reference-revisions.txt"
 }
-fetch Lakis01/Brett 61cf21fa7f9a05f7031df5287e20b04741d9a7be "$work/brett"
+if [[ "${COMPARE_BRETT:-1}" == 1 ]]; then
+  fetch Lakis01/Brett 61cf21fa7f9a05f7031df5287e20b04741d9a7be "$work/brett"
+fi
 fetch intermezzo-chess/scidtopgn e962e4dabd40cf40119e70092c14e9a505e57f3a "$work/scidtopgn"
 fetch Fab2bprog/chess-scid-rw 6253187d211ed872a3b545fc251e85fec88dd8f8 "$work/chess-scid-rw"
 mkdir -p "$work/scidtopgn/crates/scidtopgn/examples"
-cp scripts/comparison/brett.rs "$work/brett/examples/scidvault_compare.rs"
+if [[ "${COMPARE_BRETT:-1}" == 1 ]]; then
+  cp scripts/comparison/brett.rs "$work/brett/examples/scidvault_compare.rs"
+fi
 cp scripts/comparison/scidtopgn.rs "$work/scidtopgn/crates/scidtopgn/examples/scidvault_compare.rs"
 cp scripts/comparison/chess-scid-rw.rs "$work/chess-scid-rw/examples/scidvault_compare.rs"
 cargo build --release --locked --example physical_bench
-(cd "$work/brett" && cargo build --release --locked --example scidvault_compare)
+if [[ "${COMPARE_BRETT:-1}" == 1 ]]; then
+  (cd "$work/brett" && cargo build --release --locked --example scidvault_compare)
+fi
 (cd "$work/scidtopgn" && cargo build --release --locked -p scidtopgn --example scidvault_compare)
+(cd "$work/scidtopgn" && cargo build --release --locked -p scidtopgn-cli)
 (cd "$work/chess-scid-rw" && cargo build --release --locked --no-default-features --example scidvault_compare)
 # Official Lichess source data, pinned by CBVault's original corpus manifest.
 url=https://database.lichess.org/standard/lichess_db_standard_rated_2013-01.pgn.zst
@@ -47,14 +54,16 @@ with open(source,"rb") as f,open(target,"wb") as out:
         if seen: out.write(line)
 assert seen>count
 PY
-  pgnscid="$(command -v pgnscid || true)"
-  if [[ -z "$pgnscid" ]]; then pgnscid=/usr/games/pgnscid; fi
-  test -x "$pgnscid"
-  "$pgnscid" "$work/$n.pgn" "$work/corpus-$n" > "evidence/scid-import-$n.txt"
+  "$work/scidtopgn/target/release/scidtopgn" import "$work/$n.pgn" -o "$work/corpus-$n" --on-error=abort > "evidence/scid-import-$n.txt" 2>&1
+  "$work/scidtopgn/target/release/scidtopgn" "$work/corpus-$n" --count >> "evidence/scid-import-$n.txt"
+  extra=()
+  if [[ "${COMPARE_BRETT:-1}" == 1 ]]; then
+    extra+=(--driver "brett=$work/brett/target/release/examples/scidvault_compare")
+  fi
   sha256sum "$work/$n.pgn" "$work/corpus-$n".{si4,sn4,sg4} | sed "s|$work/||" > "evidence/corpus-$n.sha256"
   python3 scripts/comparison/run.py --database "$work/corpus-$n.si4" --games "$n" --pairs 7 \
     --driver "scidvault=$root/target/release/examples/physical_bench" \
-    --driver "brett=$work/brett/target/release/examples/scidvault_compare" \
+    "${extra[@]}" \
     --driver "scidtopgn=$work/scidtopgn/target/release/examples/scidvault_compare" \
     --driver "chess-scid-rw=$work/chess-scid-rw/target/release/examples/scidvault_compare" \
     --output "evidence/comparison-$n.json"

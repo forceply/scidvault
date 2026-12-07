@@ -10,6 +10,14 @@ permissions:
   contents: read
 jobs:
   comparative:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - suite: quick-independent
+            brett: '0'
+          - suite: full-with-brett
+            brett: '1'
     runs-on: ubuntu-24.04
     timeout-minutes: 80
     steps:
@@ -17,13 +25,18 @@ jobs:
         with:
           persist-credentials: false
       - run: rustup toolchain install 1.97.1 --profile minimal && rustup default 1.97.1
-      - run: |
+      - if: matrix.brett == '1'
+        run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends scid zstd pkg-config libwayland-dev libxkbcommon-dev libgl1-mesa-dev libegl1-mesa-dev libx11-dev libxcursor-dev libxi-dev libxrandr-dev libasound2-dev
+          sudo apt-get install -y --no-install-recommends zstd pkg-config libwayland-dev libxkbcommon-dev libgl1-mesa-dev libegl1-mesa-dev libx11-dev libxcursor-dev libxi-dev libxrandr-dev libasound2-dev
+      - if: matrix.brett == '0'
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends zstd
       - run: bash scripts/comparison/hosted.sh
+        env:
+          COMPARE_BRETT: ${{ matrix.brett }}
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: comparative-evidence
+          name: comparative-evidence-${{ matrix.suite }}
           path: evidence/
           retention-days: 30

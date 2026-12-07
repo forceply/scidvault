@@ -96,3 +96,19 @@ field projection before accepting a production query path.
 Reproduce:
 CARGO_TARGET_DIR=target cargo run --release --locked --manifest-path qualification/metadata/Cargo.toml --example metadata_bench -- /path/to/base.si4
 Raw samples: docs/benchmarks/evidence/metadata-42317bc-1339.json.
+
+## Selected-field improvement
+
+Added checked borrowed IndexRecord projections with 8,192 generated
+legacy-row comparisons against the full decoder. The projected ChessDB
+view now obtains only the requested numeric facts and lazily initializes
+the inline ECO text only on request. Repeated paired scan of the same
+1,339 real records, exact 981 matches and per-slot parity, 11 samples
+of 1,000 scans: full decoded native entry 31.044 us, raw native predicate
+7.287 us, raw typed MetadataView 11.595 us, raw generic compiled
+expression 49.901 us. Zero measured heap allocations/bytes in all four
+timed loops. Raw measurements in metadata-selected-fields-1339.json.
+Native selected-field specialization remains the intended production
+execution path; the portable view and interpreter support consumers
+and conformance but are not mandatory scan overhead. Results are
+preliminary same-host measurements, not formal release qualification.

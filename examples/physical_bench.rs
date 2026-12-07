@@ -19,14 +19,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut mainline = 0u64;
     let mut all = 0u64;
     for id in 0..index.len() {
-        let entry = index.entry(id).ok_or("missing index entry")?;
-        for (kind, name) in [
-            (0, entry.white),
-            (0, entry.black),
-            (1, entry.event),
-            (2, entry.site),
-            (3, entry.round),
-        ] {
+        let entry = index.view(id).ok_or("missing index entry")?;
+        for (kind, name) in [0, 0, 1, 2, 3].into_iter().zip(entry.name_ids()) {
             black_box(names.get(kind, name).ok_or("missing name")?);
         }
         codec::scan(index.record(id, &games)?, &mut scratch, |event| {

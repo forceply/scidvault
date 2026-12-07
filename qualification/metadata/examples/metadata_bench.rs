@@ -72,6 +72,10 @@ fn native(e: codec::Entry) -> bool {
         && (2000..=4000).contains(&e.white_elo)
         && (2000..=4000).contains(&e.black_elo)
 }
+fn raw_native(e: codec::IndexRecord<'_>) -> bool {
+    let (w, b) = e.rating_words();
+    e.flags() & 8 == 0 && (2000..=4000).contains(&w) && (2000..=4000).contains(&b)
+}
 fn view_match(view: &HeaderView<'_>) -> bool {
     view.state() == chessdb::lifecycle::RecordState::Active
         && matches!(view.number(NumberField::WhiteElo),Fact::Value(v) if v>=2000)
@@ -98,10 +102,11 @@ fn measure(
     let mut result = 0;
     for _ in 0..iterations {
         for id in 0..index.len() {
-            let entry = black_box(index).entry(id).unwrap();
+            let entry = black_box(index).view(id).unwrap();
             let yes = match mode {
-                0 => native(entry),
-                1 => view_match(&HeaderView::new(entry, names)),
+                0 => native(entry.decode()),
+                1 => raw_native(entry),
+                2 => view_match(&HeaderView::new(entry, names)),
                 _ => shared(&HeaderView::new(entry, names), compiled, &mut scratch),
             };
             if yes {
@@ -134,8 +139,10 @@ fn main() {
     let mut scratch = String::new();
     let mut matched = 0usize;
     for id in 0..index.len() {
-        let e = index.entry(id).unwrap();
-        let v = HeaderView::new(e, &names);
+        let r = index.view(id).unwrap();
+        let e = r.decode();
+        let v = HeaderView::new(r, &names);
+        assert_eq!(native(e), raw_native(r));
         assert_eq!(native(e), view_match(&v), "direct view mismatch at {id}");
         assert_eq!(
             native(e),
@@ -152,19 +159,19 @@ fn main() {
         iterations
     );
     for round in 0..11 {
-        for j in 0..3 {
+        for j in 0..4 {
             let mode = (if round % 2 == 0 {
                 j + round
             } else {
-                2 - j + round
-            }) % 3;
+                3 - j + round
+            }) % 4;
             let (ns, allocs, bytes, sum) = measure(&index, &names, &compiled, mode, iterations);
             if round != 0 || j != 0 {
                 print!(",");
             }
             println!(
                 "{{\"round\":{round},\"mode\":\"{}\",\"ns\":{ns},\"allocations\":{allocs},\"allocation_bytes\":{bytes},\"result_checksum\":{sum}}}",
-                ["native", "typed-view", "compiled"][mode]
+                ["native-decoded", "native-raw", "typed-view", "compiled"][mode]
             );
         }
     }

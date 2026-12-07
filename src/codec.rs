@@ -104,17 +104,107 @@ impl<'a> Index<'a> {
         let start = id.checked_mul(self.width)?;
         self.entries.get(start..start.checked_add(self.width)?)
     }
+    #[inline]
+    pub fn view(&self, id: usize) -> Option<IndexRecord<'a>> {
+        self.raw_entry(id).map(|bytes| IndexRecord {
+            bytes,
+            version: self.version,
+        })
+    }
     pub fn entry(&self, id: usize) -> Option<Entry> {
-        self.raw_entry(id)
-            .map(|bytes| decode_entry(bytes, self.version))
+        self.view(id).map(IndexRecord::decode)
     }
     pub fn record(&self, id: usize, game_bytes: &'a [u8]) -> Result<&'a [u8]> {
-        let e = self.entry(id).ok_or(Error::InvalidIndex)?;
-        let start = usize::try_from(e.offset).map_err(|_| Error::InvalidIndex)?;
+        let (offset, length) = self.view(id).ok_or(Error::InvalidIndex)?.location();
+        let start = usize::try_from(offset).map_err(|_| Error::InvalidIndex)?;
         let end = start
-            .checked_add(e.length as usize)
+            .checked_add(length as usize)
             .ok_or(Error::InvalidIndex)?;
         game_bytes.get(start..end).ok_or(Error::InvalidIndex)
+    }
+}
+
+/// Validated-width borrowed index row. Selected-field scans do not decode
+/// unrelated native metadata, allocate strings, or construct an owned header.
+#[derive(Clone, Copy)]
+pub(crate) struct IndexRecord<'a> {
+    bytes: &'a [u8],
+    version: u16,
+}
+impl<'a> IndexRecord<'a> {
+    #[inline]
+    fn base(self) -> usize {
+        if self.version == 400 { 9 } else { 8 }
+    }
+    #[inline]
+    pub fn bytes(self) -> &'a [u8] {
+        self.bytes
+    }
+    #[inline]
+    pub fn location(self) -> (u64, u32) {
+        let low = u32::from(be_u16(&self.bytes[4..6]));
+        let high = if self.version == 400 {
+            u32::from(self.bytes[6] & 0x80) << 9
+        } else {
+            0
+        };
+        (u64::from(be_u32(&self.bytes[..4])), low | high)
+    }
+    #[inline]
+    pub fn flags(self) -> u32 {
+        let p = self.base() - 2;
+        let high = if self.version == 400 {
+            u32::from(self.bytes[6] & 0x3f) << 16
+        } else {
+            0
+        };
+        high | u32::from(be_u16(&self.bytes[p..p + 2]))
+    }
+    #[inline]
+    pub fn rating_words(self) -> (u16, u16) {
+        let p = self.base() + 20;
+        (
+            be_u16(&self.bytes[p..p + 2]),
+            be_u16(&self.bytes[p + 2..p + 4]),
+        )
+    }
+    #[inline]
+    pub fn score(self) -> u8 {
+        self.bytes[self.base() + 12] >> 4
+    }
+    #[inline]
+    pub fn eco(self) -> u16 {
+        let p = self.base() + 14;
+        be_u16(&self.bytes[p..p + 2])
+    }
+    #[inline]
+    pub fn dates(self) -> (u32, u32) {
+        let p = self.base() + 16;
+        let raw = be_u32(&self.bytes[p..p + 4]);
+        let date = raw & 0xfffff;
+        (date, decode_event_date(date, raw >> 20))
+    }
+    #[inline]
+    pub fn reported_plies(self) -> u16 {
+        let p = self.base() + 28;
+        u16::from(self.bytes[p]) | (u16::from(self.bytes[p + 1] & 0xc0) << 2)
+    }
+    #[inline]
+    pub fn name_ids(self) -> [u32; 5] {
+        let p = self.base();
+        let w = u32::from(self.bytes[p]);
+        let h = u32::from(self.bytes[p + 5]);
+        [
+            ((w & 0xf0) << 12) | u32::from(be_u16(&self.bytes[p + 1..p + 3])),
+            ((w & 0x0f) << 16) | u32::from(be_u16(&self.bytes[p + 3..p + 5])),
+            ((h & 0xe0) << 11) | u32::from(be_u16(&self.bytes[p + 6..p + 8])),
+            ((h & 0x1c) << 14) | u32::from(be_u16(&self.bytes[p + 8..p + 10])),
+            ((h & 0x03) << 16) | u32::from(be_u16(&self.bytes[p + 10..p + 12])),
+        ]
+    }
+    #[inline]
+    pub fn decode(self) -> Entry {
+        decode_entry(self.bytes, self.version)
     }
 }
 
@@ -969,6 +1059,45 @@ mod native_metadata_tests {
             assert_eq!(e.stored_line, 0x7b);
             assert_eq!(e.reported_plies, 0x234);
             assert_eq!(e.home_pawn_data, [0x12, 1, 2, 3, 4, 5, 6, 7, 8]);
+        }
+    }
+}
+
+#[cfg(test)]
+mod selected_index_tests {
+    use super::*;
+    #[test]
+    fn selected_fields_match_full_decoded_entry() {
+        let mut rng = 0x9e3779b9u32;
+        for (version, width) in [(300u16, 46), (400, 47)] {
+            for _ in 0..4096 {
+                let mut raw = [0u8; 47];
+                for b in &mut raw[..width] {
+                    rng ^= rng << 13;
+                    rng ^= rng >> 17;
+                    rng ^= rng << 5;
+                    *b = rng as u8;
+                }
+                let r = IndexRecord {
+                    bytes: &raw[..width],
+                    version,
+                };
+                let e = r.decode();
+                assert_eq!(r.location(), (e.offset, e.length));
+                assert_eq!(r.flags(), e.flags);
+                assert_eq!(
+                    r.rating_words(),
+                    (
+                        (u16::from(e.white_rating_type) << 12) | e.white_elo,
+                        (u16::from(e.black_rating_type) << 12) | e.black_elo
+                    )
+                );
+                assert_eq!(r.score(), e.result);
+                assert_eq!(r.eco(), e.eco);
+                assert_eq!(r.dates(), (e.date, e.event_date));
+                assert_eq!(r.reported_plies(), e.reported_plies);
+                assert_eq!(r.name_ids(), [e.white, e.black, e.event, e.site, e.round]);
+            }
         }
     }
 }
