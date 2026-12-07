@@ -110,3 +110,14 @@ The process-launch RSS floor dominates the recorded small-corpus values;
 do not infer relative heap usage from them. File-backed ScidVault was
 implemented after this measured revision and is not included in this run.
 Reports: [evidence/47934490689-quick-independent](evidence/47934490689-quick-independent/).
+
+The initial local buffered-versus-positional comparison on the same 1,339
+official records (11 paired samples) produced identical mainline hashes and
+move counts. Buffered open/scan medians were 0.244/10.996 ms; positional
+0.179/14.952 ms. Positional I/O reduces initial body loading and bounds body
+scratch but this per-record strategy has approximately 36% higher median
+sequential scan time on this fixture. Retain both as diagnostics; qualify
+buffered windows or another bounded sequential strategy before selecting
+the production scan implementation. No regression waiver or release gate
+is inferred from these measurements.
+[Raw measurements](evidence/file-backed-1339.json).
