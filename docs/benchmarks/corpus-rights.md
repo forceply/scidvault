@@ -33,3 +33,29 @@ points. SCID3 real corpus, complete field matrix, equivalent accelerator/search
 coverage and all independently tested write paths remain mandatory. Upstream
 MIT statement and provenance audit are useful evidence, not a substitute
 for our per-component history review.
+
+## Paired publisher-format corpus: Lumbra's Gigabase
+Publisher download area: https://lumbrasgigabase.com/en/download-area-en/
+Reviewed 2026-12-08; 2026-12-01 release. Main collection CC BY-NC 4.0.
+Treat as restricted pending approval of intended use; do not redistribute
+archives, derived records or identifying artifacts through public CI.
+The OTB SCID4 edition is a subset because its publisher excludes games
+where both ratings are 1–1799 to accommodate native file-size constraints.
+Do not compare against the full PGN as if the two were identical. SCID5
+is an independent future target, not currently a supported import.
+
+Paired qualification requirements: exact release and edition; local source
+hashes and original manifests; explicit expected publisher exclusions;
+source read-only; streaming normalized record identity (start, metadata,
+moves2 mainline and independently checked tree/annotations), disk-backed
+duplicate-aware multiset comparison; categorize missing/extra records and
+field differences separately from publication filters. Run both native
+record reconstruction and independent PGN-to-native logical export when
+the latter is implemented. Reopen output independently. Benchmark same
+logical subset and record count; never use PGN text as native storage or
+conversion intermediate. Reuse the ForcePly PGN parser and canonical
+ChessDB types rather than inventing another public record model.
+No Lumbra data acquired or benchmarked in this checkpoint. Current aiserver
+disk space is insufficient for safe complete OTB paired extraction,
+reconstruction and independent comparison; use authorized external
+read-only corpus storage plus bounded temporary output on adequate disk.

@@ -1,0 +1,340 @@
+{
+  "source": "official SCID fixture, 1339 records",
+  "window_bytes": 1048576,
+  "mainline_sha256": {
+    "buffered": "ad9d82c8dc4684f86d4f1992abb8a0dadc99b51bf2b442ce40fccb430b683fa2",
+    "positional": "ad9d82c8dc4684f86d4f1992abb8a0dadc99b51bf2b442ce40fccb430b683fa2",
+    "windowed": "ad9d82c8dc4684f86d4f1992abb8a0dadc99b51bf2b442ce40fccb430b683fa2"
+  },
+  "samples": [
+    {
+      "mode": "buffered",
+      "round": 0,
+      "games": 1339,
+      "mainline": 108604,
+      "all_moves": 108805,
+      "open_ns": 225306,
+      "scan_ns": 10962958
+    },
+    {
+      "mode": "positional",
+      "round": 0,
+      "games": 1339,
+      "mainline": 108604,
+      "all_moves": 108805,
+      "open_ns": 162562,
+      "scan_ns": 11755737
+    },
+    {
+      "mode": "windowed",
+      "round": 0,
+      "games": 1339,
+      "mainline": 108604,
+      "all_moves": 108805,
+      "open_ns": 159238,
+      "scan_ns": 11362976
+    },
+    {
+      "mode": "positional",
+      "round": 1,
+      "games": 1339,
+      "mainline": 108604,
+      "all_moves": 108805,
+      "open_ns": 166314,
+      "scan_ns": 11782262
+    },
+    {
+      "mode": "windowed",
+      "round": 1,
+      "games": 1339,
+      "mainline": 108604,
+      "all_moves": 108805,
+      "open_ns": 507417,
+      "scan_ns": 14822787
+    },
+    {
+      "mode": "buffered",
+      "round": 1,
+      "games": 1339,
+      "mainline": 108604,
+      "all_moves": 108805,
+      "open_ns": 208987,
+      "scan_ns": 10934662
+    },
+    {
+      "mode": "windowed",
+      "round": 2,
+      "games": 1339,
+      "mainline": 108604,
+      "all_moves": 108805,
+      "open_ns": 189884,
+      "scan_ns": 12705545
+    },
+    {
+      "mode": "buffered",
+      "round": 2,
+      "games": 1339,
+      "mainline": 108604,
+      "all_moves": 108805,
+      "open_ns": 208057,
+      "scan_ns": 10536039
+    },
+    {
+      "mode": "positional",
+      "round": 2,
+      "games": 1339,
+      "mainline": 108604,
+      "all_moves": 108805,
+      "open_ns": 229643,
+      "scan_ns": 14431350
+    },
+    {
+      "mode": "buffered",
+      "round": 3,
+      "games": 1339,
+      "mainline": 108604,
+      "all_moves": 108805,
+      "open_ns": 202204,
+      "scan_ns": 10673584
+    },
+    {
+      "mode": "positional",
+      "round": 3,
+      "games": 1339,
+      "mainline": 108604,
+      "all_moves": 108805,
+      "open_ns": 205161,
+      "scan_ns": 14436744
+    },
+    {
+      "mode": "windowed",
+      "round": 3,
+      "games": 1339,
+      "mainline": 108604,
+      "all_moves": 108805,
+      "open_ns": 155265,
+      "scan_ns": 14416559
+    },
+    {
+      "mode": "positional",
+      "round": 4,
+      "games": 1339,
+      "mainline": 108604,
+      "all_moves": 108805,
+      "open_ns": 186557,
+      "scan_ns": 13913224
+    },
+    {
+      "mode": "windowed",
+      "round": 4,
+      "games": 1339,
+      "mainline": 108604,
+      "all_moves": 108805,
+      "open_ns": 195175,
+      "scan_ns": 13118856
+    },
+    {
+      "mode": "buffered",
+      "round": 4,
+      "games": 1339,
+      "mainline": 108604,
+      "all_moves": 108805,
+      "open_ns": 246908,
+      "scan_ns": 12634911
+    },
+    {
+      "mode": "windowed",
+      "round": 5,
+      "games": 1339,
+      "mainline": 108604,
+      "all_moves": 108805,
+      "open_ns": 190054,
+      "scan_ns": 13040682
+    },
+    {
+      "mode": "buffered",
+      "round": 5,
+      "games": 1339,
+      "mainline": 108604,
+      "all_moves": 108805,
+      "open_ns": 650418,
+      "scan_ns": 14499139
+    },
+    {
+      "mode": "positional",
+      "round": 5,
+      "games": 1339,
+      "mainline": 108604,
+      "all_moves": 108805,
+      "open_ns": 193450,
+      "scan_ns": 14410528
+    },
+    {
+      "mode": "buffered",
+      "round": 6,
+      "games": 1339,
+      "mainline": 108604,
+      "all_moves": 108805,
+      "open_ns": 234943,
+      "scan_ns": 14523158
+    },
+    {
+      "mode": "positional",
+      "round": 6,
+      "games": 1339,
+      "mainline": 108604,
+      "all_moves": 108805,
+      "open_ns": 195855,
+      "scan_ns": 14424449
+    },
+    {
+      "mode": "windowed",
+      "round": 6,
+      "games": 1339,
+      "mainline": 108604,
+      "all_moves": 108805,
+      "open_ns": 459697,
+      "scan_ns": 14919584
+    },
+    {
+      "mode": "positional",
+      "round": 7,
+      "games": 1339,
+      "mainline": 108604,
+      "all_moves": 108805,
+      "open_ns": 193156,
+      "scan_ns": 14302663
+    },
+    {
+      "mode": "windowed",
+      "round": 7,
+      "games": 1339,
+      "mainline": 108604,
+      "all_moves": 108805,
+      "open_ns": 191451,
+      "scan_ns": 13141759
+    },
+    {
+      "mode": "buffered",
+      "round": 7,
+      "games": 1339,
+      "mainline": 108604,
+      "all_moves": 108805,
+      "open_ns": 256690,
+      "scan_ns": 13148367
+    },
+    {
+      "mode": "windowed",
+      "round": 8,
+      "games": 1339,
+      "mainline": 108604,
+      "all_moves": 108805,
+      "open_ns": 502443,
+      "scan_ns": 14581492
+    },
+    {
+      "mode": "buffered",
+      "round": 8,
+      "games": 1339,
+      "mainline": 108604,
+      "all_moves": 108805,
+      "open_ns": 243244,
+      "scan_ns": 12927254
+    },
+    {
+      "mode": "positional",
+      "round": 8,
+      "games": 1339,
+      "mainline": 108604,
+      "all_moves": 108805,
+      "open_ns": 515857,
+      "scan_ns": 16656787
+    },
+    {
+      "mode": "buffered",
+      "round": 9,
+      "games": 1339,
+      "mainline": 108604,
+      "all_moves": 108805,
+      "open_ns": 246081,
+      "scan_ns": 13158188
+    },
+    {
+      "mode": "positional",
+      "round": 9,
+      "games": 1339,
+      "mainline": 108604,
+      "all_moves": 108805,
+      "open_ns": 174593,
+      "scan_ns": 14059308
+    },
+    {
+      "mode": "windowed",
+      "round": 9,
+      "games": 1339,
+      "mainline": 108604,
+      "all_moves": 108805,
+      "open_ns": 205645,
+      "scan_ns": 13286696
+    },
+    {
+      "mode": "positional",
+      "round": 10,
+      "games": 1339,
+      "mainline": 108604,
+      "all_moves": 108805,
+      "open_ns": 208148,
+      "scan_ns": 13975388
+    },
+    {
+      "mode": "windowed",
+      "round": 10,
+      "games": 1339,
+      "mainline": 108604,
+      "all_moves": 108805,
+      "open_ns": 451735,
+      "scan_ns": 16607175
+    },
+    {
+      "mode": "buffered",
+      "round": 10,
+      "games": 1339,
+      "mainline": 108604,
+      "all_moves": 108805,
+      "open_ns": 247270,
+      "scan_ns": 13043411
+    },
+    {
+      "mode": "windowed",
+      "round": 11,
+      "games": 1339,
+      "mainline": 108604,
+      "all_moves": 108805,
+      "open_ns": 204057,
+      "scan_ns": 13164427
+    },
+    {
+      "mode": "buffered",
+      "round": 11,
+      "games": 1339,
+      "mainline": 108604,
+      "all_moves": 108805,
+      "open_ns": 237371,
+      "scan_ns": 12672181
+    },
+    {
+      "mode": "positional",
+      "round": 11,
+      "games": 1339,
+      "mainline": 108604,
+      "all_moves": 108805,
+      "open_ns": 211830,
+      "scan_ns": 14459141
+    }
+  ],
+  "median_scan_ns": {
+    "buffered": 12799717.5,
+    "positional": 14356595.5,
+    "windowed": 13225561.5
+  }
+}

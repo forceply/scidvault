@@ -45,3 +45,17 @@ Python-chess replay on authored, rich and held-out corpora. Hosted results
 must be inspected before acceptance. Public query API, occurrence witnesses,
 annotation semantic predicates, accelerators, arbitrary logical export,
 SCID3 real fixtures and SCID5 complete support remain unqualified.
+
+## Bounded sequential I/O
+A session-local window borrows body slices without per-record I/O or copying;
+configurable 128 KiB–8 MiB, 1 MiB in the diagnostic. Random record access
+retains the positional path. Refill failures invalidate the cache; the
+window cannot escape its immutable read session. Windows file-position
+access is serialized per source. Boundary-crossing, backwards access,
+out-of-range offsets and allocation limits are tested.
+On the same 1,339-game official fixture, 12 interleaved fresh-process
+warm scans: whole-file buffered 12.800 ms, positional 14.357 ms, windowed
+13.226 ms. Exact mainline hashes equal and move/game counts equal.
+The window costs about 3.3% versus whole-file memory on this small fixture,
+and reduces positional latency about 7.9%. Large-file and parallel scaling
+remain to be qualified. See windowed-source-1339.json.

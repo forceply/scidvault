@@ -123,6 +123,8 @@ pub(crate) struct Source {
     game: Member,
     index_bytes: Vec<u8>,
     names: Names,
+    #[cfg(windows)]
+    game_read: std::sync::Mutex<()>,
 }
 impl Source {
     pub fn open(path: &Path, limits: Limits) -> Result<Self> {
@@ -149,6 +151,8 @@ impl Source {
             game,
             index_bytes,
             names,
+            #[cfg(windows)]
+            game_read: std::sync::Mutex::new(()),
         };
         source.check()?;
         Ok(source)
@@ -190,7 +194,7 @@ impl<'a> Session<'a> {
     pub fn names(&self) -> &'a Names {
         &self.source.names
     }
-    fn fill(&self, id: usize, body: &mut Vec<u8>) -> Result<()> {
+    fn location(&self, id: usize) -> Result<(u64, usize)> {
         let (offset, length) = self
             .header(id)
             .ok_or(codec::Error::InvalidIndex)?
@@ -201,13 +205,26 @@ impl<'a> Session<'a> {
         if end > self.source.game.stamp.len {
             return Err(codec::Error::InvalidIndex.into());
         }
-        let len = length as usize;
+        Ok((offset, length as usize))
+    }
+    fn read_game_at(&self, body: &mut [u8], offset: u64) -> Result<()> {
+        #[cfg(windows)]
+        let _guard = self
+            .source
+            .game_read
+            .lock()
+            .map_err(|_| Error::Io(io::Error::other("game read lock poisoned")))?;
+        read_at(&self.source.game.file, body, offset)?;
+        Ok(())
+    }
+    fn fill(&self, id: usize, body: &mut Vec<u8>) -> Result<()> {
+        let (offset, len) = self.location(id)?;
         if len > body.len() {
             body.try_reserve(len - body.len())
                 .map_err(|_| Error::ResourceLimit)?;
         }
         body.resize(len, 0);
-        read_at(&self.source.game.file, body, offset)?;
+        self.read_game_at(body, offset)?;
         Ok(())
     }
     pub fn record_bytes<'s>(&self, id: usize, scratch: &'s mut Scratch) -> Result<&'s [u8]> {
@@ -222,6 +239,66 @@ impl<'a> Session<'a> {
     ) -> Result<()> {
         self.fill(id, &mut scratch.body)?;
         codec::scan(&scratch.body, &mut scratch.decoder, visit)?;
+        Ok(())
+    }
+}
+/// Bounded sequential window, scoped to this immutable read session so that
+/// cached bytes cannot survive into a different source or generation.
+pub(crate) struct Sequential<'s, 'a> {
+    session: &'s Session<'a>,
+    limit: usize,
+    start: Option<u64>,
+    bytes: Vec<u8>,
+    decoder: codec::Scratch,
+}
+impl<'a> Session<'a> {
+    pub fn sequential(&self, window_bytes: usize) -> Result<Sequential<'_, 'a>> {
+        if !(128 * 1024..=8 * 1024 * 1024).contains(&window_bytes) {
+            return Err(Error::ResourceLimit);
+        }
+        Ok(Sequential {
+            session: self,
+            limit: window_bytes,
+            start: None,
+            bytes: Vec::new(),
+            decoder: codec::Scratch::default(),
+        })
+    }
+}
+impl Sequential<'_, '_> {
+    fn range(&mut self, id: usize) -> Result<std::ops::Range<usize>> {
+        let (offset, len) = self.session.location(id)?;
+        if len > self.limit {
+            return Err(Error::ResourceLimit);
+        }
+        if let Some(start) = self.start
+            && let Some(relative) = offset.checked_sub(start)
+            && let Ok(relative) = usize::try_from(relative)
+            && let Some(end) = relative.checked_add(len)
+            && end <= self.bytes.len()
+        {
+            return Ok(relative..end);
+        }
+        // Invalidate before I/O, including on a partially failed read.
+        self.start = None;
+        let n = (self.session.source.game.stamp.len - offset).min(self.limit as u64) as usize;
+        if n > self.bytes.len() {
+            self.bytes
+                .try_reserve_exact(n - self.bytes.len())
+                .map_err(|_| Error::ResourceLimit)?;
+        }
+        self.bytes.resize(n, 0);
+        self.session.read_game_at(&mut self.bytes, offset)?;
+        self.start = Some(offset);
+        Ok(0..len)
+    }
+    pub fn record_bytes(&mut self, id: usize) -> Result<&[u8]> {
+        let range = self.range(id)?;
+        Ok(&self.bytes[range])
+    }
+    pub fn scan(&mut self, id: usize, visit: impl for<'b, 'c> FnMut(Event<'b, 'c>)) -> Result<()> {
+        let range = self.range(id)?;
+        codec::scan(&self.bytes[range], &mut self.decoder, visit)?;
         Ok(())
     }
 }
@@ -330,6 +407,45 @@ mod tests {
             fs::read(path.with_extension("sg4")).unwrap(),
             [0, 0, 0xcf, 0xcf, 15]
         );
+    }
+    #[test]
+    fn sequential_window_handles_boundaries_backwards_and_invalid_offsets() {
+        let tmp = Temp::new();
+        let path = tmp.fixture();
+        let mut index = fs::read(&path).unwrap();
+        let row = index[182..].to_vec();
+        index[16] = 4;
+        for offset in [131_070u32, 262_143, 999_999] {
+            let mut next = row.clone();
+            next[..4].copy_from_slice(&offset.to_be_bytes());
+            index.extend(next);
+        }
+        fs::write(&path, index).unwrap();
+        let mut body = vec![0; 262_148];
+        for (offset, move_word) in [(0, 0xcf), (131_070, 0xbf), (262_143, 0xaf)] {
+            body[offset..offset + 5].copy_from_slice(&[0, 0, move_word, move_word, 15]);
+        }
+        fs::write(path.with_extension("sg4"), body).unwrap();
+        let source = Source::open(&path, limits()).unwrap();
+        source
+            .read(|session| {
+                assert!(matches!(session.sequential(1), Err(Error::ResourceLimit)));
+                let mut sequential = session.sequential(128 * 1024)?;
+                let mut direct = Scratch::default();
+                for id in [0, 1, 2, 1, 0, 2] {
+                    assert_eq!(
+                        sequential.record_bytes(id)?,
+                        session.record_bytes(id, &mut direct)?
+                    );
+                }
+                assert!(sequential.bytes.capacity() <= 128 * 1024);
+                assert!(matches!(
+                    sequential.record_bytes(3),
+                    Err(Error::Codec(codec::Error::InvalidIndex))
+                ));
+                Ok(())
+            })
+            .unwrap();
     }
     #[test]
     fn reject_size_limit_and_detect_file_change() {
