@@ -12,7 +12,29 @@ test "$(git -C "$work/scid-ts" rev-parse HEAD)" = "$revision"
 echo "$revision" > evidence/oracle-revision.txt
 git rev-parse HEAD > evidence/scidvault-revision.txt
 node --version > evidence/node-version.txt
-(cd "$work/scid-ts" && npm ci --ignore-scripts --no-audit --no-fund && ./node_modules/.bin/tsc)
+(
+    cd "$work/scid-ts"
+    npm ci --ignore-scripts --no-audit --no-fund
+    # Upstream 2d75136 omits the deleted property from IndexEntry, although
+    # both codecs and the database class use it. Preserve strict failure
+    # diagnostics; augment the declaration only (no executable code change).
+    if ./node_modules/.bin/tsc > "$root/evidence/upstream-strict-build.log" 2>&1; then
+        echo "Unexpected clean upstream typecheck; re-evaluate augmentation" >&2
+        exit 1
+    fi
+    grep -q "deleted.*IndexEntry" "$root/evidence/upstream-strict-build.log"
+    cat > src/oracle-type-augmentation.d.ts <<'TYPES'
+import "./types.js";
+declare module "./types.js" {
+    interface IndexEntry {
+        deleted: boolean;
+    }
+}
+TYPES
+    cp src/oracle-type-augmentation.d.ts "$root/evidence/oracle-type-augmentation.d.ts"
+    ./node_modules/.bin/tsc
+    git diff --exit-code -- src
+)
 # Raw rows intentionally exercise every bit, independent of game validity.
 python3 - "$work/random.si5" <<'PY'
 from pathlib import Path
