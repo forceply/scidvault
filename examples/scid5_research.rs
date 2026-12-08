@@ -30,7 +30,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let index = index_member.read_all(512 * 1024 * 1024)?;
     let view = si5::Index::parse(&index).map_err(|e| format!("{e:?}"))?;
     let sn = name_member.read_all(256 * 1024 * 1024)?;
-    let names = si5::Names::parse(&sn, 10_000_000).map_err(|e| format!("{e:?}"))?;
+    let names = si5::Names::parse_bounded(&sn, 10_000_000, 256 * 1024 * 1024)
+        .map_err(|e| format!("{e:?}"))?;
     let mut body = Vec::new();
     let mut scratch = codec::AnnotationScratch::default();
     let mut output = BufWriter::new(io::stdout().lock());
@@ -83,7 +84,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             let res = (|| -> io::Result<()> {
                 match item {
                     AnnotatedEvent::Physical { target, event } => match event {
-                        Event::Start { board, .. } => writeln!(output, "S\t{}", board.to_fen())?,
+                        Event::Start { board, .. } => writeln!(
+                            output,
+                            "S\t{}\t{}",
+                            board.to_fen(),
+                            u8::from(board.is_chess960())
+                        )?,
                         Event::Move { word, depth, .. } => {
                             writeln!(output, "M\t{}\t{depth}\t{}", target.0, word)?
                         }

@@ -30,6 +30,43 @@ pub(crate) struct Row {
     pub result: u8,
     pub eco: u16,
 }
+/// Borrowed selective access: no owned header or decoding of unrelated words.
+#[derive(Clone, Copy)]
+pub(crate) struct RowView<'a>(&'a [u8; 56]);
+impl RowView<'_> {
+    fn word(self, i: usize) -> u32 {
+        u32::from_le_bytes(self.0[i * 4..i * 4 + 4].try_into().unwrap())
+    }
+    pub fn ids(self) -> [u32; 5] {
+        [
+            self.word(0) & 0xfffffff,
+            self.word(1) & 0xfffffff,
+            self.word(2) & 0xfffffff,
+            self.word(3),
+            self.word(4) & 0x7fffffff,
+        ]
+    }
+    pub fn chess960(self) -> bool {
+        self.word(4) >> 31 != 0
+    }
+    pub fn flags(self) -> u32 {
+        self.word(7) & 0x3fffff
+    }
+    pub fn location(self) -> (u64, u32) {
+        let high = self.word(8);
+        (
+            (u64::from(high & 0x7fff) << 32) | u64::from(self.word(9)),
+            high >> 15,
+        )
+    }
+    pub fn dates(self) -> [u32; 2] {
+        [self.word(5) & 0xfffff, self.word(6) & 0xfffff]
+    }
+    pub fn decode(self) -> Row {
+        Row::decode(self.0)
+    }
+}
+
 pub(crate) struct Index<'a>(&'a [u8]);
 impl<'a> Index<'a> {
     pub fn parse(bytes: &'a [u8]) -> Result<Self> {
@@ -45,10 +82,11 @@ impl<'a> Index<'a> {
         self.0.len() / 56
     }
     pub fn row(&self, id: usize) -> Option<Row> {
+        self.view(id).map(RowView::decode)
+    }
+    pub fn view(&self, id: usize) -> Option<RowView<'a>> {
         let p = id.checked_mul(56)?;
-        Some(Row::decode(
-            self.0.get(p..p.checked_add(56)?)?.try_into().ok()?,
-        ))
+        Some(RowView(self.0.get(p..p.checked_add(56)?)?.try_into().ok()?))
     }
 }
 impl Row {
@@ -135,7 +173,12 @@ impl Row {
             .offset
             .checked_add(u64::from(self.length))
             .ok_or(Error::Range)?;
-        if self.length == 0 || end > size || self.offset / 131072 != (end - 1) / 131072 {
+        if self.offset >= 1 << 47
+            || self.length == 0
+            || self.length >= 1 << 17
+            || end > size
+            || self.offset / 131072 != (end - 1) / 131072
+        {
             return Err(Error::Range);
         }
         Ok(self.offset..end)
@@ -143,6 +186,59 @@ impl Row {
 }
 /// Borrow the original payload; no per-name text copying, no guessing encoding.
 /// Retain unknown database-info items and their ordering.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum InfoKey {
+    Type,
+    Description,
+    Autoload,
+    Flag1,
+    Flag2,
+    Flag3,
+    Flag4,
+    Flag5,
+    Flag6,
+}
+impl InfoKey {
+    const ALL: [Self; 9] = [
+        Self::Type,
+        Self::Description,
+        Self::Autoload,
+        Self::Flag1,
+        Self::Flag2,
+        Self::Flag3,
+        Self::Flag4,
+        Self::Flag5,
+        Self::Flag6,
+    ];
+    fn prefix(self) -> &'static [u8] {
+        match self {
+            Self::Type => b"type",
+            Self::Description => b"description",
+            Self::Autoload => b"autoload",
+            Self::Flag1 => b"flag1",
+            Self::Flag2 => b"flag2",
+            Self::Flag3 => b"flag3",
+            Self::Flag4 => b"flag4",
+            Self::Flag5 => b"flag5",
+            Self::Flag6 => b"flag6",
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct InfoEntry<'a> {
+    pub raw: &'a [u8],
+    pub recognized: Option<(InfoKey, &'a [u8])>,
+}
+impl<'a> InfoEntry<'a> {
+    fn decode(raw: &'a [u8]) -> Self {
+        let recognized = InfoKey::ALL
+            .into_iter()
+            .find_map(|key| raw.strip_prefix(key.prefix()).map(|value| (key, value)));
+        Self { raw, recognized }
+    }
+}
+
 pub(crate) struct Names<'a> {
     bytes: &'a [u8],
     names: [Vec<Range<usize>>; 4],
@@ -163,35 +259,69 @@ fn varint(bytes: &[u8], pos: &mut usize) -> Result<u64> {
     }
     Err(Error::Name)
 }
+fn name_entry(bytes: &[u8], pos: &mut usize) -> Result<(usize, Range<usize>)> {
+    let word = varint(bytes, pos)?;
+    let kind = (word & 7) as usize;
+    if kind > 4 {
+        return Err(Error::Name);
+    }
+    let len = usize::try_from(word >> 3).map_err(|_| Error::Limit)?;
+    let end = pos.checked_add(len).ok_or(Error::Name)?;
+    let payload = bytes.get(*pos..end).ok_or(Error::Name)?;
+    if payload.contains(&0) {
+        return Err(Error::Name);
+    }
+    let range = *pos..end;
+    *pos = end;
+    Ok((kind, range))
+}
 impl<'a> Names<'a> {
     pub fn parse(bytes: &'a [u8], max_spans: usize) -> Result<Self> {
+        Self::parse_bounded(bytes, max_spans, usize::MAX)
+    }
+    /// Two passes avoid unchecked geometric capacity growth and permit exact
+    /// retained span admission before allocating any span array.
+    pub fn parse_bounded(bytes: &'a [u8], max_spans: usize, max_span_bytes: usize) -> Result<Self> {
+        let mut counts = [0usize; 5];
+        let mut pos = 0;
+        let mut total = 0usize;
+        while pos < bytes.len() {
+            let (kind, _) = name_entry(bytes, &mut pos)?;
+            total = total.checked_add(1).ok_or(Error::Limit)?;
+            if total > max_spans
+                || total
+                    .checked_mul(std::mem::size_of::<Range<usize>>())
+                    .ok_or(Error::Limit)?
+                    > max_span_bytes
+            {
+                return Err(Error::Limit);
+            }
+            counts[kind] += 1;
+        }
         let mut n = Self {
             bytes,
             names: Default::default(),
             info: vec![],
         };
+        for (spans, count) in n
+            .names
+            .iter_mut()
+            .chain(std::iter::once(&mut n.info))
+            .zip(counts)
+        {
+            spans.try_reserve_exact(count).map_err(|_| Error::Limit)?;
+        }
+        if n.retained_span_bytes()? > max_span_bytes {
+            return Err(Error::Limit);
+        }
         let mut pos = 0;
-        let mut count = 0usize;
         while pos < bytes.len() {
-            let word = varint(bytes, &mut pos)?;
-            let len = usize::try_from(word >> 3).map_err(|_| Error::Limit)?;
-            let end = pos.checked_add(len).ok_or(Error::Name)?;
-            let payload = bytes.get(pos..end).ok_or(Error::Name)?;
-            if payload.contains(&0) {
-                return Err(Error::Name);
+            let (kind, range) = name_entry(bytes, &mut pos)?;
+            if kind == 4 {
+                n.info.push(range);
+            } else {
+                n.names[kind].push(range);
             }
-            let spans = match word & 7 {
-                k @ 0..=3 => &mut n.names[k as usize],
-                4 => &mut n.info,
-                _ => return Err(Error::Name),
-            };
-            count = count.checked_add(1).ok_or(Error::Limit)?;
-            if count > max_spans {
-                return Err(Error::Limit);
-            }
-            spans.try_reserve(1).map_err(|_| Error::Limit)?;
-            spans.push(pos..end);
-            pos = end;
         }
         Ok(n)
     }
@@ -201,6 +331,33 @@ impl<'a> Names<'a> {
     }
     pub fn info(&self) -> impl Iterator<Item = &'a [u8]> + '_ {
         self.info.iter().map(|r| &self.bytes[r.clone()])
+    }
+    pub fn retained_span_bytes(&self) -> Result<usize> {
+        self.names
+            .iter()
+            .chain(std::iter::once(&self.info))
+            .try_fold(0usize, |sum, spans| {
+                sum.checked_add(
+                    spans
+                        .capacity()
+                        .checked_mul(std::mem::size_of::<Range<usize>>())
+                        .ok_or(Error::Limit)?,
+                )
+                .ok_or(Error::Limit)
+            })
+    }
+    pub fn info_history(&self) -> impl DoubleEndedIterator<Item = InfoEntry<'a>> + '_ {
+        self.info
+            .iter()
+            .map(|r| InfoEntry::decode(&self.bytes[r.clone()]))
+    }
+    pub fn latest_info(&self, key: InfoKey) -> Option<&'a [u8]> {
+        self.info_history()
+            .rev()
+            .find_map(|entry| match entry.recognized {
+                Some((k, value)) if k == key => Some(value),
+                _ => None,
+            })
     }
     pub fn validate(&self, row: Row) -> Result<()> {
         for (kind, id) in [0, 0, 1, 2, 3].into_iter().zip(row.ids) {
@@ -223,7 +380,17 @@ mod tests {
                 state ^= state << 5;
                 *b = state as u8;
             }
-            assert_eq!(Row::decode(&bytes).encode().unwrap(), bytes);
+            let index = Index::parse(&bytes).unwrap();
+            let view = index.view(0).unwrap();
+            let row = view.decode();
+            assert_eq!(row.encode().unwrap(), bytes);
+            assert_eq!(view.ids(), row.ids);
+            assert_eq!(view.flags(), row.flags);
+            assert_eq!(view.chess960(), row.chess960);
+            assert_eq!(view.dates(), row.dates);
+            assert_eq!(view.location(), (row.offset, row.length));
+            assert_eq!(index.row(0), Some(row));
+            assert!(index.view(1).is_none());
         }
         assert!(Index::parse(&[0; 55]).is_err());
         assert_eq!(Index::parse(&[]).unwrap().len(), 0);
@@ -281,6 +448,43 @@ mod tests {
         for raw in [&[0x80][..], &[0xff; 10], &[5], &[8, 0], &[16, b'A']] {
             assert!(Names::parse(raw, 99).is_err());
         }
+    }
+    #[test]
+    fn typed_info_history_and_retained_span_budget() {
+        let mut bytes = Vec::new();
+        for (kind, raw) in [
+            (0, &b"A"[..]),
+            (4, b"descriptionold"),
+            (4, b"futurekey"),
+            (0, b"A"),
+            (4, b"description"),
+            (4, b"flag1abc"),
+            (4, b"type7"),
+        ] {
+            bytes.push((raw.len() as u8) * 8 + kind);
+            bytes.extend(raw);
+        }
+        let budget = 7 * std::mem::size_of::<Range<usize>>();
+        assert!(matches!(
+            Names::parse_bounded(&bytes, 7, budget - 1),
+            Err(Error::Limit)
+        ));
+        let names = Names::parse_bounded(&bytes, 7, budget).unwrap();
+        assert_eq!(names.retained_span_bytes().unwrap(), budget);
+        assert_eq!(names.get(0, 0), Some(&b"A"[..]));
+        assert_eq!(names.get(0, 1), Some(&b"A"[..]));
+        assert_eq!(names.latest_info(InfoKey::Description), Some(&b""[..]));
+        assert_eq!(names.latest_info(InfoKey::Flag1), Some(&b"abc"[..]));
+        assert_eq!(names.latest_info(InfoKey::Type), Some(&b"7"[..]));
+        assert_eq!(names.latest_info(InfoKey::Autoload), None);
+        assert_eq!(
+            names.info_history().nth(1).unwrap(),
+            InfoEntry {
+                raw: b"futurekey",
+                recognized: None
+            }
+        );
+        assert_eq!(names.info_history().count(), 5);
     }
     #[test]
     fn names_longer_than_legacy_and_multibyte_length() {

@@ -1,0 +1,4 @@
+*.pgn -text -whitespace
+*.si5 binary
+*.sn5 binary
+*.sg5 binary

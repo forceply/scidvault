@@ -1,0 +1,1680 @@
+[Event "SCID5 independent geometry"]
+[Site "?"]
+[Date "2025.01.01"]
+[Round "?"]
+[White "White"]
+[Black "Black"]
+[Result "*"]
+[Variant "Chess960"]
+[SetUp "1"]
+[FEN "4k3/8/8/8/8/8/8/KR6 w K - 0 1"]
+
+{initial} 
+1.O-O $1 {castle} 1...Kd7 2.Ra1 {rook after castle} *
+
+
+[Event "SCID5 independent geometry"]
+[Site "?"]
+[Date "2025.01.01"]
+[Round "?"]
+[White "White"]
+[Black "Black"]
+[Result "*"]
+[Variant "Chess960"]
+[SetUp "1"]
+[FEN "5k2/8/8/8/8/8/8/K1R5 w K - 0 1"]
+
+{initial} 
+1.O-O+ $1 {castle} 1...Ke7 2.Ra1 {rook after castle} *
+
+
+[Event "SCID5 independent geometry"]
+[Site "?"]
+[Date "2025.01.01"]
+[Round "?"]
+[White "White"]
+[Black "Black"]
+[Result "*"]
+[Variant "Chess960"]
+[SetUp "1"]
+[FEN "6k1/8/8/8/8/8/8/K2R4 w K - 0 1"]
+
+{initial} 
+1.O-O $1 {castle} 1...Kg7 2.Ra1 {rook after castle} *
+
+
+[Event "SCID5 independent geometry"]
+[Site "?"]
+[Date "2025.01.01"]
+[Round "?"]
+[White "White"]
+[Black "Black"]
+[Result "*"]
+[Variant "Chess960"]
+[SetUp "1"]
+[FEN "7k/8/8/8/8/8/8/K3R3 w K - 0 1"]
+
+{initial} 
+1.O-O $1 {castle} 1...Kg7 2.Ra1 {rook after castle} *
+
+
+[Event "SCID5 independent geometry"]
+[Site "?"]
+[Date "2025.01.01"]
+[Round "?"]
+[White "White"]
+[Black "Black"]
+[Result "*"]
+[Variant "Chess960"]
+[SetUp "1"]
+[FEN "k7/8/8/8/8/8/8/K4R2 w K - 0 1"]
+
+{initial} 
+1.O-O $1 {castle} 1...Ka7 2.Ra1+ {rook after castle} *
+
+
+[Event "SCID5 independent geometry"]
+[Site "?"]
+[Date "2025.01.01"]
+[Round "?"]
+[White "White"]
+[Black "Black"]
+[Result "*"]
+[Variant "Chess960"]
+[SetUp "1"]
+[FEN "1k6/8/8/8/8/8/8/K5R1 w K - 0 1"]
+
+{initial} 
+1.O-O $1 {castle} 1...Ka7 2.Ra1+ {rook after castle} *
+
+
+[Event "SCID5 independent geometry"]
+[Site "?"]
+[Date "2025.01.01"]
+[Round "?"]
+[White "White"]
+[Black "Black"]
+[Result "*"]
+[Variant "Chess960"]
+[SetUp "1"]
+[FEN "2k5/8/8/8/8/8/8/K6R w K - 0 1"]
+
+{initial} 
+1.O-O $1 {castle} 1...Kb7 2.Ra1 {rook after castle} *
+
+
+[Event "SCID5 independent geometry"]
+[Site "?"]
+[Date "2025.01.01"]
+[Round "?"]
+[White "White"]
+[Black "Black"]
+[Result "*"]
+[Variant "Chess960"]
+[SetUp "1"]
+[FEN "3k4/8/8/8/8/8/8/RK6 w Q - 0 1"]
+
+{initial} 
+1.O-O-O+ $1 {castle} 1...Kc7 2.Rd2 {rook after castle} *
+
+
+[Event "SCID5 independent geometry"]
+[Site "?"]
+[Date "2025.01.01"]
+[Round "?"]
+[White "White"]
+[Black "Black"]
+[Result "*"]
+[Variant "Chess960"]
+[SetUp "1"]
+[FEN "5k2/8/8/8/8/8/8/1KR5 w K - 0 1"]
+
+{initial} 
+1.O-O+ $1 {castle} 1...Ke7 2.Ra1 {rook after castle} *
+
+
+[Event "SCID5 independent geometry"]
+[Site "?"]
+[Date "2025.01.01"]
+[Round "?"]
+[White "White"]
+[Black "Black"]
+[Result "*"]
+[Variant "Chess960"]
+[SetUp "1"]
+[FEN "6k1/8/8/8/8/8/8/1K1R4 w K - 0 1"]
+
+{initial} 
+1.O-O $1 {castle} 1...Kg7 2.Ra1 {rook after castle} *
+
+
+[Event "SCID5 independent geometry"]
+[Site "?"]
+[Date "2025.01.01"]
+[Round "?"]
+[White "White"]
+[Black "Black"]
+[Result "*"]
+[Variant "Chess960"]
+[SetUp "1"]
+[FEN "7k/8/8/8/8/8/8/1K2R3 w K - 0 1"]
+
+{initial} 
+1.O-O $1 {castle} 1...Kg7 2.Ra1 {rook after castle} *
+
+
+[Event "SCID5 independent geometry"]
+[Site "?"]
+[Date "2025.01.01"]
+[Round "?"]
+[White "White"]
+[Black "Black"]
+[Result "*"]
+[Variant "Chess960"]
+[SetUp "1"]
+[FEN "k7/8/8/8/8/8/8/1K3R2 w K - 0 1"]
+
+{initial} 
+1.O-O $1 {castle} 1...Ka7 2.Ra1+ {rook after castle} *
+
+
+[Event "SCID5 independent geometry"]
+[Site "?"]
+[Date "2025.01.01"]
+[Round "?"]
+[White "White"]
+[Black "Black"]
+[Result "*"]
+[Variant "Chess960"]
+[SetUp "1"]
+[FEN "1k6/8/8/8/8/8/8/1K4R1 w K - 0 1"]
+
+{initial} 
+1.O-O $1 {castle} 1...Ka7 2.Ra1+ {rook after castle} *
+
+
+[Event "SCID5 independent geometry"]
+[Site "?"]
+[Date "2025.01.01"]
+[Round "?"]
+[White "White"]
+[Black "Black"]
+[Result "*"]
+[Variant "Chess960"]
+[SetUp "1"]
+[FEN "2k5/8/8/8/8/8/8/1K5R w K - 0 1"]
+
+{initial} 
+1.O-O $1 {castle} 1...Kb7 2.Ra1 {rook after castle} *
+
+
+[Event "SCID5 independent geometry"]
+[Site "?"]
+[Date "2025.01.01"]
+[Round "?"]
+[White "White"]
+[Black "Black"]
+[Result "*"]
+[Variant "Chess960"]
+[SetUp "1"]
+[FEN "3k4/8/8/8/8/8/8/R1K5 w Q - 0 1"]
+
+{initial} 
+1.O-O-O+ $1 {castle} 1...Kc7 2.Rd2 {rook after castle} *
+
+
+[Event "SCID5 independent geometry"]
+[Site "?"]
+[Date "2025.01.01"]
+[Round "?"]
+[White "White"]
+[Black "Black"]
+[Result "*"]
+[Variant "Chess960"]
+[SetUp "1"]
+[FEN "4k3/8/8/8/8/8/8/1RK5 w Q - 0 1"]
+
+{initial} 
+1.O-O-O $1 {castle} 1...Ke7 2.Rd2 {rook after castle} *
+
+
+[Event "SCID5 independent geometry"]
+[Site "?"]
+[Date "2025.01.01"]
+[Round "?"]
+[White "White"]
+[Black "Black"]
+[Result "*"]
+[Variant "Chess960"]
+[SetUp "1"]
+[FEN "6k1/8/8/8/8/8/8/2KR4 w K - 0 1"]
+
+{initial} 
+1.O-O $1 {castle} 1...Kg7 2.Ra1 {rook after castle} *
+
+
+[Event "SCID5 independent geometry"]
+[Site "?"]
+[Date "2025.01.01"]
+[Round "?"]
+[White "White"]
+[Black "Black"]
+[Result "*"]
+[Variant "Chess960"]
+[SetUp "1"]
+[FEN "7k/8/8/8/8/8/8/2K1R3 w K - 0 1"]
+
+{initial} 
+1.O-O $1 {castle} 1...Kg7 2.Ra1 {rook after castle} *
+
+
+[Event "SCID5 independent geometry"]
+[Site "?"]
+[Date "2025.01.01"]
+[Round "?"]
+[White "White"]
+[Black "Black"]
+[Result "*"]
+[Variant "Chess960"]
+[SetUp "1"]
+[FEN "k7/8/8/8/8/8/8/2K2R2 w K - 0 1"]
+
+{initial} 
+1.O-O $1 {castle} 1...Ka7 2.Ra1+ {rook after castle} *
+
+
+[Event "SCID5 independent geometry"]
+[Site "?"]
+[Date "2025.01.01"]
+[Round "?"]
+[White "White"]
+[Black "Black"]
+[Result "*"]
+[Variant "Chess960"]
+[SetUp "1"]
+[FEN "1k6/8/8/8/8/8/8/2K3R1 w K - 0 1"]
+
+{initial} 
+1.O-O $1 {castle} 1...Ka7 2.Ra1+ {rook after castle} *
+
+
+[Event "SCID5 independent geometry"]
+[Site "?"]
+[Date "2025.01.01"]
+[Round "?"]
+[White "White"]
+[Black "Black"]
+[Result "*"]
+[Variant "Chess960"]
+[SetUp "1"]
+[FEN "2k5/8/8/8/8/8/8/2K4R w K - 0 1"]
+
+{initial} 
+1.O-O $1 {castle} 1...Kb7 2.Ra1 {rook after castle} *
+
+
+[Event "SCID5 independent geometry"]
+[Site "?"]
+[Date "2025.01.01"]
+[Round "?"]
+[White "White"]
+[Black "Black"]
+[Result "*"]
+[Variant "Chess960"]
+[SetUp "1"]
+[FEN "3k4/8/8/8/8/8/8/R2K4 w Q - 0 1"]
+
+{initial} 
+1.O-O-O+ $1 {castle} 1...Kc7 2.Rd2 {rook after castle} *
+
+
+[Event "SCID5 independent geometry"]
+[Site "?"]
+[Date "2025.01.01"]
+[Round "?"]
+[White "White"]
+[Black "Black"]
+[Result "*"]
+[Variant "Chess960"]
+[SetUp "1"]
+[FEN "4k3/8/8/8/8/8/8/1R1K4 w Q - 0 1"]
+
+{initial} 
+1.O-O-O $1 {castle} 1...Ke7 2.Rd2 {rook after castle} *
+
+
+[Event "SCID5 independent geometry"]
+[Site "?"]
+[Date "2025.01.01"]
+[Round "?"]
+[White "White"]
+[Black "Black"]
+[Result "*"]
+[Variant "Chess960"]
+[SetUp "1"]
+[FEN "5k2/8/8/8/8/8/8/2RK4 w Q - 0 1"]
+
+{initial} 
+1.O-O-O $1 {castle} 1...Ke7 2.Rd2 {rook after castle} *
+
+
+[Event "SCID5 independent geometry"]
+[Site "?"]
+[Date "2025.01.01"]
+[Round "?"]
+[White "White"]
+[Black "Black"]
+[Result "*"]
+[Variant "Chess960"]
+[SetUp "1"]
+[FEN "7k/8/8/8/8/8/8/3KR3 w K - 0 1"]
+
+{initial} 
+1.O-O $1 {castle} 1...Kg7 2.Ra1 {rook after castle} *
+
+
+[Event "SCID5 independent geometry"]
+[Site "?"]
+[Date "2025.01.01"]
+[Round "?"]
+[White "White"]
+[Black "Black"]
+[Result "*"]
+[Variant "Chess960"]
+[SetUp "1"]
+[FEN "k7/8/8/8/8/8/8/3K1R2 w K - 0 1"]
+
+{initial} 
+1.O-O $1 {castle} 1...Ka7 2.Ra1+ {rook after castle} *
+
+
+[Event "SCID5 independent geometry"]
+[Site "?"]
+[Date "2025.01.01"]
+[Round "?"]
+[White "White"]
+[Black "Black"]
+[Result "*"]
+[Variant "Chess960"]
+[SetUp "1"]
+[FEN "1k6/8/8/8/8/8/8/3K2R1 w K - 0 1"]
+
+{initial} 
+1.O-O $1 {castle} 1...Ka7 2.Ra1+ {rook after castle} *
+
+
+[Event "SCID5 independent geometry"]
+[Site "?"]
+[Date "2025.01.01"]
+[Round "?"]
+[White "White"]
+[Black "Black"]
+[Result "*"]
+[Variant "Chess960"]
+[SetUp "1"]
+[FEN "2k5/8/8/8/8/8/8/3K3R w K - 0 1"]
+
+{initial} 
+1.O-O $1 {castle} 1...Kb7 2.Ra1 {rook after castle} *
+
+
+[Event "SCID5 independent geometry"]
+[Site "?"]
+[Date "2025.01.01"]
+[Round "?"]
+[White "White"]
+[Black "Black"]
+[Result "*"]
+[SetUp "1"]
+[Variant "Chess960"]
+[FEN "3k4/8/8/8/8/8/8/R3K3 w Q - 0 1"]
+
+{initial} 
+1.O-O-O+ $1 {castle} 1...Kc7 2.Rd2 {rook after castle} *
+
+
+[Event "SCID5 independent geometry"]
+[Site "?"]
+[Date "2025.01.01"]
+[Round "?"]
+[White "White"]
+[Black "Black"]
+[Result "*"]
+[Variant "Chess960"]
+[SetUp "1"]
+[FEN "4k3/8/8/8/8/8/8/1R2K3 w Q - 0 1"]
+
+{initial} 
+1.O-O-O $1 {castle} 1...Ke7 2.Rd2 {rook after castle} *
+
+
+[Event "SCID5 independent geometry"]
+[Site "?"]
+[Date "2025.01.01"]
+[Round "?"]
+[White "White"]
+[Black "Black"]
+[Result "*"]
+[Variant "Chess960"]
+[SetUp "1"]
+[FEN "5k2/8/8/8/8/8/8/2R1K3 w Q - 0 1"]
+
+{initial} 
+1.O-O-O $1 {castle} 1...Ke7 2.Rd2 {rook after castle} *
+
+
+[Event "SCID5 independent geometry"]
+[Site "?"]
+[Date "2025.01.01"]
+[Round "?"]
+[White "White"]
+[Black "Black"]
+[Result "*"]
+[Variant "Chess960"]
+[SetUp "1"]
+[FEN "6k1/8/8/8/8/8/8/3RK3 w Q - 0 1"]
+
+{initial} 
+1.O-O-O $1 {castle} 1...Kf7 2.Rd2 {rook after castle} *
+
+
+[Event "SCID5 independent geometry"]
+[Site "?"]
+[Date "2025.01.01"]
+[Round "?"]
+[White "White"]
+[Black "Black"]
+[Result "*"]
+[Variant "Chess960"]
+[SetUp "1"]
+[FEN "k7/8/8/8/8/8/8/4KR2 w K - 0 1"]
+
+{initial} 
+1.O-O $1 {castle} 1...Ka7 2.Ra1+ {rook after castle} *
+
+
+[Event "SCID5 independent geometry"]
+[Site "?"]
+[Date "2025.01.01"]
+[Round "?"]
+[White "White"]
+[Black "Black"]
+[Result "*"]
+[Variant "Chess960"]
+[SetUp "1"]
+[FEN "1k6/8/8/8/8/8/8/4K1R1 w K - 0 1"]
+
+{initial} 
+1.O-O $1 {castle} 1...Ka7 2.Ra1+ {rook after castle} *
+
+
+[Event "SCID5 independent geometry"]
+[Site "?"]
+[Date "2025.01.01"]
+[Round "?"]
+[White "White"]
+[Black "Black"]
+[Result "*"]
+[SetUp "1"]
+[Variant "Chess960"]
+[FEN "2k5/8/8/8/8/8/8/4K2R w K - 0 1"]
+
+{initial} 
+1.O-O $1 {castle} 1...Kb7 2.Ra1 {rook after castle} *
+
+
+[Event "SCID5 independent geometry"]
+[Site "?"]
+[Date "2025.01.01"]
+[Round "?"]
+[White "White"]
+[Black "Black"]
+[Result "*"]
+[Variant "Chess960"]
+[SetUp "1"]
+[FEN "3k4/8/8/8/8/8/8/R4K2 w Q - 0 1"]
+
+{initial} 
+1.O-O-O+ $1 {castle} 1...Kc7 2.Rd2 {rook after castle} *
+
+
+[Event "SCID5 independent geometry"]
+[Site "?"]
+[Date "2025.01.01"]
+[Round "?"]
+[White "White"]
+[Black "Black"]
+[Result "*"]
+[Variant "Chess960"]
+[SetUp "1"]
+[FEN "4k3/8/8/8/8/8/8/1R3K2 w Q - 0 1"]
+
+{initial} 
+1.O-O-O $1 {castle} 1...Ke7 2.Rd2 {rook after castle} *
+
+
+[Event "SCID5 independent geometry"]
+[Site "?"]
+[Date "2025.01.01"]
+[Round "?"]
+[White "White"]
+[Black "Black"]
+[Result "*"]
+[Variant "Chess960"]
+[SetUp "1"]
+[FEN "5k2/8/8/8/8/8/8/2R2K2 w Q - 0 1"]
+
+{initial} 
+1.O-O-O $1 {castle} 1...Ke7 2.Rd2 {rook after castle} *
+
+
+[Event "SCID5 independent geometry"]
+[Site "?"]
+[Date "2025.01.01"]
+[Round "?"]
+[White "White"]
+[Black "Black"]
+[Result "*"]
+[Variant "Chess960"]
+[SetUp "1"]
+[FEN "6k1/8/8/8/8/8/8/3R1K2 w Q - 0 1"]
+
+{initial} 
+1.O-O-O $1 {castle} 1...Kf7 2.Rd2 {rook after castle} *
+
+
+[Event "SCID5 independent geometry"]
+[Site "?"]
+[Date "2025.01.01"]
+[Round "?"]
+[White "White"]
+[Black "Black"]
+[Result "*"]
+[Variant "Chess960"]
+[SetUp "1"]
+[FEN "7k/8/8/8/8/8/8/4RK2 w Q - 0 1"]
+
+{initial} 
+1.O-O-O $1 {castle} 1...Kg7 2.Rd2 {rook after castle} *
+
+
+[Event "SCID5 independent geometry"]
+[Site "?"]
+[Date "2025.01.01"]
+[Round "?"]
+[White "White"]
+[Black "Black"]
+[Result "*"]
+[Variant "Chess960"]
+[SetUp "1"]
+[FEN "1k6/8/8/8/8/8/8/5KR1 w K - 0 1"]
+
+{initial} 
+1.O-O $1 {castle} 1...Ka7 2.Ra1+ {rook after castle} *
+
+
+[Event "SCID5 independent geometry"]
+[Site "?"]
+[Date "2025.01.01"]
+[Round "?"]
+[White "White"]
+[Black "Black"]
+[Result "*"]
+[Variant "Chess960"]
+[SetUp "1"]
+[FEN "2k5/8/8/8/8/8/8/5K1R w K - 0 1"]
+
+{initial} 
+1.O-O $1 {castle} 1...Kb7 2.Ra1 {rook after castle} *
+
+
+[Event "SCID5 independent geometry"]
+[Site "?"]
+[Date "2025.01.01"]
+[Round "?"]
+[White "White"]
+[Black "Black"]
+[Result "*"]
+[Variant "Chess960"]
+[SetUp "1"]
+[FEN "3k4/8/8/8/8/8/8/R5K1 w Q - 0 1"]
+
+{initial} 
+1.O-O-O+ $1 {castle} 1...Kc7 2.Rd2 {rook after castle} *
+
+
+[Event "SCID5 independent geometry"]
+[Site "?"]
+[Date "2025.01.01"]
+[Round "?"]
+[White "White"]
+[Black "Black"]
+[Result "*"]
+[Variant "Chess960"]
+[SetUp "1"]
+[FEN "4k3/8/8/8/8/8/8/1R4K1 w Q - 0 1"]
+
+{initial} 
+1.O-O-O $1 {castle} 1...Ke7 2.Rd2 {rook after castle} *
+
+
+[Event "SCID5 independent geometry"]
+[Site "?"]
+[Date "2025.01.01"]
+[Round "?"]
+[White "White"]
+[Black "Black"]
+[Result "*"]
+[Variant "Chess960"]
+[SetUp "1"]
+[FEN "5k2/8/8/8/8/8/8/2R3K1 w Q - 0 1"]
+
+{initial} 
+1.O-O-O $1 {castle} 1...Ke7 2.Rd2 {rook after castle} *
+
+
+[Event "SCID5 independent geometry"]
+[Site "?"]
+[Date "2025.01.01"]
+[Round "?"]
+[White "White"]
+[Black "Black"]
+[Result "*"]
+[Variant "Chess960"]
+[SetUp "1"]
+[FEN "6k1/8/8/8/8/8/8/3R2K1 w Q - 0 1"]
+
+{initial} 
+1.O-O-O $1 {castle} 1...Kf7 2.Rd2 {rook after castle} *
+
+
+[Event "SCID5 independent geometry"]
+[Site "?"]
+[Date "2025.01.01"]
+[Round "?"]
+[White "White"]
+[Black "Black"]
+[Result "*"]
+[Variant "Chess960"]
+[SetUp "1"]
+[FEN "7k/8/8/8/8/8/8/4R1K1 w Q - 0 1"]
+
+{initial} 
+1.O-O-O $1 {castle} 1...Kg7 2.Rd2 {rook after castle} *
+
+
+[Event "SCID5 independent geometry"]
+[Site "?"]
+[Date "2025.01.01"]
+[Round "?"]
+[White "White"]
+[Black "Black"]
+[Result "*"]
+[Variant "Chess960"]
+[SetUp "1"]
+[FEN "k7/8/8/8/8/8/8/5RK1 w Q - 0 1"]
+
+{initial} 
+1.O-O-O $1 {castle} 1...Ka7 2.Rd2 {rook after castle} *
+
+
+[Event "SCID5 independent geometry"]
+[Site "?"]
+[Date "2025.01.01"]
+[Round "?"]
+[White "White"]
+[Black "Black"]
+[Result "*"]
+[Variant "Chess960"]
+[SetUp "1"]
+[FEN "2k5/8/8/8/8/8/8/6KR w K - 0 1"]
+
+{initial} 
+1.O-O $1 {castle} 1...Kb7 2.Ra1 {rook after castle} *
+
+
+[Event "SCID5 independent geometry"]
+[Site "?"]
+[Date "2025.01.01"]
+[Round "?"]
+[White "White"]
+[Black "Black"]
+[Result "*"]
+[Variant "Chess960"]
+[SetUp "1"]
+[FEN "3k4/8/8/8/8/8/8/R6K w Q - 0 1"]
+
+{initial} 
+1.O-O-O+ $1 {castle} 1...Kc7 2.Rd2 {rook after castle} *
+
+
+[Event "SCID5 independent geometry"]
+[Site "?"]
+[Date "2025.01.01"]
+[Round "?"]
+[White "White"]
+[Black "Black"]
+[Result "*"]
+[Variant "Chess960"]
+[SetUp "1"]
+[FEN "4k3/8/8/8/8/8/8/1R5K w Q - 0 1"]
+
+{initial} 
+1.O-O-O $1 {castle} 1...Ke7 2.Rd2 {rook after castle} *
+
+
+[Event "SCID5 independent geometry"]
+[Site "?"]
+[Date "2025.01.01"]
+[Round "?"]
+[White "White"]
+[Black "Black"]
+[Result "*"]
+[Variant "Chess960"]
+[SetUp "1"]
+[FEN "5k2/8/8/8/8/8/8/2R4K w Q - 0 1"]
+
+{initial} 
+1.O-O-O $1 {castle} 1...Ke7 2.Rd2 {rook after castle} *
+
+
+[Event "SCID5 independent geometry"]
+[Site "?"]
+[Date "2025.01.01"]
+[Round "?"]
+[White "White"]
+[Black "Black"]
+[Result "*"]
+[Variant "Chess960"]
+[SetUp "1"]
+[FEN "6k1/8/8/8/8/8/8/3R3K w Q - 0 1"]
+
+{initial} 
+1.O-O-O $1 {castle} 1...Kf7 2.Rd2 {rook after castle} *
+
+
+[Event "SCID5 independent geometry"]
+[Site "?"]
+[Date "2025.01.01"]
+[Round "?"]
+[White "White"]
+[Black "Black"]
+[Result "*"]
+[Variant "Chess960"]
+[SetUp "1"]
+[FEN "7k/8/8/8/8/8/8/4R2K w Q - 0 1"]
+
+{initial} 
+1.O-O-O $1 {castle} 1...Kg7 2.Rd2 {rook after castle} *
+
+
+[Event "SCID5 independent geometry"]
+[Site "?"]
+[Date "2025.01.01"]
+[Round "?"]
+[White "White"]
+[Black "Black"]
+[Result "*"]
+[Variant "Chess960"]
+[SetUp "1"]
+[FEN "k7/8/8/8/8/8/8/5R1K w Q - 0 1"]
+
+{initial} 
+1.O-O-O $1 {castle} 1...Ka7 2.Rd2 {rook after castle} *
+
+
+[Event "SCID5 independent geometry"]
+[Site "?"]
+[Date "2025.01.01"]
+[Round "?"]
+[White "White"]
+[Black "Black"]
+[Result "*"]
+[Variant "Chess960"]
+[SetUp "1"]
+[FEN "1k6/8/8/8/8/8/8/6RK w Q - 0 1"]
+
+{initial} 
+1.O-O-O $1 {castle} 1...Ka7 2.Rd2 {rook after castle} *
+
+
+[Event "SCID5 independent geometry"]
+[Site "?"]
+[Date "2025.01.01"]
+[Round "?"]
+[White "White"]
+[Black "Black"]
+[Result "*"]
+[Variant "Chess960"]
+[SetUp "1"]
+[FEN "kr6/8/8/8/8/8/8/4K3 b k - 0 1"]
+
+{initial} 
+1...O-O $1 {castle} 2.Kd1 Ra8 {rook after castle} *
+
+
+[Event "SCID5 independent geometry"]
+[Site "?"]
+[Date "2025.01.01"]
+[Round "?"]
+[White "White"]
+[Black "Black"]
+[Result "*"]
+[Variant "Chess960"]
+[SetUp "1"]
+[FEN "k1r5/8/8/8/8/8/8/5K2 b k - 0 1"]
+
+{initial} 
+1...O-O+ $1 {castle} 2.Ke1 Ra8 {rook after castle} *
+
+
+[Event "SCID5 independent geometry"]
+[Site "?"]
+[Date "2025.01.01"]
+[Round "?"]
+[White "White"]
+[Black "Black"]
+[Result "*"]
+[Variant "Chess960"]
+[SetUp "1"]
+[FEN "k2r4/8/8/8/8/8/8/6K1 b k - 0 1"]
+
+{initial} 
+1...O-O $1 {castle} 2.Kg2 Ra8 {rook after castle} *
+
+
+[Event "SCID5 independent geometry"]
+[Site "?"]
+[Date "2025.01.01"]
+[Round "?"]
+[White "White"]
+[Black "Black"]
+[Result "*"]
+[Variant "Chess960"]
+[SetUp "1"]
+[FEN "k3r3/8/8/8/8/8/8/7K b k - 0 1"]
+
+{initial} 
+1...O-O $1 {castle} 2.Kg1 Ra8 {rook after castle} *
+
+
+[Event "SCID5 independent geometry"]
+[Site "?"]
+[Date "2025.01.01"]
+[Round "?"]
+[White "White"]
+[Black "Black"]
+[Result "*"]
+[Variant "Chess960"]
+[SetUp "1"]
+[FEN "k4r2/8/8/8/8/8/8/K7 b k - 0 1"]
+
+{initial} 
+1...O-O $1 {castle} 2.Ka2 Ra8+ {rook after castle} *
+
+
+[Event "SCID5 independent geometry"]
+[Site "?"]
+[Date "2025.01.01"]
+[Round "?"]
+[White "White"]
+[Black "Black"]
+[Result "*"]
+[Variant "Chess960"]
+[SetUp "1"]
+[FEN "k5r1/8/8/8/8/8/8/1K6 b k - 0 1"]
+
+{initial} 
+1...O-O $1 {castle} 2.Ka1 Ra8+ {rook after castle} *
+
+
+[Event "SCID5 independent geometry"]
+[Site "?"]
+[Date "2025.01.01"]
+[Round "?"]
+[White "White"]
+[Black "Black"]
+[Result "*"]
+[Variant "Chess960"]
+[SetUp "1"]
+[FEN "k6r/8/8/8/8/8/8/2K5 b k - 0 1"]
+
+{initial} 
+1...O-O $1 {castle} 2.Kb1 Ra8 {rook after castle} *
+
+
+[Event "SCID5 independent geometry"]
+[Site "?"]
+[Date "2025.01.01"]
+[Round "?"]
+[White "White"]
+[Black "Black"]
+[Result "*"]
+[Variant "Chess960"]
+[SetUp "1"]
+[FEN "rk6/8/8/8/8/8/8/3K4 b q - 0 1"]
+
+{initial} 
+1...O-O-O+ $1 {castle} 2.Kc1 Rd1+ {rook after castle} *
+
+
+[Event "SCID5 independent geometry"]
+[Site "?"]
+[Date "2025.01.01"]
+[Round "?"]
+[White "White"]
+[Black "Black"]
+[Result "*"]
+[Variant "Chess960"]
+[SetUp "1"]
+[FEN "1kr5/8/8/8/8/8/8/5K2 b k - 0 1"]
+
+{initial} 
+1...O-O+ $1 {castle} 2.Ke1 Ra8 {rook after castle} *
+
+
+[Event "SCID5 independent geometry"]
+[Site "?"]
+[Date "2025.01.01"]
+[Round "?"]
+[White "White"]
+[Black "Black"]
+[Result "*"]
+[Variant "Chess960"]
+[SetUp "1"]
+[FEN "1k1r4/8/8/8/8/8/8/6K1 b k - 0 1"]
+
+{initial} 
+1...O-O $1 {castle} 2.Kg2 Ra8 {rook after castle} *
+
+
+[Event "SCID5 independent geometry"]
+[Site "?"]
+[Date "2025.01.01"]
+[Round "?"]
+[White "White"]
+[Black "Black"]
+[Result "*"]
+[Variant "Chess960"]
+[SetUp "1"]
+[FEN "1k2r3/8/8/8/8/8/8/7K b k - 0 1"]
+
+{initial} 
+1...O-O $1 {castle} 2.Kg1 Ra8 {rook after castle} *
+
+
+[Event "SCID5 independent geometry"]
+[Site "?"]
+[Date "2025.01.01"]
+[Round "?"]
+[White "White"]
+[Black "Black"]
+[Result "*"]
+[Variant "Chess960"]
+[SetUp "1"]
+[FEN "1k3r2/8/8/8/8/8/8/K7 b k - 0 1"]
+
+{initial} 
+1...O-O $1 {castle} 2.Ka2 Ra8+ {rook after castle} *
+
+
+[Event "SCID5 independent geometry"]
+[Site "?"]
+[Date "2025.01.01"]
+[Round "?"]
+[White "White"]
+[Black "Black"]
+[Result "*"]
+[Variant "Chess960"]
+[SetUp "1"]
+[FEN "1k4r1/8/8/8/8/8/8/1K6 b k - 0 1"]
+
+{initial} 
+1...O-O $1 {castle} 2.Ka1 Ra8+ {rook after castle} *
+
+
+[Event "SCID5 independent geometry"]
+[Site "?"]
+[Date "2025.01.01"]
+[Round "?"]
+[White "White"]
+[Black "Black"]
+[Result "*"]
+[Variant "Chess960"]
+[SetUp "1"]
+[FEN "1k5r/8/8/8/8/8/8/2K5 b k - 0 1"]
+
+{initial} 
+1...O-O $1 {castle} 2.Kb1 Ra8 {rook after castle} *
+
+
+[Event "SCID5 independent geometry"]
+[Site "?"]
+[Date "2025.01.01"]
+[Round "?"]
+[White "White"]
+[Black "Black"]
+[Result "*"]
+[Variant "Chess960"]
+[SetUp "1"]
+[FEN "r1k5/8/8/8/8/8/8/3K4 b q - 0 1"]
+
+{initial} 
+1...O-O-O+ $1 {castle} 2.Kc1 Rd1+ {rook after castle} *
+
+
+[Event "SCID5 independent geometry"]
+[Site "?"]
+[Date "2025.01.01"]
+[Round "?"]
+[White "White"]
+[Black "Black"]
+[Result "*"]
+[Variant "Chess960"]
+[SetUp "1"]
+[FEN "1rk5/8/8/8/8/8/8/4K3 b q - 0 1"]
+
+{initial} 
+1...O-O-O $1 {castle} 2.Ke2 Rd1 {rook after castle} *
+
+
+[Event "SCID5 independent geometry"]
+[Site "?"]
+[Date "2025.01.01"]
+[Round "?"]
+[White "White"]
+[Black "Black"]
+[Result "*"]
+[Variant "Chess960"]
+[SetUp "1"]
+[FEN "2kr4/8/8/8/8/8/8/6K1 b k - 0 1"]
+
+{initial} 
+1...O-O $1 {castle} 2.Kg2 Ra8 {rook after castle} *
+
+
+[Event "SCID5 independent geometry"]
+[Site "?"]
+[Date "2025.01.01"]
+[Round "?"]
+[White "White"]
+[Black "Black"]
+[Result "*"]
+[Variant "Chess960"]
+[SetUp "1"]
+[FEN "2k1r3/8/8/8/8/8/8/7K b k - 0 1"]
+
+{initial} 
+1...O-O $1 {castle} 2.Kg1 Ra8 {rook after castle} *
+
+
+[Event "SCID5 independent geometry"]
+[Site "?"]
+[Date "2025.01.01"]
+[Round "?"]
+[White "White"]
+[Black "Black"]
+[Result "*"]
+[Variant "Chess960"]
+[SetUp "1"]
+[FEN "2k2r2/8/8/8/8/8/8/K7 b k - 0 1"]
+
+{initial} 
+1...O-O $1 {castle} 2.Ka2 Ra8+ {rook after castle} *
+
+
+[Event "SCID5 independent geometry"]
+[Site "?"]
+[Date "2025.01.01"]
+[Round "?"]
+[White "White"]
+[Black "Black"]
+[Result "*"]
+[Variant "Chess960"]
+[SetUp "1"]
+[FEN "2k3r1/8/8/8/8/8/8/1K6 b k - 0 1"]
+
+{initial} 
+1...O-O $1 {castle} 2.Ka1 Ra8+ {rook after castle} *
+
+
+[Event "SCID5 independent geometry"]
+[Site "?"]
+[Date "2025.01.01"]
+[Round "?"]
+[White "White"]
+[Black "Black"]
+[Result "*"]
+[Variant "Chess960"]
+[SetUp "1"]
+[FEN "2k4r/8/8/8/8/8/8/2K5 b k - 0 1"]
+
+{initial} 
+1...O-O $1 {castle} 2.Kb1 Ra8 {rook after castle} *
+
+
+[Event "SCID5 independent geometry"]
+[Site "?"]
+[Date "2025.01.01"]
+[Round "?"]
+[White "White"]
+[Black "Black"]
+[Result "*"]
+[Variant "Chess960"]
+[SetUp "1"]
+[FEN "r2k4/8/8/8/8/8/8/3K4 b q - 0 1"]
+
+{initial} 
+1...O-O-O+ $1 {castle} 2.Kc1 Rd1+ {rook after castle} *
+
+
+[Event "SCID5 independent geometry"]
+[Site "?"]
+[Date "2025.01.01"]
+[Round "?"]
+[White "White"]
+[Black "Black"]
+[Result "*"]
+[Variant "Chess960"]
+[SetUp "1"]
+[FEN "1r1k4/8/8/8/8/8/8/4K3 b q - 0 1"]
+
+{initial} 
+1...O-O-O $1 {castle} 2.Ke2 Rd1 {rook after castle} *
+
+
+[Event "SCID5 independent geometry"]
+[Site "?"]
+[Date "2025.01.01"]
+[Round "?"]
+[White "White"]
+[Black "Black"]
+[Result "*"]
+[Variant "Chess960"]
+[SetUp "1"]
+[FEN "2rk4/8/8/8/8/8/8/5K2 b q - 0 1"]
+
+{initial} 
+1...O-O-O $1 {castle} 2.Ke1 Rd1+ {rook after castle} *
+
+
+[Event "SCID5 independent geometry"]
+[Site "?"]
+[Date "2025.01.01"]
+[Round "?"]
+[White "White"]
+[Black "Black"]
+[Result "*"]
+[Variant "Chess960"]
+[SetUp "1"]
+[FEN "3kr3/8/8/8/8/8/8/7K b k - 0 1"]
+
+{initial} 
+1...O-O $1 {castle} 2.Kg1 Ra8 {rook after castle} *
+
+
+[Event "SCID5 independent geometry"]
+[Site "?"]
+[Date "2025.01.01"]
+[Round "?"]
+[White "White"]
+[Black "Black"]
+[Result "*"]
+[Variant "Chess960"]
+[SetUp "1"]
+[FEN "3k1r2/8/8/8/8/8/8/K7 b k - 0 1"]
+
+{initial} 
+1...O-O $1 {castle} 2.Ka2 Ra8+ {rook after castle} *
+
+
+[Event "SCID5 independent geometry"]
+[Site "?"]
+[Date "2025.01.01"]
+[Round "?"]
+[White "White"]
+[Black "Black"]
+[Result "*"]
+[Variant "Chess960"]
+[SetUp "1"]
+[FEN "3k2r1/8/8/8/8/8/8/1K6 b k - 0 1"]
+
+{initial} 
+1...O-O $1 {castle} 2.Ka1 Ra8+ {rook after castle} *
+
+
+[Event "SCID5 independent geometry"]
+[Site "?"]
+[Date "2025.01.01"]
+[Round "?"]
+[White "White"]
+[Black "Black"]
+[Result "*"]
+[Variant "Chess960"]
+[SetUp "1"]
+[FEN "3k3r/8/8/8/8/8/8/2K5 b k - 0 1"]
+
+{initial} 
+1...O-O $1 {castle} 2.Kb1 Ra8 {rook after castle} *
+
+
+[Event "SCID5 independent geometry"]
+[Site "?"]
+[Date "2025.01.01"]
+[Round "?"]
+[White "White"]
+[Black "Black"]
+[Result "*"]
+[SetUp "1"]
+[Variant "Chess960"]
+[FEN "r3k3/8/8/8/8/8/8/3K4 b q - 0 1"]
+
+{initial} 
+1...O-O-O+ $1 {castle} 2.Kc1 Rd1+ {rook after castle} *
+
+
+[Event "SCID5 independent geometry"]
+[Site "?"]
+[Date "2025.01.01"]
+[Round "?"]
+[White "White"]
+[Black "Black"]
+[Result "*"]
+[Variant "Chess960"]
+[SetUp "1"]
+[FEN "1r2k3/8/8/8/8/8/8/4K3 b q - 0 1"]
+
+{initial} 
+1...O-O-O $1 {castle} 2.Ke2 Rd1 {rook after castle} *
+
+
+[Event "SCID5 independent geometry"]
+[Site "?"]
+[Date "2025.01.01"]
+[Round "?"]
+[White "White"]
+[Black "Black"]
+[Result "*"]
+[Variant "Chess960"]
+[SetUp "1"]
+[FEN "2r1k3/8/8/8/8/8/8/5K2 b q - 0 1"]
+
+{initial} 
+1...O-O-O $1 {castle} 2.Ke1 Rd1+ {rook after castle} *
+
+
+[Event "SCID5 independent geometry"]
+[Site "?"]
+[Date "2025.01.01"]
+[Round "?"]
+[White "White"]
+[Black "Black"]
+[Result "*"]
+[Variant "Chess960"]
+[SetUp "1"]
+[FEN "3rk3/8/8/8/8/8/8/6K1 b q - 0 1"]
+
+{initial} 
+1...O-O-O $1 {castle} 2.Kf1 Rd1+ {rook after castle} *
+
+
+[Event "SCID5 independent geometry"]
+[Site "?"]
+[Date "2025.01.01"]
+[Round "?"]
+[White "White"]
+[Black "Black"]
+[Result "*"]
+[Variant "Chess960"]
+[SetUp "1"]
+[FEN "4kr2/8/8/8/8/8/8/K7 b k - 0 1"]
+
+{initial} 
+1...O-O $1 {castle} 2.Ka2 Ra8+ {rook after castle} *
+
+
+[Event "SCID5 independent geometry"]
+[Site "?"]
+[Date "2025.01.01"]
+[Round "?"]
+[White "White"]
+[Black "Black"]
+[Result "*"]
+[Variant "Chess960"]
+[SetUp "1"]
+[FEN "4k1r1/8/8/8/8/8/8/1K6 b k - 0 1"]
+
+{initial} 
+1...O-O $1 {castle} 2.Ka1 Ra8+ {rook after castle} *
+
+
+[Event "SCID5 independent geometry"]
+[Site "?"]
+[Date "2025.01.01"]
+[Round "?"]
+[White "White"]
+[Black "Black"]
+[Result "*"]
+[SetUp "1"]
+[Variant "Chess960"]
+[FEN "4k2r/8/8/8/8/8/8/2K5 b k - 0 1"]
+
+{initial} 
+1...O-O $1 {castle} 2.Kb1 Ra8 {rook after castle} *
+
+
+[Event "SCID5 independent geometry"]
+[Site "?"]
+[Date "2025.01.01"]
+[Round "?"]
+[White "White"]
+[Black "Black"]
+[Result "*"]
+[Variant "Chess960"]
+[SetUp "1"]
+[FEN "r4k2/8/8/8/8/8/8/3K4 b q - 0 1"]
+
+{initial} 
+1...O-O-O+ $1 {castle} 2.Kc1 Rd1+ {rook after castle} *
+
+
+[Event "SCID5 independent geometry"]
+[Site "?"]
+[Date "2025.01.01"]
+[Round "?"]
+[White "White"]
+[Black "Black"]
+[Result "*"]
+[Variant "Chess960"]
+[SetUp "1"]
+[FEN "1r3k2/8/8/8/8/8/8/4K3 b q - 0 1"]
+
+{initial} 
+1...O-O-O $1 {castle} 2.Ke2 Rd1 {rook after castle} *
+
+
+[Event "SCID5 independent geometry"]
+[Site "?"]
+[Date "2025.01.01"]
+[Round "?"]
+[White "White"]
+[Black "Black"]
+[Result "*"]
+[Variant "Chess960"]
+[SetUp "1"]
+[FEN "2r2k2/8/8/8/8/8/8/5K2 b q - 0 1"]
+
+{initial} 
+1...O-O-O $1 {castle} 2.Ke1 Rd1+ {rook after castle} *
+
+
+[Event "SCID5 independent geometry"]
+[Site "?"]
+[Date "2025.01.01"]
+[Round "?"]
+[White "White"]
+[Black "Black"]
+[Result "*"]
+[Variant "Chess960"]
+[SetUp "1"]
+[FEN "3r1k2/8/8/8/8/8/8/6K1 b q - 0 1"]
+
+{initial} 
+1...O-O-O $1 {castle} 2.Kf1 Rd1+ {rook after castle} *
+
+
+[Event "SCID5 independent geometry"]
+[Site "?"]
+[Date "2025.01.01"]
+[Round "?"]
+[White "White"]
+[Black "Black"]
+[Result "*"]
+[Variant "Chess960"]
+[SetUp "1"]
+[FEN "4rk2/8/8/8/8/8/8/7K b q - 0 1"]
+
+{initial} 
+1...O-O-O $1 {castle} 2.Kg1 Rd1+ {rook after castle} *
+
+
+[Event "SCID5 independent geometry"]
+[Site "?"]
+[Date "2025.01.01"]
+[Round "?"]
+[White "White"]
+[Black "Black"]
+[Result "*"]
+[Variant "Chess960"]
+[SetUp "1"]
+[FEN "5kr1/8/8/8/8/8/8/1K6 b k - 0 1"]
+
+{initial} 
+1...O-O $1 {castle} 2.Ka1 Ra8+ {rook after castle} *
+
+
+[Event "SCID5 independent geometry"]
+[Site "?"]
+[Date "2025.01.01"]
+[Round "?"]
+[White "White"]
+[Black "Black"]
+[Result "*"]
+[Variant "Chess960"]
+[SetUp "1"]
+[FEN "5k1r/8/8/8/8/8/8/2K5 b k - 0 1"]
+
+{initial} 
+1...O-O $1 {castle} 2.Kb1 Ra8 {rook after castle} *
+
+
+[Event "SCID5 independent geometry"]
+[Site "?"]
+[Date "2025.01.01"]
+[Round "?"]
+[White "White"]
+[Black "Black"]
+[Result "*"]
+[Variant "Chess960"]
+[SetUp "1"]
+[FEN "r5k1/8/8/8/8/8/8/3K4 b q - 0 1"]
+
+{initial} 
+1...O-O-O+ $1 {castle} 2.Kc1 Rd1+ {rook after castle} *
+
+
+[Event "SCID5 independent geometry"]
+[Site "?"]
+[Date "2025.01.01"]
+[Round "?"]
+[White "White"]
+[Black "Black"]
+[Result "*"]
+[Variant "Chess960"]
+[SetUp "1"]
+[FEN "1r4k1/8/8/8/8/8/8/4K3 b q - 0 1"]
+
+{initial} 
+1...O-O-O $1 {castle} 2.Ke2 Rd1 {rook after castle} *
+
+
+[Event "SCID5 independent geometry"]
+[Site "?"]
+[Date "2025.01.01"]
+[Round "?"]
+[White "White"]
+[Black "Black"]
+[Result "*"]
+[Variant "Chess960"]
+[SetUp "1"]
+[FEN "2r3k1/8/8/8/8/8/8/5K2 b q - 0 1"]
+
+{initial} 
+1...O-O-O $1 {castle} 2.Ke1 Rd1+ {rook after castle} *
+
+
+[Event "SCID5 independent geometry"]
+[Site "?"]
+[Date "2025.01.01"]
+[Round "?"]
+[White "White"]
+[Black "Black"]
+[Result "*"]
+[Variant "Chess960"]
+[SetUp "1"]
+[FEN "3r2k1/8/8/8/8/8/8/6K1 b q - 0 1"]
+
+{initial} 
+1...O-O-O $1 {castle} 2.Kf1 Rd1+ {rook after castle} *
+
+
+[Event "SCID5 independent geometry"]
+[Site "?"]
+[Date "2025.01.01"]
+[Round "?"]
+[White "White"]
+[Black "Black"]
+[Result "*"]
+[Variant "Chess960"]
+[SetUp "1"]
+[FEN "4r1k1/8/8/8/8/8/8/7K b q - 0 1"]
+
+{initial} 
+1...O-O-O $1 {castle} 2.Kg1 Rd1+ {rook after castle} *
+
+
+[Event "SCID5 independent geometry"]
+[Site "?"]
+[Date "2025.01.01"]
+[Round "?"]
+[White "White"]
+[Black "Black"]
+[Result "*"]
+[Variant "Chess960"]
+[SetUp "1"]
+[FEN "5rk1/8/8/8/8/8/8/K7 b q - 0 1"]
+
+{initial} 
+1...O-O-O $1 {castle} 2.Ka2 Rd1 {rook after castle} *
+
+
+[Event "SCID5 independent geometry"]
+[Site "?"]
+[Date "2025.01.01"]
+[Round "?"]
+[White "White"]
+[Black "Black"]
+[Result "*"]
+[Variant "Chess960"]
+[SetUp "1"]
+[FEN "6kr/8/8/8/8/8/8/2K5 b k - 0 1"]
+
+{initial} 
+1...O-O $1 {castle} 2.Kb1 Ra8 {rook after castle} *
+
+
+[Event "SCID5 independent geometry"]
+[Site "?"]
+[Date "2025.01.01"]
+[Round "?"]
+[White "White"]
+[Black "Black"]
+[Result "*"]
+[Variant "Chess960"]
+[SetUp "1"]
+[FEN "r6k/8/8/8/8/8/8/3K4 b q - 0 1"]
+
+{initial} 
+1...O-O-O+ $1 {castle} 2.Kc1 Rd1+ {rook after castle} *
+
+
+[Event "SCID5 independent geometry"]
+[Site "?"]
+[Date "2025.01.01"]
+[Round "?"]
+[White "White"]
+[Black "Black"]
+[Result "*"]
+[Variant "Chess960"]
+[SetUp "1"]
+[FEN "1r5k/8/8/8/8/8/8/4K3 b q - 0 1"]
+
+{initial} 
+1...O-O-O $1 {castle} 2.Ke2 Rd1 {rook after castle} *
+
+
+[Event "SCID5 independent geometry"]
+[Site "?"]
+[Date "2025.01.01"]
+[Round "?"]
+[White "White"]
+[Black "Black"]
+[Result "*"]
+[Variant "Chess960"]
+[SetUp "1"]
+[FEN "2r4k/8/8/8/8/8/8/5K2 b q - 0 1"]
+
+{initial} 
+1...O-O-O $1 {castle} 2.Ke1 Rd1+ {rook after castle} *
+
+
+[Event "SCID5 independent geometry"]
+[Site "?"]
+[Date "2025.01.01"]
+[Round "?"]
+[White "White"]
+[Black "Black"]
+[Result "*"]
+[Variant "Chess960"]
+[SetUp "1"]
+[FEN "3r3k/8/8/8/8/8/8/6K1 b q - 0 1"]
+
+{initial} 
+1...O-O-O $1 {castle} 2.Kf1 Rd1+ {rook after castle} *
+
+
+[Event "SCID5 independent geometry"]
+[Site "?"]
+[Date "2025.01.01"]
+[Round "?"]
+[White "White"]
+[Black "Black"]
+[Result "*"]
+[Variant "Chess960"]
+[SetUp "1"]
+[FEN "4r2k/8/8/8/8/8/8/7K b q - 0 1"]
+
+{initial} 
+1...O-O-O $1 {castle} 2.Kg1 Rd1+ {rook after castle} *
+
+
+[Event "SCID5 independent geometry"]
+[Site "?"]
+[Date "2025.01.01"]
+[Round "?"]
+[White "White"]
+[Black "Black"]
+[Result "*"]
+[Variant "Chess960"]
+[SetUp "1"]
+[FEN "5r1k/8/8/8/8/8/8/K7 b q - 0 1"]
+
+{initial} 
+1...O-O-O $1 {castle} 2.Ka2 Rd1 {rook after castle} *
+
+
+[Event "SCID5 independent geometry"]
+[Site "?"]
+[Date "2025.01.01"]
+[Round "?"]
+[White "White"]
+[Black "Black"]
+[Result "*"]
+[Variant "Chess960"]
+[SetUp "1"]
+[FEN "6rk/8/8/8/8/8/8/1K6 b q - 0 1"]
+
+{initial} 
+1...O-O-O $1 {castle} 2.Ka1 Rd1+ {rook after castle} *
+
+

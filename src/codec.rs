@@ -1018,6 +1018,7 @@ fn scan_control<'a, const SI5: bool, const CHECK: bool, const PREFIX: bool>(
     scratch.stack.clear();
     let mut c = Cursor { bytes, pos: 0 };
     let mut tag_fen = None;
+    let mut declared_variant = None;
     let mut next_check = 0;
     loop {
         if CHECK && c.pos >= next_check {
@@ -1037,20 +1038,19 @@ fn scan_control<'a, const SI5: bool, const CHECK: bool, const PREFIX: bool>(
         };
         let len = if code == 255 { 3 } else { c.byte()? as usize };
         let value = c.take(len)?;
-        if name.is_some_and(|n| n.eq_ignore_ascii_case(b"Variant"))
-            && !value.eq_ignore_ascii_case(b"Standard")
-            && !value.eq_ignore_ascii_case(b"Chess")
-            && !value.is_empty()
-            && !(SI5 && chess960 && value.eq_ignore_ascii_case(b"Chess960"))
-        {
-            return Err(Error::UnsupportedVariant);
-        }
-        if SI5
-            && name.is_some_and(|n| n.eq_ignore_ascii_case(b"Variant"))
-            && !value.is_empty()
-            && (value.eq_ignore_ascii_case(b"Chess960") != chess960)
-        {
-            return Err(Error::InvalidStart);
+        if name.is_some_and(|n| n.eq_ignore_ascii_case(b"Variant")) && !value.is_empty() {
+            let standard =
+                value.eq_ignore_ascii_case(b"Standard") || value.eq_ignore_ascii_case(b"Chess");
+            let declared_960 = value.eq_ignore_ascii_case(b"Chess960");
+            if !(standard || SI5 && declared_960) {
+                return Err(Error::UnsupportedVariant);
+            }
+            if SI5 {
+                if chess960 && standard || declared_variant.is_some_and(|old| old != declared_960) {
+                    return Err(Error::InvalidStart);
+                }
+                declared_variant = Some(declared_960);
+            }
         }
         if name.is_some_and(|n| n.eq_ignore_ascii_case(b"FEN")) {
             tag_fen = Some(value);
@@ -1063,10 +1063,16 @@ fn scan_control<'a, const SI5: bool, const CHECK: bool, const PREFIX: bool>(
     } else {
         tag_fen
     };
+    // The pinned SCID producer writes the index bit for castling geometry:
+    // on standard-compatible Chess960 starts it may clear that bit while
+    // retaining the explicit Variant tag (verified independently, rows
+    // 28, 34, 84, 90 of the geometry fixture). Preserve the declared ruleset,
+    // but never reinterpret a nonstandard geometry under a cleared bit.
+    let effective_960 = chess960 || SI5 && declared_variant == Some(true);
     let board = if let Some(fen) = fen {
         let fen = std::str::from_utf8(fen).map_err(|_| Error::InvalidStart)?;
         if SI5 {
-            gigachess::fen::parse_fen_with_variant(
+            let physical = gigachess::fen::parse_fen_with_variant(
                 fen,
                 if chess960 {
                     gigachess::Variant::Chess960
@@ -1074,7 +1080,14 @@ fn scan_control<'a, const SI5: bool, const CHECK: bool, const PREFIX: bool>(
                     gigachess::Variant::Standard
                 },
             )
-            .map_err(|_| Error::InvalidStart)?
+            .map_err(|_| Error::InvalidStart)?;
+            if effective_960 && !chess960 {
+                physical
+                    .with_variant(gigachess::Variant::Chess960)
+                    .map_err(|_| Error::InvalidStart)?
+            } else {
+                physical
+            }
         } else {
             gigachess::fen::parse_fen(fen).map_err(|_| Error::InvalidStart)?
         }
@@ -1082,7 +1095,7 @@ fn scan_control<'a, const SI5: bool, const CHECK: bool, const PREFIX: bool>(
         Board::startpos()
     };
     if SI5 {
-        if board.is_chess960() != chess960 {
+        if board.is_chess960() != effective_960 {
             return Err(Error::InvalidStart);
         }
     } else if board.is_chess960() {
@@ -2106,6 +2119,43 @@ mod index_encoder_tests {
 #[cfg(test)]
 mod si5_castle_research_tests {
     use super::*;
+    #[test]
+    fn producer_preserves_chess960_tag_on_standard_geometry() {
+        let raw = include_bytes!("../scripts/scid5/fixtures/geometry-48130628491/geometry.sg5");
+        let index = include_bytes!("../scripts/scid5/fixtures/geometry-48130628491/geometry.si5");
+        for id in [28usize, 34, 84, 90] {
+            let row = &index[id * 56..(id + 1) * 56];
+            let word = |i: usize| u32::from_le_bytes(row[i * 4..i * 4 + 4].try_into().unwrap());
+            assert_eq!(word(4) >> 31, 0);
+            let offset = ((u64::from(word(8) & 0x7fff) << 32) | u64::from(word(9))) as usize;
+            let body = &raw[offset..offset + (word(8) >> 15) as usize];
+            let mut moves = 0;
+            scan_with_variant::<true>(body, &mut Scratch::default(), false, |event| match event {
+                Event::Start { board, .. } => assert!(board.is_chess960()),
+                Event::Move { board, .. } => {
+                    assert!(board.is_chess960());
+                    moves += 1;
+                }
+                _ => {}
+            })
+            .unwrap();
+            assert_eq!(moves, 3);
+        }
+        // An explicit standard declaration may not contradict a set bit.
+        let mut conflicting = b"\x07Variant\x08Standard\x00\x01".to_vec();
+        conflicting.extend_from_slice(b"3k4/8/8/8/8/8/8/R3K3 w Q - 0 1\x00\x0f");
+        assert!(matches!(
+            scan_with_variant::<true>(&conflicting, &mut Scratch::default(), true, |_| {}),
+            Err(Error::InvalidStart)
+        ));
+        // Nor may a cleared bit be used to reinterpret nonstandard castling.
+        let mut conflicting = b"\x07Variant\x08Chess960\x00\x01".to_vec();
+        conflicting.extend_from_slice(b"4k3/8/8/8/8/8/8/KR6 w K - 0 1\x00\x0f");
+        assert!(matches!(
+            scan_with_variant::<true>(&conflicting, &mut Scratch::default(), false, |_| {}),
+            Err(Error::InvalidStart)
+        ));
+    }
     #[test]
     fn chess960_castle_slot_geometry() {
         // Stationary king, stationary rook, swapped king/rook, and ordinary

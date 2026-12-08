@@ -15,7 +15,9 @@ def from_native(path):
                 games.append(game)
             elif kind=="I":meta.append(list(map(int,v)))
             elif kind=="H":game["names"].append(bytes.fromhex(v[1]).decode("utf-8"))
-            elif kind=="S":game["start"]=chess.Board(v[0],chess960=bool(meta[-1][0])).shredder_fen()
+            elif kind=="S":
+                game["variant"]=int(v[1])
+                game["start"]=chess.Board(v[0],chess960=bool(game["variant"])).shredder_fen()
             elif kind=="M":game["moves"].append(("M",int(v[0]),int(v[1]),v[2]))
             elif kind in ("V","E"):game["moves"].append((kind,int(v[0])))
             elif kind=="N":game["nags"].append((int(v[0]),int(v[1])))
@@ -63,9 +65,10 @@ def main():
         g,game=exp
         # GigaChess null Display is 0000 or --, normalize both only.
         got["moves"]=[(*x[:3],"0000") if x[0]=="M" and x[3] in ("--","0000") else x for x in got["moves"]]
+        semantic_variant=got.pop("variant")
         got=compare_pgn.canonical(got);game=compare_pgn.canonical(game)
         for k in game:assert game[k]==got[k],(i,k,str(game[k])[:300],str(got[k])[:300])
-        assert m[0]==int(g.board().chess960),(i,"variant",m[0],g.headers.get("Variant"))
+        assert semantic_variant==int(g.board().chess960),(i,"variant",m[0],semantic_variant,g.headers.get("Variant"))
         assert m[1]==date(g.headers["Date"]),(i,"date")
         if "EventDate" in g.headers:assert m[2]==date(g.headers["EventDate"]),(i,"event date")
         assert m[8]==(sum(1 for _ in g.mainline_moves())&1023),(i,"plies")
@@ -73,7 +76,7 @@ def main():
         for j,k in enumerate(("WhiteElo","BlackElo")):
             if k in g.headers and g.headers[k].isdecimal():
                 assert m[3+j]==int(g.headers[k]) and m[5+j]==0,(i,k)
-        counts["records"]+=1;counts["chess960"]+=m[0]
+        counts["records"]+=1;counts["chess960"]+=semantic_variant
         counts["moves"]+=sum(x[0]=="M" for x in got["moves"])
         counts["comments"]+=len(got["comments"]);counts["nags"]+=len(got["nags"])
         h.update(json.dumps([got,m],sort_keys=True).encode())
