@@ -14,17 +14,30 @@ def main():
     p.add_argument("output",type=Path)
     p.add_argument("--native",required=True)
     p.add_argument("--official",required=True)
+    p.add_argument("--baseline")
+    p.add_argument("--baseline-control")
     p.add_argument("--other",action="append",default=[],help="name=JSON argv")
     p.add_argument("--samples",type=int,choices=[5,10,30],default=30)
     p.add_argument("--mode",choices=["header","mainline","tree","fast-mainline"],required=True)
     p.add_argument("--parity",type=Path,required=True)
     a=p.parse_args()
-    arms={"A":[a.native],"A2":[a.native],"official":[a.official]}
+    assert bool(a.baseline)==bool(a.baseline_control)
+    if a.baseline:
+        arms={"A":[a.baseline],"A2":[a.baseline_control],"B":[a.native],"official":[a.official]}
+    else:
+        arms={"A":[a.native],"A2":[a.native],"official":[a.official]}
     for s in a.other:
         name,argv=s.split("=",1); arms[name]=json.loads(argv)
     before={ext:sha(a.database.with_suffix(ext)) for ext in (".si5",".sn5",".sg5")}
     report={"status":"incomplete","scope":a.mode,"cache":"fresh processes; warmed filesystem; includes runtime initialization within open; excludes process launch",
-            "source":before,"arms":arms,"samples":[],"verification":{}}
+            "source":before,"arms":arms,"samples":[],"verification":{},
+            "control": "independently compiled baseline binaries" if a.baseline else "same-binary A/A2 baseline diagnostic",
+            "scope_detail": {
+                "header":"32 scalar native fields and five exact raw names; no bodies",
+                "mainline":"mainline UCI from decoded records; some external readers decode mainline only",
+                "fast-mainline":"official GameView versus current ScidVault validated borrowed traversal; same output, different validation scope",
+                "tree":"owned tree, all branch moves, nonempty comments, ordered NAGs; not a full logical metadata or validation equivalence claim"
+            }[a.mode]}
     stable_keys=["records","moves","comments","nags","variations","digest"]
     admitted={}
     expected=None
@@ -57,9 +70,9 @@ def main():
             if stable==expected:
                 admitted[arm]=arms[arm]
             else:v["error"]="output mismatch"
-        if arm in ("A","A2","official"):
-            assert arm in admitted,(arm,v,expected)
         save()
+        if arm in ("A","A2","B","official"):
+            assert arm in admitted,(arm,v,expected)
     rng=random.Random(198960)
     for round_no in range(5):
         order=list(admitted)*(a.samples//5);rng.shuffle(order)

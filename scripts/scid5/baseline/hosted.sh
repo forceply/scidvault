@@ -8,7 +8,11 @@ samples="${3:?sample count}"
 case "$tier" in 1000|25000|100000|1000000|rich) ;; *) exit 2;; esac
 case "$mode" in core|alternatives) ;; *) exit 2;; esac
 work="$(mktemp -d "${RUNNER_TEMP:?}/si5-native-baseline.XXXXXX")"
-trap 'rm -rf "$work"' EXIT
+cleanup() {
+    if [[ -d "$work/pinned" ]]; then git worktree remove --force "$work/pinned" || true; fi
+    rm -rf "$work"
+}
+trap cleanup EXIT
 mkdir -p evidence
 { rustc -vV; cargo -V; c++ --version; cmake --version; uname -a; lscpu; free -m; df -h "$work"; git rev-parse HEAD; } > evidence/environment.txt
 git rev-parse HEAD > evidence/scidvault-revision.txt
@@ -35,6 +39,20 @@ CMAKE
 cmake -S "$work/scid" -B "$work/build" -DCMAKE_BUILD_TYPE=Release
 cmake --build "$work/build" --target scid scid_native_bench --parallel 2
 cargo build --release --locked --example scid5_research --example scid5_native_baseline
+baseline_args=()
+if [[ -n "${SCID5_BASELINE_REVISION:-}" ]]; then
+    rev="$SCID5_BASELINE_REVISION"
+    [[ "$rev" =~ ^[0-9a-f]{40}$ ]] || { echo "baseline must be an exact full commit" >&2; exit 2; }
+    git fetch --depth=1 origin "$rev"
+    test "$(git rev-parse FETCH_HEAD)" = "$rev"
+    git worktree add --detach "$work/pinned" "$rev"
+    printf '%s\n' "$rev" > evidence/pinned-baseline-revision.txt
+    for arm in A A2; do
+        CARGO_TARGET_DIR="$work/$arm-target" cargo build --release --locked --manifest-path "$work/pinned/Cargo.toml" --example scid5_native_baseline
+        sha256sum "$work/$arm-target/release/examples/scid5_native_baseline" >> evidence/pinned-binaries.sha256
+    done
+    baseline_args=(--baseline "$work/A-target/release/examples/scid5_native_baseline" --baseline-control "$work/A2-target/release/examples/scid5_native_baseline")
+fi
 python3 -m venv "$work/venv"
 "$work/venv/bin/pip" install --disable-pip-version-check chess==1.11.2
 py="$work/venv/bin/python"
@@ -136,6 +154,6 @@ sha256sum "$root/target/release/examples/scid5_native_baseline" "$work/build/sci
 for workload in header mainline fast-mainline tree; do
     args=("${qt[@]}")
     if [[ "$workload" == mainline ]]; then args+=("${others[@]}"); fi
-    "$py" scripts/scid5/baseline/paired.py "$db" "evidence/$workload.json" --native "$root/target/release/examples/scid5_native_baseline" --official "$work/build/scid_native_bench" --samples "$samples" --mode "$workload" --parity evidence/owned-parity.json "${args[@]}"
+    "$py" scripts/scid5/baseline/paired.py "$db" "evidence/$workload.json" --native "$root/target/release/examples/scid5_native_baseline" --official "$work/build/scid_native_bench" --samples "$samples" --mode "$workload" --parity evidence/owned-parity.json "${baseline_args[@]}" "${args[@]}"
     sha256sum -c "$work/before.sha256"
 done

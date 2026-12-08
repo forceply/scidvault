@@ -7,6 +7,12 @@ on:
       - 'scripts/scid5/baseline/**'
       - 'examples/scid5_native_baseline.rs'
   workflow_dispatch:
+    inputs:
+      baseline_revision:
+        description: 'Optional exact pre-integration baseline SHA to rebuild twice beside the candidate'
+        required: false
+        type: string
+        default: ''
 permissions:
   contents: read
 env:
@@ -37,6 +43,7 @@ jobs:
       - run: bash scripts/scid5/baseline/hosted.sh ${{ matrix.tier }} ${{ matrix.mode }} ${{ matrix.samples }}
         env:
           JAVA_HOME: /usr/lib/jvm/java-21-openjdk-amd64
+          SCID5_BASELINE_REVISION: ${{ inputs.baseline_revision }}
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
