@@ -95,7 +95,7 @@ fn date(raw: u32) -> Fact<PartialDate> {
 fn elo(value: u16, kind: u8) -> Fact<u32> {
     rating(value | (u16::from(kind) << 12), RatingKind::ELO)
 }
-fn rating_kind(kind: u8) -> Option<RatingKind> {
+pub(crate) fn rating_kind(kind: u8) -> Option<RatingKind> {
     use RatingCategory::{Rapid, Unspecified};
     use RatingSystem::*;
     let (system, category) = match kind {

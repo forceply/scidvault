@@ -1,0 +1,691 @@
+//! Experimental native ChessDB session integration. No format/profile is
+//! public until independent qualification and owner acceptance.
+use crate::{
+    logical_reader, metadata_projection::HeaderView, native_pages::HeaderEngine, search, source,
+};
+use chessdb::{
+    GameId, annotation,
+    header::{self, HeaderReader},
+    lifecycle::{
+        self, LifecycleRead, RecordIdentity, RecordIdentityInspection, RecordState, StateSelection,
+    },
+    metadata::Field,
+    profile::{Profile, SupportedProfile},
+    query::{
+        self, Cancellation, Capabilities, Eligibility, Expr, Page, PageRequest, Projection, Query,
+        QueryError, QueryPages, QueryWitnesses, RecordAtom, RecordKind, Snapshot, Sort, Witness,
+    },
+    read::{Consistency, DriverDescriptor, ReadDatabase, ReadRecord, ReadSession},
+    record::{Cancel, Error},
+};
+use std::{
+    cell::RefCell,
+    num::NonZeroUsize,
+    path::Path,
+    sync::atomic::{AtomicU64, Ordering},
+    time::{SystemTime, UNIX_EPOCH},
+};
+type Result<T> = std::result::Result<T, Error>;
+static NEXT: AtomicU64 = AtomicU64::new(1);
+fn source_error(e: source::Error) -> Error {
+    match e {
+        source::Error::Io(e) => Error::Io(e.to_string()),
+        source::Error::Changed => Error::Conflict,
+        source::Error::ResourceLimit => Error::ResourceLimit,
+        source::Error::UnsupportedFamily => Error::Unsupported("SCID family"),
+        source::Error::Codec(crate::codec::Error::ResourceLimit) => Error::ResourceLimit,
+        source::Error::Codec(
+            crate::codec::Error::UnsupportedVersion | crate::codec::Error::UnsupportedVariant,
+        ) => Error::Unsupported("SCID version or variant"),
+        source::Error::Codec(e) => Error::Corrupt(e.to_string()),
+    }
+}
+pub(crate) struct Database {
+    source: source::Source,
+    snapshot: Snapshot,
+}
+impl Database {
+    pub fn open(path: &Path, limits: source::Limits) -> Result<Self> {
+        let source = source::Source::open(path, limits).map_err(source_error)?;
+        // Unique within this process; opaque handle-local snapshot namespace,
+        // not a content hash or a persistent cursor contract across reopen.
+        let clock = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map_err(|_| Error::Internal("system clock".into()))?
+            .as_nanos() as u64;
+        let namespace = clock ^ u64::from(std::process::id()).rotate_left(32);
+        let id = NEXT.fetch_add(1, Ordering::Relaxed);
+        let mut bytes = [0u8; 16];
+        bytes[..8].copy_from_slice(&namespace.to_le_bytes());
+        bytes[8..].copy_from_slice(&id.to_le_bytes());
+        Ok(Self {
+            source,
+            snapshot: Snapshot {
+                source: bytes,
+                generation: 0,
+            },
+        })
+    }
+}
+pub(crate) struct Session<'a> {
+    source: &'a source::Session<'a>,
+    snapshot: Snapshot,
+    cancel: &'a Cancel,
+    headers: RefCell<HeaderEngine<'a, 'a>>,
+}
+#[derive(Default)]
+pub(crate) struct Scratch {
+    raw: source::Scratch,
+    projection: logical_reader::Scratch,
+}
+impl ReadDatabase for Database {
+    type Error = Error;
+    type Session<'a> = Session<'a>;
+    fn read<T>(
+        &self,
+        cancel: &Cancel,
+        operation: impl FnOnce(&Self::Session<'_>) -> Result<T>,
+    ) -> Result<T> {
+        cancel.check()?;
+        self.source
+            .read(|native| {
+                let session = Session {
+                    source: native,
+                    snapshot: self.snapshot,
+                    cancel,
+                    headers: RefCell::new(HeaderEngine::new(
+                        native.index(),
+                        native.names(),
+                        self.snapshot,
+                    )),
+                };
+                let result = operation(&session);
+                Ok(result.and_then(|v| {
+                    cancel.check()?;
+                    Ok(v)
+                }))
+            })
+            .map_err(source_error)?
+    }
+}
+const PROFILES: [SupportedProfile; 5] = [
+    SupportedProfile::experimental(Profile::Read),
+    SupportedProfile::experimental(Profile::HeaderProjection),
+    SupportedProfile::experimental(Profile::LifecycleRead),
+    SupportedProfile::experimental(Profile::QueryPages),
+    SupportedProfile::experimental(Profile::QueryWitnesses),
+];
+fn selection(scope: Eligibility) -> Result<()> {
+    if scope == Eligibility::Games {
+        Ok(())
+    } else {
+        Err(Error::Unsupported("SCID record eligibility"))
+    }
+}
+impl Session<'_> {
+    fn slot(&self, id: GameId) -> Result<usize> {
+        let i = usize::try_from(id.0).map_err(|_| Error::NotFound)?;
+        if i >= self.source.len() {
+            return Err(Error::NotFound);
+        }
+        Ok(i)
+    }
+    fn header(&self, id: GameId) -> Result<crate::codec::IndexRecord<'_>> {
+        self.source.header(self.slot(id)?).ok_or(Error::NotFound)
+    }
+    fn state(&self, id: GameId) -> Result<RecordState> {
+        Ok(HeaderView::new(self.header(id)?, self.source.names()).state())
+    }
+    /// Explicit, budgeted, session-local construction until the adaptive
+    /// build policy has been qualified at practical database sizes.
+    pub fn prepare_postings(&self, max_bytes: usize) -> Result<()> {
+        let stopped = || self.cancel.check().is_err();
+        self.headers
+            .try_borrow_mut()
+            .map_err(|_| Error::Busy)?
+            .build_postings(max_bytes, Cancellation(Some(&stopped)))?;
+        Ok(())
+    }
+    fn ordered(
+        &self,
+        query: &Query,
+        request: &PageRequest,
+        cancel: Cancellation<'_>,
+        mut selected: impl FnMut(usize) -> Result<bool>,
+    ) -> Result<Page> {
+        let after = request
+            .validated_boundary(self.snapshot, query, None)?
+            .map(|k| k.id().0);
+        let start = if request.wants_total() {
+            0
+        } else {
+            after.map_or(0, |id| {
+                usize::try_from(id.saturating_add(1)).unwrap_or(usize::MAX)
+            })
+        };
+        let mut keys = Vec::new();
+        keys.try_reserve_exact(request.limit())
+            .map_err(|_| Error::ResourceLimit)?;
+        let mut total = 0u64;
+        let mut more = false;
+        for i in start..self.source.len() {
+            cancel.check()?;
+            if !selected(i)? {
+                continue;
+            }
+            if request.wants_total() {
+                total += 1;
+            }
+            if request.is_count_only() || after.is_some_and(|a| i as u64 <= a) {
+                continue;
+            }
+            if keys.len() == request.limit() {
+                more = true;
+                if !request.wants_total() {
+                    break;
+                }
+            } else {
+                let h = self.source.header(i).ok_or(Error::NotFound)?;
+                keys.push(
+                    Sort::Id.key(GameId(i as u64), &HeaderView::new(h, self.source.names()))?,
+                );
+            }
+        }
+        cancel.check()?;
+        Ok(request.finish_ordered(
+            self.snapshot,
+            query,
+            None,
+            &keys,
+            more,
+            request.wants_total().then_some(total),
+        )?)
+    }
+    fn read_any(
+        &self,
+        id: GameId,
+        scratch: &mut Scratch,
+    ) -> Result<ReadRecord<logical_reader::Coverage>> {
+        self.cancel.check()?;
+        let h = self.header(id)?;
+        let state = HeaderView::new(h, self.source.names()).state();
+        let body = self
+            .source
+            .record_bytes(self.slot(id)?, &mut scratch.raw)
+            .map_err(source_error)?;
+        let (record, coverage) = logical_reader::project(
+            id,
+            self.snapshot,
+            h,
+            self.source.names(),
+            body,
+            &mut scratch.projection,
+            self.cancel,
+        )?;
+        Ok(ReadRecord {
+            record,
+            coverage,
+            state,
+        })
+    }
+}
+impl ReadSession for Session<'_> {
+    type Error = Error;
+    type Scratch = Scratch;
+    type Coverage = logical_reader::Coverage;
+    fn driver(&self) -> DriverDescriptor {
+        DriverDescriptor::new("forceply.scidvault", "ScidVault")
+    }
+    fn profiles(&self) -> &[SupportedProfile] {
+        &PROFILES
+    }
+    fn snapshot(&self) -> Snapshot {
+        self.snapshot
+    }
+    fn consistency(&self) -> Consistency {
+        Consistency::ImmutableByContract
+    }
+    fn supports_eligibility(&self, scope: Eligibility) -> bool {
+        scope == Eligibility::Games
+    }
+    fn supports_browse_count(&self, scope: Eligibility) -> bool {
+        self.supports_eligibility(scope)
+    }
+    fn browse(&self, scope: Eligibility, request: &PageRequest) -> Result<Page> {
+        self.browse_selected(scope, StateSelection::Active, request)
+    }
+    fn read_record(&self, id: GameId, scratch: &mut Scratch) -> Result<ReadRecord<Self::Coverage>> {
+        if self.state(id)? != RecordState::Active {
+            return Err(Error::NotFound);
+        }
+        self.read_any(id, scratch)
+    }
+}
+impl HeaderReader for Session<'_> {
+    fn field_origin(&self, field: Field) -> Option<header::Origin> {
+        search::MainlineCaps
+            .field(field)
+            .then_some(header::Origin::Indexed)
+    }
+    fn max_header_batch(&self) -> NonZeroUsize {
+        NonZeroUsize::new(4096).unwrap()
+    }
+    fn visit_headers(
+        &self,
+        ids: &[GameId],
+        fields: &[Field],
+        visitor: &mut impl header::Visitor,
+    ) -> Result<()> {
+        self.cancel.check()?;
+        header::validate_request(self, ids, fields)?;
+        for &id in ids {
+            self.cancel.check()?;
+            let h = HeaderView::new(self.header(id)?, self.source.names());
+            visitor.header(id, header::Projection::new(fields, &h))?;
+        }
+        self.cancel.check()
+    }
+}
+impl RecordIdentityInspection for Session<'_> {
+    fn record_identity(&self, id: GameId) -> Result<RecordIdentity> {
+        self.cancel.check()?;
+        Ok(RecordIdentity {
+            id,
+            kind: Some(RecordKind::Game),
+            state: self.state(id)?,
+        })
+    }
+}
+impl LifecycleRead for Session<'_> {
+    fn supports_selection(&self, kind: Eligibility, state: StateSelection) -> bool {
+        self.supports_eligibility(kind)
+            && matches!(
+                state,
+                StateSelection::Active | StateSelection::MarkedDeleted | StateSelection::Any
+            )
+    }
+    fn browse_selected(
+        &self,
+        kind: Eligibility,
+        state: StateSelection,
+        request: &PageRequest,
+    ) -> Result<Page> {
+        selection(kind)?;
+        if !self.supports_selection(kind, state) {
+            return Err(Error::Unsupported("SCID lifecycle selection"));
+        }
+        let query = lifecycle::selection_query(kind, state);
+        let stopped = || self.cancel.check().is_err();
+        self.ordered(&query, request, Cancellation(Some(&stopped)), |i| {
+            Ok(state.accepts(self.state(GameId(i as u64))?))
+        })
+    }
+    fn read_selected(
+        &self,
+        id: GameId,
+        scratch: &mut Scratch,
+    ) -> Result<ReadRecord<Self::Coverage>> {
+        self.read_any(id, scratch)
+    }
+}
+struct SessionCaps {
+    witnesses: bool,
+}
+impl Capabilities for SessionCaps {
+    fn field(&self, f: Field) -> bool {
+        search::MainlineCaps.field(f)
+    }
+    fn eco_scheme(&self, s: chessdb::metadata::EcoScheme) -> bool {
+        search::MainlineCaps.eco_scheme(s)
+    }
+    fn eligibility(&self, s: Eligibility) -> bool {
+        search::MainlineCaps.eligibility(s)
+    }
+    fn state(&self, s: StateSelection) -> bool {
+        search::MainlineCaps.state(s)
+    }
+    fn sort(&self, s: Sort) -> bool {
+        search::MainlineCaps.sort(s)
+    }
+    fn projection(&self, p: Projection) -> bool {
+        if self.witnesses {
+            matches!(
+                p,
+                Projection::FirstWitnessPerClause | Projection::AllWitnesses
+            )
+        } else {
+            p == Projection::Ids
+        }
+    }
+    fn record_atom(&self, a: &RecordAtom) -> bool {
+        search::MainlineCaps.record_atom(a)
+    }
+    fn board_atom(&self, a: &query::BoardAtom) -> bool {
+        search::MainlineCaps.board_atom(a)
+    }
+    fn variation_scope(&self, s: query::VariationScope) -> bool {
+        search::MainlineCaps.variation_scope(s)
+    }
+    fn annotation_inventory(&self) -> annotation::Inventory {
+        search::MainlineCaps.annotation_inventory()
+    }
+    fn annotation(&self, p: &annotation::Predicate) -> bool {
+        search::MainlineCaps.annotation(p)
+    }
+}
+impl QueryPages for Session<'_> {
+    fn capabilities(&self) -> impl Capabilities + '_ {
+        SessionCaps { witnesses: false }
+    }
+    fn page(&self, query: &Query, request: &PageRequest, cancel: Cancellation<'_>) -> Result<Page> {
+        let stopped = || self.cancel.check().is_err() || cancel.check().is_err();
+        let cancel = Cancellation(Some(&stopped));
+        cancel.check()?;
+        query::validate_capabilities(query, &self.capabilities())?;
+        if matches!(query.expression(), Expr::True) {
+            return self.ordered(query, request, cancel, |i| {
+                Ok(self.state(GameId(i as u64))? == RecordState::Active)
+            });
+        }
+        if let Some(page) = self
+            .headers
+            .try_borrow()
+            .map_err(|_| Error::Busy)?
+            .page(query, request, cancel)?
+        {
+            return Ok(page);
+        }
+        let plan = search::compile(query)?;
+        let mut executor = search::Executor::new(&plan);
+        // Native ordered selection, bounded file window, lazy body loading.
+        let mut reader = self.source.sequential(1 << 20).map_err(source_error)?;
+        self.ordered(query, request, cancel, |i| {
+            let h = self.source.header(i).ok_or(Error::NotFound)?;
+            let mut io_error = None;
+            let r = executor.matches(
+                GameId(i as u64),
+                h,
+                self.source.names(),
+                || match reader.record_bytes(i) {
+                    Ok(body) => Ok(body),
+                    Err(e) => {
+                        io_error = Some(e);
+                        Err(QueryError::Backend("SCID body read"))
+                    }
+                },
+                cancel,
+            );
+            if let Some(e) = io_error {
+                return Err(source_error(e));
+            }
+            Ok(r?)
+        })
+    }
+}
+impl QueryWitnesses for Session<'_> {
+    fn witness_capabilities(&self) -> impl Capabilities + '_ {
+        SessionCaps { witnesses: true }
+    }
+    fn record_witnesses(
+        &self,
+        id: GameId,
+        query: &Query,
+        cancel: Cancellation<'_>,
+    ) -> Result<Option<Vec<Witness>>> {
+        let stopped = || self.cancel.check().is_err() || cancel.check().is_err();
+        let cancel = Cancellation(Some(&stopped));
+        cancel.check()?;
+        query::validate_capabilities(query, &self.witness_capabilities())?;
+        let slot = self.slot(id)?;
+        let h = self.header(id)?;
+        let plan = search::compile(query)?;
+        let mut executor = search::Executor::new(&plan);
+        let mut scratch = source::Scratch::default();
+        let mut io_error = None;
+        let r = executor.evaluate(
+            id,
+            h,
+            self.source.names(),
+            || match self.source.record_bytes(slot, &mut scratch) {
+                Ok(b) => Ok(b),
+                Err(e) => {
+                    io_error = Some(e);
+                    Err(QueryError::Backend("SCID body read"))
+                }
+            },
+            cancel,
+        );
+        if let Some(e) = io_error {
+            return Err(source_error(e));
+        }
+        let (yes, witnesses) = r?;
+        cancel.check()?;
+        Ok(yes.then(|| witnesses.to_vec()))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use chessdb::{
+        MoveNumbering,
+        metadata::{Fact, PartialDate, Score, TextField},
+        query::{BoardAtom, ExactPosition, PositionSearch, VariationScope, Window},
+        read::ProjectionCoverage,
+        record::{
+            Annotation, Entity, Game, Header, Line, Node, Start,
+            records::{PlayableRecord, RecordAttributes},
+        },
+    };
+    fn game() -> PlayableRecord {
+        let line = Line {
+            initial_comments: vec!["root".into()],
+            moves: vec![Node {
+                word: gigachess::Move::quiet(gigachess::Square(12), gigachess::Square(28)).word(),
+                annotation: Annotation {
+                    before: vec![],
+                    after: vec!["main".into()],
+                    nags: vec![1],
+                },
+                alternatives: vec![Line {
+                    initial_comments: vec!["alt root".into()],
+                    moves: vec![Node {
+                        word: gigachess::Move::quiet(gigachess::Square(11), gigachess::Square(27))
+                            .word(),
+                        annotation: Annotation {
+                            before: vec![],
+                            after: vec!["alt move".into()],
+                            nags: vec![2],
+                        },
+                        alternatives: vec![],
+                    }],
+                }],
+            }],
+        };
+        let game = Game {
+            header: Header {
+                id: GameId(99),
+                white: Entity {
+                    id: None,
+                    name: Some("Alpha".into()),
+                },
+                black: Entity {
+                    id: None,
+                    name: Some("Beta".into()),
+                },
+                event: Entity::default(),
+                site: Entity::default(),
+                date: PartialDate {
+                    year: 2000,
+                    month: Some(2),
+                    day: Some(29),
+                },
+                white_elo: Some(2400),
+                black_elo: None,
+                result: Fact::Value(Score::Draw),
+                eco: Some("B20".into()),
+                round: None,
+                tags: Default::default(),
+                mainline_plies: 1,
+            },
+            start: Start::Standard,
+            line,
+        };
+        PlayableRecord {
+            attributes: RecordAttributes::authored(&game).unwrap(),
+            game,
+        }
+    }
+    struct Temp(std::path::PathBuf);
+    impl Drop for Temp {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+    #[test]
+    fn scoped_driver_uses_canonical_contracts() {
+        let tmp = Temp(std::env::temp_dir().join(format!(
+            "scidvault-driver-{}-{}",
+            std::process::id(),
+            NEXT.fetch_add(1, Ordering::Relaxed)
+        )));
+        let g = game();
+        let cancel = Cancel::default();
+        crate::codec::logical_writer::create4(&tmp.0, [Ok(&g), Ok(&g), Ok(&g)], &cancel).unwrap();
+        let p = tmp.0.join("database.si4");
+        let mut raw = std::fs::read(&p).unwrap();
+        raw[182 + 47 + 8] |= 8;
+        std::fs::write(&p, raw).unwrap();
+        let limits = source::Limits {
+            index_bytes: 1 << 20,
+            name_bytes: 1 << 20,
+        };
+        let db = Database::open(&p, limits).unwrap();
+        let page = db
+            .read(&cancel, |s| {
+                assert_eq!(s.consistency(), Consistency::ImmutableByContract);
+                let p = s.browse(Eligibility::Games, &PageRequest::new(1)?)?;
+                assert_eq!(p.ids, [GameId(0)]);
+                assert!(p.next.is_some());
+                assert_eq!(p.exact_total, None);
+                assert_eq!(
+                    s.browse(Eligibility::Games, &PageRequest::count_only())?
+                        .exact_total,
+                    Some(2)
+                );
+                assert_eq!(
+                    s.browse_selected(
+                        Eligibility::Games,
+                        StateSelection::MarkedDeleted,
+                        &PageRequest::new(10)?
+                    )?
+                    .ids,
+                    [GameId(1)]
+                );
+                let mut scratch = Scratch::default();
+                let r = s.read_record(GameId(0), &mut scratch)?;
+                let mut expected = g.game.clone();
+                expected.header.id = GameId(0);
+                assert_eq!(r.record.game, expected);
+                assert_eq!(
+                    r.coverage.summary().inventory(),
+                    annotation::Inventory::NativeSource
+                );
+                assert_eq!(
+                    r.record
+                        .attributes
+                        .provenance
+                        .as_ref()
+                        .unwrap()
+                        .source_record(),
+                    Some(GameId(0))
+                );
+                assert_eq!(s.read_record(GameId(1), &mut scratch), Err(Error::NotFound));
+                assert_eq!(
+                    s.read_selected(GameId(1), &mut scratch)?.state,
+                    RecordState::MarkedDeleted
+                );
+                let b = gigachess::fen::parse_fen(
+                    "rnbqkbnr/pppppppp/8/8/3P4/8/PPP1PPPP/RNBQKBNR b KQkq - 0 1",
+                )
+                .unwrap();
+                let q = Query::new(Expr::atom(RecordAtom::Exists(PositionSearch::new(
+                    Expr::atom(BoardAtom::Exact(ExactPosition::from_board(&b))),
+                    Window::new(
+                        1,
+                        100,
+                        1,
+                        MoveNumbering::Relative,
+                        VariationScope::AllVariations,
+                    )?,
+                )?)));
+                assert_eq!(
+                    s.page(&q, &PageRequest::new(10)?, Cancellation::default())?
+                        .ids,
+                    [GameId(0), GameId(2)]
+                );
+                let witnesses = s
+                    .record_witnesses(
+                        GameId(0),
+                        &q.clone().with_projection(Projection::AllWitnesses),
+                        Cancellation::default(),
+                    )?
+                    .unwrap();
+                assert_eq!(witnesses.len(), 1);
+                assert_eq!(witnesses[0].variation, [0, 0]);
+                assert_eq!(witnesses[0].ply, 1);
+                let name = |field| {
+                    Expr::atom(RecordAtom::Metadata(query::MetadataAtom::Text {
+                        field,
+                        mode: chessdb::text::TextMatch::Exact,
+                        value: "alpha".into(),
+                    }))
+                };
+                let q = Query::new(name(TextField::White).or(name(TextField::Black)));
+                let before = s.page(&q, &PageRequest::new(10)?, Cancellation::default())?;
+                s.prepare_postings(1 << 20)?;
+                assert_eq!(
+                    s.page(&q, &PageRequest::new(10)?, Cancellation::default())?,
+                    before
+                );
+                struct Visitor(Vec<GameId>);
+                impl header::Visitor for Visitor {
+                    fn header<V: chessdb::metadata::MetadataView>(
+                        &mut self,
+                        id: GameId,
+                        v: header::Projection<'_, V>,
+                    ) -> Result<()> {
+                        assert!(matches!(
+                            v.get(Field::Text(TextField::White)),
+                            Some(header::Value::Text(Fact::Value("Alpha")))
+                        ));
+                        self.0.push(id);
+                        Ok(())
+                    }
+                }
+                let mut visitor = Visitor(vec![]);
+                s.visit_headers(
+                    &[GameId(2), GameId(0), GameId(2)],
+                    &[Field::Text(TextField::White)],
+                    &mut visitor,
+                )?;
+                assert_eq!(visitor.0, [GameId(2), GameId(0), GameId(2)]);
+                Ok(p)
+            })
+            .unwrap();
+        let request = PageRequest::new(1).unwrap().after(page.next.unwrap());
+        assert_eq!(
+            db.read(&cancel, |s| s.browse(Eligibility::Games, &request))
+                .unwrap()
+                .ids,
+            [GameId(2)]
+        );
+        let reopened = Database::open(&p, limits).unwrap();
+        assert_eq!(
+            reopened.read(&cancel, |s| s.browse(Eligibility::Games, &request)),
+            Err(Error::StaleCursor)
+        );
+        cancel.cancel();
+        assert_eq!(db.read(&cancel, |_| Ok(())), Err(Error::Cancelled));
+    }
+}

@@ -288,7 +288,15 @@ impl EncodeScratch {
             _ => 0,
         };
         let packed_event_date = if event_date == 0 {
-            0
+            // Official SI4 emits a zero absolute event date as a relative
+            // year when the game year is 0..=3. Both represent absence;
+            // reproduce the canonical writer encoding exactly.
+            let year = date >> 9;
+            if year <= 3 {
+                ((4 - year) << 9) as u16
+            } else {
+                0
+            }
         } else {
             let year = (date >> 9) as i32;
             let event = (event_date >> 9) as i32;

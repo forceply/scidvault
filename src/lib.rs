@@ -26,3 +26,9 @@ mod postings;
 
 #[allow(dead_code)]
 mod native_pages;
+
+#[allow(dead_code)]
+mod logical_reader;
+
+#[allow(dead_code)]
+mod driver;

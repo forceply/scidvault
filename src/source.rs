@@ -188,6 +188,9 @@ impl<'a> Session<'a> {
     pub fn len(&self) -> usize {
         self.index.len()
     }
+    pub fn index(&self) -> &Index<'_> {
+        &self.index
+    }
     pub fn header(&self, id: usize) -> Option<IndexRecord<'a>> {
         self.index.view(id)
     }

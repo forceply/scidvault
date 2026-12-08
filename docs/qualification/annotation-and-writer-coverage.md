@@ -124,3 +124,26 @@ that triple. The gate compares original trees, independently re-opened
 trees, headers, derived native summaries and block boundaries against
 official SCID. A failed comparison must be investigated; no acceptance
 until evidence is inspected.
+
+## Scoped ChessDB driver candidate
+Internal Database/Session now implement ReadDatabase, ReadSession,
+HeaderReader, LifecycleRead, QueryPages and QueryWitnesses with a
+handle-local snapshot namespace. Reopening invalidates old cursors;
+the source is immutable by contract, not transactional. Native
+count-free ordered pages use bounded output and lazy body reads;
+preparing CSR postings is explicit and budgeted. Owned record projection
+uses canonical moves2, Board96 starts, typed rating/event date/count
+facts and native index provenance. Header-only and search paths do not
+materialize owned games. The local end-to-end test exercises fresh
+creation, reopen, read, deleted records, header order/duplicates,
+variation witnesses, postings parity, cursor continuation and cancellation.
+
+First independent logical creation run 47954043691 passed all five
+authored source move trees and independent reopen. Exact index comparison
+found the official writer's alternate absent-event-date encoding for
+game year zero. Emit the same relative-zero-year encoding for years
+0..3; do not relax the raw-summary comparator. Requalification pending.
+Historical undecodable UTF-8, unknown extra tags, initial NAGs and empty
+variations currently fail strict owned projection; no complete SCID3/4
+read capability is advertised yet. Explicit loss approval and interoperable
+source-provenance handling remain necessary for logical conversion.
