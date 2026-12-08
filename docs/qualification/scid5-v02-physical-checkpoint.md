@@ -261,3 +261,76 @@ comparative acceptance. See the correctness-first plan and benchmark
 admission matrix. Larger tiers, full shared-contract dispatch, logical
 query/record/CLI conversion, final performance and independent review
 remain open. Neither v0.1 branch nor main has been modified.
+
+## Independently qualified real-game tiers and native runtime
+
+Run 48143215292 at 1f719ef passed all four real-corpus jobs. Native
+SI5 companions were produced independently from exact unnormalized
+CC0 archive prefixes; every record was checked against the official
+reopened output, including tags and typed metadata. Before/after
+companion fingerprints matched. Exact receipts, five samples,
+environment, prefix manifest and native file checksums are retained
+in qualification/scid5/48143215292/.
+
+| Games | Moves | Comments | Open median ms | Header scan median ms | Validated traversal median ms | Peak RSS KiB |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1000 | 65615 | 10699 | 0.101 | 0.020 | 9.600 | 3468 |
+| 25000 | 1648722 | 296860 | 2.762 | 0.534 | 357.063 | 5600 |
+| 100000 | 6697455 | 1078123 | 10.264 | 2.163 | 1393.055 | 12676 |
+| 1000000 | 66636922 | 11676264 | 67.484 | 16.359 | 11432.778 | 95976 |
+
+At 1M, 3,003,555 NAGs and 7,014,111 extra tags also matched. The
+timing is an initial diagnostic (fresh processes, uncontrolled OS
+cache, different runner per tier, double validation/traversal), not a
+paired competitor result. Do not infer scaling ratios across runners.
+Runtime 48143817803 at 1b20fb7 passed all six native platforms after
+rerunning the cancelled macOS ARM job. Original geometry fixture
+interchange and source preservation were executed; this does not
+yet establish six-platform final shared-contract qualification.
+
+## Reusable owned reader and additional gates
+
+b5543c1 introduces statically specialized native row/name access and
+one shared metadata/owned record projector, retaining legacy paths.
+The SI5 source now retains its borrowed native row and preserves all
+56 bytes of provenance. The common ChessDB dev pin is unchanged;
+this is internal qualification, not a final public driver or new
+compatibility API. The initial 112 owned geometry and typed fields
+tests passed 48158801607, and strict checks after the local-receipt
+literal correction passed 48160052255 (71 tests, two ignored).
+The existing proposed metadata projection gate also passed.
+
+114cd9f adds independent owned trees/typed header values against
+original input and official reopen, with raw facts that the portable
+record cannot express kept explicitly as physical evidence. Present
+typed ratings are compared; the provisional ChessDB owned contract's
+missing non-Elo domain representation still requires final integration
+qualification. Empty variations/initial NAG semantics remain subject
+to the common contract. No unsupported data silently discarded.
+The separate real-corpus workflow 48159940317 now requires complete
+owned-tree comparison before native timing diagnostics.
+
+278dd62 adds 5M/10M native capacity workflow 48159444428. It imports
+bounded 500k-game batches from independently pinned consecutive
+archives, preserves distinct Site URLs, uses explicit larger resource
+caps, streams official reopened PGN and native output through pipes,
+and runs exact per-record comparison before timing. New batch smoke
+and custom-start Chess960 EP/promotion/null cases are in 48160288217.
+These gates are not marked passed until inspected. Two superseded
+queued fixture matrices 48159444142 and 48159940351 were cancelled
+in favor of the expanded latest matrix, not because of codec errors.
+
+3210e27 extends the private local-only receipt harness to SI5.
+Its first compilation failed due to a JSON format literal typo
+(48159773314, 48159773220), corrected at 802f370. Rerun 48160052189
+passed synthetic fixture counts, repeat comparison, source immutability,
+owner-only receipt permissions and refusal to produce a receipt for
+a malformed namebase. Only sanitized status/revision uploaded;
+qualification/scid5/48160052189/. No private corpus has been accessed.
+
+The first milestone is not yet accepted. Final unified generation
+dispatch, public ChessDB read/query/conversion and release pins,
+owned absent-rating semantics, final independent review, and the
+remaining runtime and capacity gates still need completion.
+No namebase tuning or competitive performance claims advanced ahead
+of the full-read correctness milestone.

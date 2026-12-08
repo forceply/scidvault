@@ -25,7 +25,7 @@ inspected. Proposal validation alone does not qualify a codec.
 - [ ] Validate all 56-byte row fields, partial rows, checked 47-bit range, native block constraints and generation dispatch; selective/full decoder parity.
 - [x] Validate typed varint namebase, long names, ID sequence, info history and latest values, unknown keys/types, duplicates, malformed input and exact retained budgets. (48134704652, 48134705169; physical scope)
 - [x] Diagnose historical Chess960 record 28 failure using raw index/tag/FEN and independent export; preserve original failing fixture. (48130628491, 48132419351)
-- [ ] Qualify independent authored, rich and geometry cases separately; add held-out and applicable historical SI5 producer compatibility.
+- [x] Qualify independent authored, rich and geometry cases separately; add held-out and applicable historical SI5 producer compatibility. (Physical scope: 48142883933, 48135598879; historical 5.0.2 producer rating defect documented; new edge/owned gates remain open.)
 - [ ] Document field/variant/encoding coverage and unresolved essential blockers; no public capability activation.
 
 ## 3. Integrate accepted common contract
@@ -54,7 +54,7 @@ inspected. Proposal validation alone does not qualify a codec.
 - [ ] Extend existing hosted Linux/macOS/Windows x64/ARM64 runtime and interchange gates; report unavailable or compile-only separately.
 - [ ] Execute same-runner independent A/A2/B regression gates: v0.1 SI3/4 read/write/query, v0.2 SI5 diagnostics and equivalent competitor/common ForcePly workloads; retain all samples, exact fingerprints, allocation/RSS and limitations.
 - [ ] Resolve reproducible regressions and correctness failures; repeat inconclusive runs, no fabricated rankings or blanket waiver.
-- [ ] Extend private local read-only harness for SI5, verify receipt/privacy behavior; actual private corpus/GUI comparison only where lawful assets available and report outstanding limits.
+- [x] Extend private local read-only harness for SI5, verify receipt/privacy behavior; actual private corpus/GUI comparison only where lawful assets available and report outstanding limits. (48160052189 synthetic fixture only; no actual private corpus qualification yet.)
 - [ ] Execute strict OpenSpec, fmt, strict Clippy, locked tests, relevant CI paths and package/dependency gates; inspect exact Actions receipts.
 
 ## 6. Final product and acceptance

@@ -19,7 +19,9 @@ The owner's current milestone order is explicit:
 | Historical producers | historical-scid5.yml | pinned 5.0.2, 5.1.0, 5.2.202603; explicit producer-origin limitation |
 | Native cross-platform | native-codec-runtime.yml | six Linux/Windows/macOS architectures; original SI5 fixture consumer test |
 | Robustness | coverage-fuzz.yml, rust-checks.yml | bounded ASan, strict Rust, active cancellation and failure/retry |
-| Real corpus | scid5-scale.yml | exact unnormalized 1k/25k/100k/1M CC0 prefixes, strict streaming per-record oracle parity before timings |
+| Real corpus | scid5-scale.yml | exact unnormalized 1k/25k/100k/1M CC0 prefixes; physical parity and diagnostic timings passed 48143215292; expanded owned parity required in 48159940317 |
+| Native capacity | scid5-capacity.yml | 5M/10M exact consecutive archive prefixes, 500k import batches and streaming parity; 48159444428 pending |
+| Private receipt | scid5-private-harness.yml | synthetic-only privacy/repeat/malformed-input gate passed 48160052189 |
 | Namebase diagnostics | scid5-namebench.yml | same-runner A/A2/B with independent result fingerprint and actual finite cap |
 
 The real corpus workflow separates source admission, full header scan
@@ -62,9 +64,10 @@ capacity-only diagnostics, label sample-count limitations. Separate
 preparation/open cost and query/read cost; do not exclude required
 work on one side. Keep SI3/4 regression gates.
 
-Extend to 5M and practical 10M+ real corpora using the existing pinned
-consecutive archive manifest, explicit admission caps, and native
-capacity without SI4 normalization. Cross-format common subsets are
+The 5M and 10M native capacity workflow now uses the existing pinned
+consecutive archive manifest, bounded independent import batches,
+explicit admission caps, and no SI4 normalization. Execution and
+inspection remain mandatory; do not claim 10M+ beyond tested tiers. Cross-format common subsets are
 separate. Full public ChessDB/CLI adoption depends on the accepted
 v0.1 and final official ChessDB integration; do not publish a temporary
 API. The current benchmark harness establishes the first baseline
