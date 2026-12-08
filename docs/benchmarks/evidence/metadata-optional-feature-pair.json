@@ -1,0 +1,7215 @@
+{
+  "records": 1339,
+  "matches": 981,
+  "pairs": 30,
+  "fixture_sha256": "df902490a4591e05317e4c496518501c0ec5b15a45db711d53815c4afa4c55c1",
+  "namebase_sha256": "d9af949ff0b0b46224ba82da941ce1cd4f14fb5e33718088f281cfcd8c116f19",
+  "binaries": {
+    "minimal": {
+      "bytes": 407760,
+      "sha256": "3e0c85aae3d450fc2d1bf98743efbbb4f05d5f169bbeca8819bf4e968de3ee3c"
+    },
+    "reference": {
+      "bytes": 407760,
+      "sha256": "4c25f4a546b1ba16636c6283eaa0d442c0ce48c2b678b5d3d85be027c7bd1e34"
+    }
+  },
+  "stats": {
+    "native-decoded": {
+      "A": {
+        "median_ns": 26630.75,
+        "ratio": 1.0,
+        "ci95": [
+          1.0,
+          1.0
+        ]
+      },
+      "A2": {
+        "median_ns": 26620.145,
+        "ratio": 0.9994958556064257,
+        "ci95": [
+          0.9951797248226577,
+          1.004274096784134
+        ]
+      },
+      "B": {
+        "median_ns": 26495.054,
+        "ratio": 0.9930707059354582,
+        "ci95": [
+          0.9886194802843514,
+          0.9986240247367659
+        ]
+      }
+    },
+    "native-raw": {
+      "A": {
+        "median_ns": 5829.757,
+        "ratio": 1.0,
+        "ci95": [
+          1.0,
+          1.0
+        ]
+      },
+      "A2": {
+        "median_ns": 5833.654500000001,
+        "ratio": 1.0008488146412695,
+        "ci95": [
+          0.9955032348329048,
+          1.003296067031913
+        ]
+      },
+      "B": {
+        "median_ns": 5828.1175,
+        "ratio": 0.998755758398062,
+        "ci95": [
+          0.996968420793453,
+          1.0010958017970992
+        ]
+      }
+    },
+    "typed-view": {
+      "A": {
+        "median_ns": 10283.886,
+        "ratio": 1.0,
+        "ci95": [
+          1.0,
+          1.0
+        ]
+      },
+      "A2": {
+        "median_ns": 10274.861,
+        "ratio": 0.999796731661815,
+        "ci95": [
+          0.9964235787952975,
+          1.0024370844293755
+        ]
+      },
+      "B": {
+        "median_ns": 10765.616,
+        "ratio": 1.0461713192595345,
+        "ci95": [
+          1.0446946628374787,
+          1.0498996142135666
+        ]
+      }
+    }
+  },
+  "raw": {
+    "A": [
+      {
+        "records": 1339,
+        "matches": 981,
+        "iterations_per_sample": 1000,
+        "samples": [
+          {
+            "round": 0,
+            "mode": "native-decoded",
+            "ns": 26961238,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "native-raw",
+            "ns": 5833506,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "typed-view",
+            "ns": 10272513,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-decoded",
+            "ns": 26585084,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "typed-view",
+            "ns": 10277951,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-raw",
+            "ns": 5820065,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "typed-view",
+            "ns": 10263114,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-decoded",
+            "ns": 26662592,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-raw",
+            "ns": 5817238,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          }
+        ]
+      },
+      {
+        "records": 1339,
+        "matches": 981,
+        "iterations_per_sample": 1000,
+        "samples": [
+          {
+            "round": 0,
+            "mode": "native-decoded",
+            "ns": 33350568,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "native-raw",
+            "ns": 6106061,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "typed-view",
+            "ns": 10342452,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-decoded",
+            "ns": 26668705,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "typed-view",
+            "ns": 10248714,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-raw",
+            "ns": 5828683,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "typed-view",
+            "ns": 10227888,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-decoded",
+            "ns": 26618400,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-raw",
+            "ns": 5802113,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          }
+        ]
+      },
+      {
+        "records": 1339,
+        "matches": 981,
+        "iterations_per_sample": 1000,
+        "samples": [
+          {
+            "round": 0,
+            "mode": "native-decoded",
+            "ns": 33034985,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "native-raw",
+            "ns": 6048424,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "typed-view",
+            "ns": 10279786,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-decoded",
+            "ns": 26827135,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "typed-view",
+            "ns": 10263866,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-raw",
+            "ns": 5807908,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "typed-view",
+            "ns": 10374742,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-decoded",
+            "ns": 26592459,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-raw",
+            "ns": 5817163,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          }
+        ]
+      },
+      {
+        "records": 1339,
+        "matches": 981,
+        "iterations_per_sample": 1000,
+        "samples": [
+          {
+            "round": 0,
+            "mode": "native-decoded",
+            "ns": 31514114,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "native-raw",
+            "ns": 6111082,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "typed-view",
+            "ns": 10472831,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-decoded",
+            "ns": 26623833,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "typed-view",
+            "ns": 10272731,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-raw",
+            "ns": 5858814,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "typed-view",
+            "ns": 10266366,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-decoded",
+            "ns": 27946585,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-raw",
+            "ns": 5790476,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          }
+        ]
+      },
+      {
+        "records": 1339,
+        "matches": 981,
+        "iterations_per_sample": 1000,
+        "samples": [
+          {
+            "round": 0,
+            "mode": "native-decoded",
+            "ns": 31292715,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "native-raw",
+            "ns": 5867829,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "typed-view",
+            "ns": 10286167,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-decoded",
+            "ns": 26566868,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "typed-view",
+            "ns": 10244305,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-raw",
+            "ns": 5784310,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "typed-view",
+            "ns": 10217393,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-decoded",
+            "ns": 26546551,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-raw",
+            "ns": 5829609,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          }
+        ]
+      },
+      {
+        "records": 1339,
+        "matches": 981,
+        "iterations_per_sample": 1000,
+        "samples": [
+          {
+            "round": 0,
+            "mode": "native-decoded",
+            "ns": 33264520,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "native-raw",
+            "ns": 6086991,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "typed-view",
+            "ns": 10279783,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-decoded",
+            "ns": 26678534,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "typed-view",
+            "ns": 10269237,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-raw",
+            "ns": 5822461,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "typed-view",
+            "ns": 10232045,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-decoded",
+            "ns": 26575062,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-raw",
+            "ns": 5811289,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          }
+        ]
+      },
+      {
+        "records": 1339,
+        "matches": 981,
+        "iterations_per_sample": 1000,
+        "samples": [
+          {
+            "round": 0,
+            "mode": "native-decoded",
+            "ns": 33183128,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "native-raw",
+            "ns": 6053815,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "typed-view",
+            "ns": 10285903,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-decoded",
+            "ns": 26612698,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "typed-view",
+            "ns": 10212553,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-raw",
+            "ns": 5813400,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "typed-view",
+            "ns": 10239650,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-decoded",
+            "ns": 26928350,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-raw",
+            "ns": 5833296,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          }
+        ]
+      },
+      {
+        "records": 1339,
+        "matches": 981,
+        "iterations_per_sample": 1000,
+        "samples": [
+          {
+            "round": 0,
+            "mode": "native-decoded",
+            "ns": 32913565,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "native-raw",
+            "ns": 6133500,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "typed-view",
+            "ns": 10357493,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-decoded",
+            "ns": 26609472,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "typed-view",
+            "ns": 10296536,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-raw",
+            "ns": 5819781,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "typed-view",
+            "ns": 10241544,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-decoded",
+            "ns": 26575568,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-raw",
+            "ns": 5812032,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          }
+        ]
+      },
+      {
+        "records": 1339,
+        "matches": 981,
+        "iterations_per_sample": 1000,
+        "samples": [
+          {
+            "round": 0,
+            "mode": "native-decoded",
+            "ns": 33977396,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "native-raw",
+            "ns": 6114832,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "typed-view",
+            "ns": 10343561,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-decoded",
+            "ns": 26783168,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "typed-view",
+            "ns": 10349775,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-raw",
+            "ns": 5823228,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "typed-view",
+            "ns": 10300802,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-decoded",
+            "ns": 26892192,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-raw",
+            "ns": 7243295,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          }
+        ]
+      },
+      {
+        "records": 1339,
+        "matches": 981,
+        "iterations_per_sample": 1000,
+        "samples": [
+          {
+            "round": 0,
+            "mode": "native-decoded",
+            "ns": 33013442,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "native-raw",
+            "ns": 6064989,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "typed-view",
+            "ns": 10249659,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-decoded",
+            "ns": 26627551,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "typed-view",
+            "ns": 10229919,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-raw",
+            "ns": 5831386,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "typed-view",
+            "ns": 10234568,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-decoded",
+            "ns": 26600768,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-raw",
+            "ns": 5862810,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          }
+        ]
+      },
+      {
+        "records": 1339,
+        "matches": 981,
+        "iterations_per_sample": 1000,
+        "samples": [
+          {
+            "round": 0,
+            "mode": "native-decoded",
+            "ns": 31377190,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "native-raw",
+            "ns": 6114214,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "typed-view",
+            "ns": 10373613,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-decoded",
+            "ns": 26491850,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "typed-view",
+            "ns": 10212381,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-raw",
+            "ns": 5798152,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "typed-view",
+            "ns": 10231825,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-decoded",
+            "ns": 26529851,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-raw",
+            "ns": 5807899,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          }
+        ]
+      },
+      {
+        "records": 1339,
+        "matches": 981,
+        "iterations_per_sample": 1000,
+        "samples": [
+          {
+            "round": 0,
+            "mode": "native-decoded",
+            "ns": 28058413,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "native-raw",
+            "ns": 6264994,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "typed-view",
+            "ns": 11283910,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-decoded",
+            "ns": 26689867,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "typed-view",
+            "ns": 10275790,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-raw",
+            "ns": 5848437,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "typed-view",
+            "ns": 10258625,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-decoded",
+            "ns": 26566406,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-raw",
+            "ns": 5812497,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          }
+        ]
+      },
+      {
+        "records": 1339,
+        "matches": 981,
+        "iterations_per_sample": 1000,
+        "samples": [
+          {
+            "round": 0,
+            "mode": "native-decoded",
+            "ns": 33820420,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "native-raw",
+            "ns": 6055449,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "typed-view",
+            "ns": 10306390,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-decoded",
+            "ns": 29157715,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "typed-view",
+            "ns": 10646626,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-raw",
+            "ns": 6091422,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "typed-view",
+            "ns": 10507547,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-decoded",
+            "ns": 26647779,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-raw",
+            "ns": 5840318,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          }
+        ]
+      },
+      {
+        "records": 1339,
+        "matches": 981,
+        "iterations_per_sample": 1000,
+        "samples": [
+          {
+            "round": 0,
+            "mode": "native-decoded",
+            "ns": 26809495,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "native-raw",
+            "ns": 5831164,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "typed-view",
+            "ns": 10315662,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-decoded",
+            "ns": 26583909,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "typed-view",
+            "ns": 10306014,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-raw",
+            "ns": 5808425,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "typed-view",
+            "ns": 10324664,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-decoded",
+            "ns": 26551895,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-raw",
+            "ns": 5814265,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          }
+        ]
+      },
+      {
+        "records": 1339,
+        "matches": 981,
+        "iterations_per_sample": 1000,
+        "samples": [
+          {
+            "round": 0,
+            "mode": "native-decoded",
+            "ns": 27553721,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "native-raw",
+            "ns": 5834730,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "typed-view",
+            "ns": 10314065,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-decoded",
+            "ns": 26530213,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "typed-view",
+            "ns": 10247728,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-raw",
+            "ns": 5825719,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "typed-view",
+            "ns": 10291071,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-decoded",
+            "ns": 26493415,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-raw",
+            "ns": 5817615,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          }
+        ]
+      },
+      {
+        "records": 1339,
+        "matches": 981,
+        "iterations_per_sample": 1000,
+        "samples": [
+          {
+            "round": 0,
+            "mode": "native-decoded",
+            "ns": 32917109,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "native-raw",
+            "ns": 6074808,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "typed-view",
+            "ns": 10341910,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-decoded",
+            "ns": 26553839,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "typed-view",
+            "ns": 10290140,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-raw",
+            "ns": 5870643,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "typed-view",
+            "ns": 10295227,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-decoded",
+            "ns": 26611938,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-raw",
+            "ns": 5828453,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          }
+        ]
+      },
+      {
+        "records": 1339,
+        "matches": 981,
+        "iterations_per_sample": 1000,
+        "samples": [
+          {
+            "round": 0,
+            "mode": "native-decoded",
+            "ns": 33734218,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "native-raw",
+            "ns": 6096018,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "typed-view",
+            "ns": 10395162,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-decoded",
+            "ns": 26633949,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "typed-view",
+            "ns": 10357422,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-raw",
+            "ns": 5798095,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "typed-view",
+            "ns": 10327151,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-decoded",
+            "ns": 26557597,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-raw",
+            "ns": 5792973,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          }
+        ]
+      },
+      {
+        "records": 1339,
+        "matches": 981,
+        "iterations_per_sample": 1000,
+        "samples": [
+          {
+            "round": 0,
+            "mode": "native-decoded",
+            "ns": 26683802,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "native-raw",
+            "ns": 5882582,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "typed-view",
+            "ns": 10272897,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-decoded",
+            "ns": 26665689,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "typed-view",
+            "ns": 10252731,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-raw",
+            "ns": 5829905,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "typed-view",
+            "ns": 10250999,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-decoded",
+            "ns": 26542899,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-raw",
+            "ns": 5826562,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          }
+        ]
+      },
+      {
+        "records": 1339,
+        "matches": 981,
+        "iterations_per_sample": 1000,
+        "samples": [
+          {
+            "round": 0,
+            "mode": "native-decoded",
+            "ns": 33095611,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "native-raw",
+            "ns": 6073370,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "typed-view",
+            "ns": 10317223,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-decoded",
+            "ns": 26561581,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "typed-view",
+            "ns": 10292726,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-raw",
+            "ns": 5858822,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "typed-view",
+            "ns": 10318730,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-decoded",
+            "ns": 26558709,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-raw",
+            "ns": 5813735,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          }
+        ]
+      },
+      {
+        "records": 1339,
+        "matches": 981,
+        "iterations_per_sample": 1000,
+        "samples": [
+          {
+            "round": 0,
+            "mode": "native-decoded",
+            "ns": 34157994,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "native-raw",
+            "ns": 6091588,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "typed-view",
+            "ns": 10343680,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-decoded",
+            "ns": 26517189,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "typed-view",
+            "ns": 10260934,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-raw",
+            "ns": 5826308,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "typed-view",
+            "ns": 10258249,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-decoded",
+            "ns": 26505140,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-raw",
+            "ns": 5833592,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          }
+        ]
+      },
+      {
+        "records": 1339,
+        "matches": 981,
+        "iterations_per_sample": 1000,
+        "samples": [
+          {
+            "round": 0,
+            "mode": "native-decoded",
+            "ns": 32998272,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "native-raw",
+            "ns": 6082079,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "typed-view",
+            "ns": 10336329,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-decoded",
+            "ns": 26544104,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "typed-view",
+            "ns": 10295006,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-raw",
+            "ns": 5808500,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "typed-view",
+            "ns": 10265535,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-decoded",
+            "ns": 26531339,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-raw",
+            "ns": 5801137,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          }
+        ]
+      },
+      {
+        "records": 1339,
+        "matches": 981,
+        "iterations_per_sample": 1000,
+        "samples": [
+          {
+            "round": 0,
+            "mode": "native-decoded",
+            "ns": 26740787,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "native-raw",
+            "ns": 5821470,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "typed-view",
+            "ns": 12297994,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-decoded",
+            "ns": 27247130,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "typed-view",
+            "ns": 10290259,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-raw",
+            "ns": 5795503,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "typed-view",
+            "ns": 10247786,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-decoded",
+            "ns": 26497677,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-raw",
+            "ns": 5793656,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          }
+        ]
+      },
+      {
+        "records": 1339,
+        "matches": 981,
+        "iterations_per_sample": 1000,
+        "samples": [
+          {
+            "round": 0,
+            "mode": "native-decoded",
+            "ns": 33185687,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "native-raw",
+            "ns": 6084314,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "typed-view",
+            "ns": 10287986,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-decoded",
+            "ns": 26543738,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "typed-view",
+            "ns": 10289193,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-raw",
+            "ns": 5826488,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "typed-view",
+            "ns": 10272145,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-decoded",
+            "ns": 26556894,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-raw",
+            "ns": 5798084,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          }
+        ]
+      },
+      {
+        "records": 1339,
+        "matches": 981,
+        "iterations_per_sample": 1000,
+        "samples": [
+          {
+            "round": 0,
+            "mode": "native-decoded",
+            "ns": 27433732,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "native-raw",
+            "ns": 5804776,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "typed-view",
+            "ns": 10349485,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-decoded",
+            "ns": 26559929,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "typed-view",
+            "ns": 10248820,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-raw",
+            "ns": 5877015,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "typed-view",
+            "ns": 10764751,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-decoded",
+            "ns": 28811477,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-raw",
+            "ns": 5871726,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          }
+        ]
+      },
+      {
+        "records": 1339,
+        "matches": 981,
+        "iterations_per_sample": 1000,
+        "samples": [
+          {
+            "round": 0,
+            "mode": "native-decoded",
+            "ns": 34366703,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "native-raw",
+            "ns": 7117066,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "typed-view",
+            "ns": 10409748,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-decoded",
+            "ns": 28414267,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "typed-view",
+            "ns": 10517083,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-raw",
+            "ns": 5911629,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "typed-view",
+            "ns": 10306207,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-decoded",
+            "ns": 26847671,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-raw",
+            "ns": 5902454,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          }
+        ]
+      },
+      {
+        "records": 1339,
+        "matches": 981,
+        "iterations_per_sample": 1000,
+        "samples": [
+          {
+            "round": 0,
+            "mode": "native-decoded",
+            "ns": 32796859,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "native-raw",
+            "ns": 6091747,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "typed-view",
+            "ns": 10333626,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-decoded",
+            "ns": 26614543,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "typed-view",
+            "ns": 10318708,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-raw",
+            "ns": 5847092,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "typed-view",
+            "ns": 10232547,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-decoded",
+            "ns": 26558749,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-raw",
+            "ns": 5847443,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          }
+        ]
+      },
+      {
+        "records": 1339,
+        "matches": 981,
+        "iterations_per_sample": 1000,
+        "samples": [
+          {
+            "round": 0,
+            "mode": "native-decoded",
+            "ns": 33109779,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "native-raw",
+            "ns": 6046773,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "typed-view",
+            "ns": 10386067,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-decoded",
+            "ns": 26617807,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "typed-view",
+            "ns": 10279411,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-raw",
+            "ns": 5801933,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "typed-view",
+            "ns": 10250718,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-decoded",
+            "ns": 26593546,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-raw",
+            "ns": 5787824,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          }
+        ]
+      },
+      {
+        "records": 1339,
+        "matches": 981,
+        "iterations_per_sample": 1000,
+        "samples": [
+          {
+            "round": 0,
+            "mode": "native-decoded",
+            "ns": 29886737,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "native-raw",
+            "ns": 6015703,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "typed-view",
+            "ns": 10275616,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-decoded",
+            "ns": 26594895,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "typed-view",
+            "ns": 10198549,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-raw",
+            "ns": 5804866,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "typed-view",
+            "ns": 10190879,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-decoded",
+            "ns": 26528456,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-raw",
+            "ns": 5807362,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          }
+        ]
+      },
+      {
+        "records": 1339,
+        "matches": 981,
+        "iterations_per_sample": 1000,
+        "samples": [
+          {
+            "round": 0,
+            "mode": "native-decoded",
+            "ns": 33585507,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "native-raw",
+            "ns": 6094303,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "typed-view",
+            "ns": 10380420,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-decoded",
+            "ns": 26527272,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "typed-view",
+            "ns": 10235468,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-raw",
+            "ns": 5841810,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "typed-view",
+            "ns": 10224705,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-decoded",
+            "ns": 26518123,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-raw",
+            "ns": 5807818,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          }
+        ]
+      },
+      {
+        "records": 1339,
+        "matches": 981,
+        "iterations_per_sample": 1000,
+        "samples": [
+          {
+            "round": 0,
+            "mode": "native-decoded",
+            "ns": 26780616,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "native-raw",
+            "ns": 5984572,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "typed-view",
+            "ns": 10362961,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-decoded",
+            "ns": 29012732,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "typed-view",
+            "ns": 17864662,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-raw",
+            "ns": 9900649,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "typed-view",
+            "ns": 10272428,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-decoded",
+            "ns": 26980121,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-raw",
+            "ns": 5922155,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          }
+        ]
+      }
+    ],
+    "A2": [
+      {
+        "records": 1339,
+        "matches": 981,
+        "iterations_per_sample": 1000,
+        "samples": [
+          {
+            "round": 0,
+            "mode": "native-decoded",
+            "ns": 32393922,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "native-raw",
+            "ns": 6067717,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "typed-view",
+            "ns": 10324457,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-decoded",
+            "ns": 26515717,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "typed-view",
+            "ns": 10317552,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-raw",
+            "ns": 5815700,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "typed-view",
+            "ns": 10267924,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-decoded",
+            "ns": 26587293,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-raw",
+            "ns": 5834198,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          }
+        ]
+      },
+      {
+        "records": 1339,
+        "matches": 981,
+        "iterations_per_sample": 1000,
+        "samples": [
+          {
+            "round": 0,
+            "mode": "native-decoded",
+            "ns": 32998860,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "native-raw",
+            "ns": 6051188,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "typed-view",
+            "ns": 10374076,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-decoded",
+            "ns": 26967160,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "typed-view",
+            "ns": 10324092,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-raw",
+            "ns": 5859785,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "typed-view",
+            "ns": 10273306,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-decoded",
+            "ns": 26474530,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-raw",
+            "ns": 5865583,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          }
+        ]
+      },
+      {
+        "records": 1339,
+        "matches": 981,
+        "iterations_per_sample": 1000,
+        "samples": [
+          {
+            "round": 0,
+            "mode": "native-decoded",
+            "ns": 27216648,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "native-raw",
+            "ns": 5836206,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "typed-view",
+            "ns": 10306434,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-decoded",
+            "ns": 26527398,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "typed-view",
+            "ns": 10267558,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-raw",
+            "ns": 5848906,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "typed-view",
+            "ns": 10268570,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-decoded",
+            "ns": 26511642,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-raw",
+            "ns": 5793900,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          }
+        ]
+      },
+      {
+        "records": 1339,
+        "matches": 981,
+        "iterations_per_sample": 1000,
+        "samples": [
+          {
+            "round": 0,
+            "mode": "native-decoded",
+            "ns": 27200104,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "native-raw",
+            "ns": 5806080,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "typed-view",
+            "ns": 10290936,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-decoded",
+            "ns": 26511590,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "typed-view",
+            "ns": 10235151,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-raw",
+            "ns": 5828962,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "typed-view",
+            "ns": 10226869,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-decoded",
+            "ns": 26518657,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-raw",
+            "ns": 5822552,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          }
+        ]
+      },
+      {
+        "records": 1339,
+        "matches": 981,
+        "iterations_per_sample": 1000,
+        "samples": [
+          {
+            "round": 0,
+            "mode": "native-decoded",
+            "ns": 26748462,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "native-raw",
+            "ns": 5823484,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "typed-view",
+            "ns": 10317111,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-decoded",
+            "ns": 26681545,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "typed-view",
+            "ns": 10266428,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-raw",
+            "ns": 5804758,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "typed-view",
+            "ns": 10276202,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-decoded",
+            "ns": 26661665,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-raw",
+            "ns": 5813102,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          }
+        ]
+      },
+      {
+        "records": 1339,
+        "matches": 981,
+        "iterations_per_sample": 1000,
+        "samples": [
+          {
+            "round": 0,
+            "mode": "native-decoded",
+            "ns": 33730949,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "native-raw",
+            "ns": 6062999,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "typed-view",
+            "ns": 10350889,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-decoded",
+            "ns": 26488763,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "typed-view",
+            "ns": 10239192,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-raw",
+            "ns": 5786610,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "typed-view",
+            "ns": 10258118,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-decoded",
+            "ns": 26448229,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-raw",
+            "ns": 5791490,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          }
+        ]
+      },
+      {
+        "records": 1339,
+        "matches": 981,
+        "iterations_per_sample": 1000,
+        "samples": [
+          {
+            "round": 0,
+            "mode": "native-decoded",
+            "ns": 34252765,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "native-raw",
+            "ns": 6075429,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "typed-view",
+            "ns": 10317860,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-decoded",
+            "ns": 26575938,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "typed-view",
+            "ns": 10249680,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-raw",
+            "ns": 5789760,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "typed-view",
+            "ns": 10236759,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-decoded",
+            "ns": 26538689,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-raw",
+            "ns": 5811880,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          }
+        ]
+      },
+      {
+        "records": 1339,
+        "matches": 981,
+        "iterations_per_sample": 1000,
+        "samples": [
+          {
+            "round": 0,
+            "mode": "native-decoded",
+            "ns": 32886040,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "native-raw",
+            "ns": 6097466,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "typed-view",
+            "ns": 10276140,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-decoded",
+            "ns": 26601694,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "typed-view",
+            "ns": 10252940,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-raw",
+            "ns": 5851410,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "typed-view",
+            "ns": 10242196,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-decoded",
+            "ns": 26581011,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-raw",
+            "ns": 5833369,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          }
+        ]
+      },
+      {
+        "records": 1339,
+        "matches": 981,
+        "iterations_per_sample": 1000,
+        "samples": [
+          {
+            "round": 0,
+            "mode": "native-decoded",
+            "ns": 26678516,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "native-raw",
+            "ns": 5807139,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "typed-view",
+            "ns": 10283175,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-decoded",
+            "ns": 26571187,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "typed-view",
+            "ns": 10267374,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-raw",
+            "ns": 5809245,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "typed-view",
+            "ns": 10265302,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-decoded",
+            "ns": 26578666,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-raw",
+            "ns": 5784335,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          }
+        ]
+      },
+      {
+        "records": 1339,
+        "matches": 981,
+        "iterations_per_sample": 1000,
+        "samples": [
+          {
+            "round": 0,
+            "mode": "native-decoded",
+            "ns": 33138524,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "native-raw",
+            "ns": 6075321,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "typed-view",
+            "ns": 10331266,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-decoded",
+            "ns": 26804284,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "typed-view",
+            "ns": 10270140,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-raw",
+            "ns": 5857906,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "typed-view",
+            "ns": 10273520,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-decoded",
+            "ns": 27538383,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-raw",
+            "ns": 5882266,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          }
+        ]
+      },
+      {
+        "records": 1339,
+        "matches": 981,
+        "iterations_per_sample": 1000,
+        "samples": [
+          {
+            "round": 0,
+            "mode": "native-decoded",
+            "ns": 27141710,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "native-raw",
+            "ns": 6245917,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "typed-view",
+            "ns": 10348171,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-decoded",
+            "ns": 26695464,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "typed-view",
+            "ns": 10306751,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-raw",
+            "ns": 5844137,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "typed-view",
+            "ns": 10301427,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-decoded",
+            "ns": 26573540,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-raw",
+            "ns": 5819941,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          }
+        ]
+      },
+      {
+        "records": 1339,
+        "matches": 981,
+        "iterations_per_sample": 1000,
+        "samples": [
+          {
+            "round": 0,
+            "mode": "native-decoded",
+            "ns": 32982710,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "native-raw",
+            "ns": 6038359,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "typed-view",
+            "ns": 10285484,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-decoded",
+            "ns": 26631771,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "typed-view",
+            "ns": 10289320,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-raw",
+            "ns": 5857959,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "typed-view",
+            "ns": 10298344,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-decoded",
+            "ns": 26491159,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-raw",
+            "ns": 5824213,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          }
+        ]
+      },
+      {
+        "records": 1339,
+        "matches": 981,
+        "iterations_per_sample": 1000,
+        "samples": [
+          {
+            "round": 0,
+            "mode": "native-decoded",
+            "ns": 26748510,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "native-raw",
+            "ns": 5827955,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "typed-view",
+            "ns": 10348556,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-decoded",
+            "ns": 26666660,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "typed-view",
+            "ns": 10265279,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-raw",
+            "ns": 5872262,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "typed-view",
+            "ns": 10269396,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-decoded",
+            "ns": 26827135,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-raw",
+            "ns": 5888227,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          }
+        ]
+      },
+      {
+        "records": 1339,
+        "matches": 981,
+        "iterations_per_sample": 1000,
+        "samples": [
+          {
+            "round": 0,
+            "mode": "native-decoded",
+            "ns": 35652506,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "native-raw",
+            "ns": 6159234,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "typed-view",
+            "ns": 10283300,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-decoded",
+            "ns": 26690459,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "typed-view",
+            "ns": 10206619,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-raw",
+            "ns": 5816758,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "typed-view",
+            "ns": 10228908,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-decoded",
+            "ns": 26698579,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-raw",
+            "ns": 5812498,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          }
+        ]
+      },
+      {
+        "records": 1339,
+        "matches": 981,
+        "iterations_per_sample": 1000,
+        "samples": [
+          {
+            "round": 0,
+            "mode": "native-decoded",
+            "ns": 33555471,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "native-raw",
+            "ns": 6049610,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "typed-view",
+            "ns": 10398942,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-decoded",
+            "ns": 26677935,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "typed-view",
+            "ns": 10313151,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-raw",
+            "ns": 5792387,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "typed-view",
+            "ns": 10305987,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-decoded",
+            "ns": 26886445,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-raw",
+            "ns": 5833111,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          }
+        ]
+      },
+      {
+        "records": 1339,
+        "matches": 981,
+        "iterations_per_sample": 1000,
+        "samples": [
+          {
+            "round": 0,
+            "mode": "native-decoded",
+            "ns": 33340124,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "native-raw",
+            "ns": 6058414,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "typed-view",
+            "ns": 10362466,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-decoded",
+            "ns": 26504099,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "typed-view",
+            "ns": 10282402,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-raw",
+            "ns": 5787700,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "typed-view",
+            "ns": 10272668,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-decoded",
+            "ns": 26531822,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-raw",
+            "ns": 5789697,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          }
+        ]
+      },
+      {
+        "records": 1339,
+        "matches": 981,
+        "iterations_per_sample": 1000,
+        "samples": [
+          {
+            "round": 0,
+            "mode": "native-decoded",
+            "ns": 33044092,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "native-raw",
+            "ns": 6360533,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "typed-view",
+            "ns": 10461040,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-decoded",
+            "ns": 27167850,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "typed-view",
+            "ns": 10297425,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-raw",
+            "ns": 5852368,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "typed-view",
+            "ns": 10353035,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-decoded",
+            "ns": 26591027,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-raw",
+            "ns": 5792587,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          }
+        ]
+      },
+      {
+        "records": 1339,
+        "matches": 981,
+        "iterations_per_sample": 1000,
+        "samples": [
+          {
+            "round": 0,
+            "mode": "native-decoded",
+            "ns": 32918894,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "native-raw",
+            "ns": 6144898,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "typed-view",
+            "ns": 10671561,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-decoded",
+            "ns": 26767187,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "typed-view",
+            "ns": 10312797,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-raw",
+            "ns": 5853139,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "typed-view",
+            "ns": 10264709,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-decoded",
+            "ns": 26822722,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-raw",
+            "ns": 5793085,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          }
+        ]
+      },
+      {
+        "records": 1339,
+        "matches": 981,
+        "iterations_per_sample": 1000,
+        "samples": [
+          {
+            "round": 0,
+            "mode": "native-decoded",
+            "ns": 31545694,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "native-raw",
+            "ns": 6078907,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "typed-view",
+            "ns": 10399269,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-decoded",
+            "ns": 26505494,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "typed-view",
+            "ns": 10270169,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-raw",
+            "ns": 5828686,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "typed-view",
+            "ns": 10264860,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-decoded",
+            "ns": 26471154,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-raw",
+            "ns": 5782487,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          }
+        ]
+      },
+      {
+        "records": 1339,
+        "matches": 981,
+        "iterations_per_sample": 1000,
+        "samples": [
+          {
+            "round": 0,
+            "mode": "native-decoded",
+            "ns": 33241682,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "native-raw",
+            "ns": 6129027,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "typed-view",
+            "ns": 10335698,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-decoded",
+            "ns": 26575625,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "typed-view",
+            "ns": 10225076,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-raw",
+            "ns": 5845190,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "typed-view",
+            "ns": 10215531,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-decoded",
+            "ns": 26608519,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-raw",
+            "ns": 5822915,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          }
+        ]
+      },
+      {
+        "records": 1339,
+        "matches": 981,
+        "iterations_per_sample": 1000,
+        "samples": [
+          {
+            "round": 0,
+            "mode": "native-decoded",
+            "ns": 34019598,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "native-raw",
+            "ns": 6416539,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "typed-view",
+            "ns": 10371744,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-decoded",
+            "ns": 28010427,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "typed-view",
+            "ns": 10308511,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-raw",
+            "ns": 5829769,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "typed-view",
+            "ns": 10307559,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-decoded",
+            "ns": 26549663,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-raw",
+            "ns": 5845661,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          }
+        ]
+      },
+      {
+        "records": 1339,
+        "matches": 981,
+        "iterations_per_sample": 1000,
+        "samples": [
+          {
+            "round": 0,
+            "mode": "native-decoded",
+            "ns": 34082496,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "native-raw",
+            "ns": 6104686,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "typed-view",
+            "ns": 10319729,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-decoded",
+            "ns": 26557916,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "typed-view",
+            "ns": 10243867,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-raw",
+            "ns": 5831459,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "typed-view",
+            "ns": 10245606,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-decoded",
+            "ns": 26563495,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-raw",
+            "ns": 5824313,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          }
+        ]
+      },
+      {
+        "records": 1339,
+        "matches": 981,
+        "iterations_per_sample": 1000,
+        "samples": [
+          {
+            "round": 0,
+            "mode": "native-decoded",
+            "ns": 31747039,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "native-raw",
+            "ns": 6080201,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "typed-view",
+            "ns": 10367742,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-decoded",
+            "ns": 26669354,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "typed-view",
+            "ns": 10316058,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-raw",
+            "ns": 5797407,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "typed-view",
+            "ns": 10311275,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-decoded",
+            "ns": 26659863,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-raw",
+            "ns": 5791806,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          }
+        ]
+      },
+      {
+        "records": 1339,
+        "matches": 981,
+        "iterations_per_sample": 1000,
+        "samples": [
+          {
+            "round": 0,
+            "mode": "native-decoded",
+            "ns": 28998560,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "native-raw",
+            "ns": 5829871,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "typed-view",
+            "ns": 10333215,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-decoded",
+            "ns": 26544995,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "typed-view",
+            "ns": 10234716,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-raw",
+            "ns": 5882749,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "typed-view",
+            "ns": 10232040,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-decoded",
+            "ns": 26598663,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-raw",
+            "ns": 5812848,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          }
+        ]
+      },
+      {
+        "records": 1339,
+        "matches": 981,
+        "iterations_per_sample": 1000,
+        "samples": [
+          {
+            "round": 0,
+            "mode": "native-decoded",
+            "ns": 26661175,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "native-raw",
+            "ns": 5834397,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "typed-view",
+            "ns": 10257836,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-decoded",
+            "ns": 26606486,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "typed-view",
+            "ns": 10280132,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-raw",
+            "ns": 5860468,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "typed-view",
+            "ns": 10242080,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-decoded",
+            "ns": 26461466,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-raw",
+            "ns": 5853640,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          }
+        ]
+      },
+      {
+        "records": 1339,
+        "matches": 981,
+        "iterations_per_sample": 1000,
+        "samples": [
+          {
+            "round": 0,
+            "mode": "native-decoded",
+            "ns": 33583359,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "native-raw",
+            "ns": 6141247,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "typed-view",
+            "ns": 10353447,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-decoded",
+            "ns": 26596149,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "typed-view",
+            "ns": 10282973,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-raw",
+            "ns": 5829679,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "typed-view",
+            "ns": 10546495,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-decoded",
+            "ns": 26683415,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-raw",
+            "ns": 5813074,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          }
+        ]
+      },
+      {
+        "records": 1339,
+        "matches": 981,
+        "iterations_per_sample": 1000,
+        "samples": [
+          {
+            "round": 0,
+            "mode": "native-decoded",
+            "ns": 26624830,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "native-raw",
+            "ns": 5865440,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "typed-view",
+            "ns": 10341855,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-decoded",
+            "ns": 26598749,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "typed-view",
+            "ns": 10274916,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-raw",
+            "ns": 5841910,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "typed-view",
+            "ns": 10279586,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-decoded",
+            "ns": 26544531,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-raw",
+            "ns": 5823977,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          }
+        ]
+      },
+      {
+        "records": 1339,
+        "matches": 981,
+        "iterations_per_sample": 1000,
+        "samples": [
+          {
+            "round": 0,
+            "mode": "native-decoded",
+            "ns": 26733792,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "native-raw",
+            "ns": 5845177,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "typed-view",
+            "ns": 10292318,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-decoded",
+            "ns": 26584487,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "typed-view",
+            "ns": 10265725,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-raw",
+            "ns": 5870163,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "typed-view",
+            "ns": 10280476,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-decoded",
+            "ns": 26713529,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-raw",
+            "ns": 5807632,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          }
+        ]
+      },
+      {
+        "records": 1339,
+        "matches": 981,
+        "iterations_per_sample": 1000,
+        "samples": [
+          {
+            "round": 0,
+            "mode": "native-decoded",
+            "ns": 35654381,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "native-raw",
+            "ns": 6028734,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "typed-view",
+            "ns": 10324367,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-decoded",
+            "ns": 26542538,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "typed-view",
+            "ns": 10306875,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-raw",
+            "ns": 5819320,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "typed-view",
+            "ns": 10262304,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-decoded",
+            "ns": 26586399,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-raw",
+            "ns": 5815138,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          }
+        ]
+      },
+      {
+        "records": 1339,
+        "matches": 981,
+        "iterations_per_sample": 1000,
+        "samples": [
+          {
+            "round": 0,
+            "mode": "native-decoded",
+            "ns": 27065042,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "native-raw",
+            "ns": 5967262,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "typed-view",
+            "ns": 10338688,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-decoded",
+            "ns": 26717196,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "typed-view",
+            "ns": 10263595,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-raw",
+            "ns": 5779185,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "typed-view",
+            "ns": 10253119,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-decoded",
+            "ns": 26595241,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-raw",
+            "ns": 5800441,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          }
+        ]
+      }
+    ],
+    "B": [
+      {
+        "records": 1339,
+        "matches": 981,
+        "iterations_per_sample": 1000,
+        "samples": [
+          {
+            "round": 0,
+            "mode": "native-decoded",
+            "ns": 33347963,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "native-raw",
+            "ns": 5981245,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "typed-view",
+            "ns": 10943730,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-decoded",
+            "ns": 26378223,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "typed-view",
+            "ns": 10720514,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-raw",
+            "ns": 5833222,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "typed-view",
+            "ns": 10635301,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-decoded",
+            "ns": 26273098,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-raw",
+            "ns": 5817218,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          }
+        ]
+      },
+      {
+        "records": 1339,
+        "matches": 981,
+        "iterations_per_sample": 1000,
+        "samples": [
+          {
+            "round": 0,
+            "mode": "native-decoded",
+            "ns": 32855050,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "native-raw",
+            "ns": 6078644,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "typed-view",
+            "ns": 10800282,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-decoded",
+            "ns": 26595769,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "typed-view",
+            "ns": 10735407,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-raw",
+            "ns": 5853623,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "typed-view",
+            "ns": 10707727,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-decoded",
+            "ns": 26585866,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-raw",
+            "ns": 5847936,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          }
+        ]
+      },
+      {
+        "records": 1339,
+        "matches": 981,
+        "iterations_per_sample": 1000,
+        "samples": [
+          {
+            "round": 0,
+            "mode": "native-decoded",
+            "ns": 33703387,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "native-raw",
+            "ns": 6109210,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "typed-view",
+            "ns": 10848325,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-decoded",
+            "ns": 26360662,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "typed-view",
+            "ns": 10794371,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-raw",
+            "ns": 5844031,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "typed-view",
+            "ns": 11073353,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-decoded",
+            "ns": 26704927,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-raw",
+            "ns": 5829118,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          }
+        ]
+      },
+      {
+        "records": 1339,
+        "matches": 981,
+        "iterations_per_sample": 1000,
+        "samples": [
+          {
+            "round": 0,
+            "mode": "native-decoded",
+            "ns": 32623952,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "native-raw",
+            "ns": 6076736,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "typed-view",
+            "ns": 10815129,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-decoded",
+            "ns": 26331103,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "typed-view",
+            "ns": 10718622,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-raw",
+            "ns": 5811363,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "typed-view",
+            "ns": 10731306,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-decoded",
+            "ns": 26358537,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-raw",
+            "ns": 5804466,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          }
+        ]
+      },
+      {
+        "records": 1339,
+        "matches": 981,
+        "iterations_per_sample": 1000,
+        "samples": [
+          {
+            "round": 0,
+            "mode": "native-decoded",
+            "ns": 33272988,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "native-raw",
+            "ns": 6106128,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "typed-view",
+            "ns": 11265908,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-decoded",
+            "ns": 26330735,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "typed-view",
+            "ns": 11095385,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-raw",
+            "ns": 5846491,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "typed-view",
+            "ns": 10697983,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-decoded",
+            "ns": 26760368,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-raw",
+            "ns": 5864752,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          }
+        ]
+      },
+      {
+        "records": 1339,
+        "matches": 981,
+        "iterations_per_sample": 1000,
+        "samples": [
+          {
+            "round": 0,
+            "mode": "native-decoded",
+            "ns": 28095864,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "native-raw",
+            "ns": 6053813,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "typed-view",
+            "ns": 10793738,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-decoded",
+            "ns": 26299339,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "typed-view",
+            "ns": 10721804,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-raw",
+            "ns": 5813161,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "typed-view",
+            "ns": 10721546,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-decoded",
+            "ns": 26214718,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-raw",
+            "ns": 5800236,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          }
+        ]
+      },
+      {
+        "records": 1339,
+        "matches": 981,
+        "iterations_per_sample": 1000,
+        "samples": [
+          {
+            "round": 0,
+            "mode": "native-decoded",
+            "ns": 27179252,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "native-raw",
+            "ns": 5823476,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "typed-view",
+            "ns": 10867555,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-decoded",
+            "ns": 26382608,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "typed-view",
+            "ns": 10769859,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-raw",
+            "ns": 5888659,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "typed-view",
+            "ns": 10801014,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-decoded",
+            "ns": 26465013,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-raw",
+            "ns": 5800955,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          }
+        ]
+      },
+      {
+        "records": 1339,
+        "matches": 981,
+        "iterations_per_sample": 1000,
+        "samples": [
+          {
+            "round": 0,
+            "mode": "native-decoded",
+            "ns": 33833449,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "native-raw",
+            "ns": 6089033,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "typed-view",
+            "ns": 10848354,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-decoded",
+            "ns": 26280070,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "typed-view",
+            "ns": 10721817,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-raw",
+            "ns": 5788910,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "typed-view",
+            "ns": 10685884,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-decoded",
+            "ns": 26306911,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-raw",
+            "ns": 5806042,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          }
+        ]
+      },
+      {
+        "records": 1339,
+        "matches": 981,
+        "iterations_per_sample": 1000,
+        "samples": [
+          {
+            "round": 0,
+            "mode": "native-decoded",
+            "ns": 29829056,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "native-raw",
+            "ns": 5838668,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "typed-view",
+            "ns": 10831504,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-decoded",
+            "ns": 37991140,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "typed-view",
+            "ns": 16416116,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-raw",
+            "ns": 5833378,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "typed-view",
+            "ns": 10707971,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-decoded",
+            "ns": 26460670,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-raw",
+            "ns": 5801935,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          }
+        ]
+      },
+      {
+        "records": 1339,
+        "matches": 981,
+        "iterations_per_sample": 1000,
+        "samples": [
+          {
+            "round": 0,
+            "mode": "native-decoded",
+            "ns": 33535591,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "native-raw",
+            "ns": 5953718,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "typed-view",
+            "ns": 10882247,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-decoded",
+            "ns": 26327170,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "typed-view",
+            "ns": 10830720,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-raw",
+            "ns": 5830401,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "typed-view",
+            "ns": 10795370,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-decoded",
+            "ns": 26300918,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-raw",
+            "ns": 5834617,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          }
+        ]
+      },
+      {
+        "records": 1339,
+        "matches": 981,
+        "iterations_per_sample": 1000,
+        "samples": [
+          {
+            "round": 0,
+            "mode": "native-decoded",
+            "ns": 32641041,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "native-raw",
+            "ns": 6085541,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "typed-view",
+            "ns": 10806613,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-decoded",
+            "ns": 26716389,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "typed-view",
+            "ns": 10733232,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-raw",
+            "ns": 5812335,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "typed-view",
+            "ns": 10728320,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-decoded",
+            "ns": 27367778,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-raw",
+            "ns": 7167256,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          }
+        ]
+      },
+      {
+        "records": 1339,
+        "matches": 981,
+        "iterations_per_sample": 1000,
+        "samples": [
+          {
+            "round": 0,
+            "mode": "native-decoded",
+            "ns": 31587871,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "native-raw",
+            "ns": 5949893,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "typed-view",
+            "ns": 10846987,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-decoded",
+            "ns": 26294844,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "typed-view",
+            "ns": 10746272,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-raw",
+            "ns": 5809915,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "typed-view",
+            "ns": 10727333,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-decoded",
+            "ns": 26373970,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-raw",
+            "ns": 5830707,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          }
+        ]
+      },
+      {
+        "records": 1339,
+        "matches": 981,
+        "iterations_per_sample": 1000,
+        "samples": [
+          {
+            "round": 0,
+            "mode": "native-decoded",
+            "ns": 32730630,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "native-raw",
+            "ns": 6067954,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "typed-view",
+            "ns": 10824039,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-decoded",
+            "ns": 26335781,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "typed-view",
+            "ns": 10781203,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-raw",
+            "ns": 5796599,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "typed-view",
+            "ns": 10721737,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-decoded",
+            "ns": 26318866,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-raw",
+            "ns": 5795574,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          }
+        ]
+      },
+      {
+        "records": 1339,
+        "matches": 981,
+        "iterations_per_sample": 1000,
+        "samples": [
+          {
+            "round": 0,
+            "mode": "native-decoded",
+            "ns": 29210947,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "native-raw",
+            "ns": 5822006,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "typed-view",
+            "ns": 10850259,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-decoded",
+            "ns": 27086573,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "typed-view",
+            "ns": 10991182,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-raw",
+            "ns": 6638263,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "typed-view",
+            "ns": 11034642,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-decoded",
+            "ns": 26717587,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-raw",
+            "ns": 5851194,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          }
+        ]
+      },
+      {
+        "records": 1339,
+        "matches": 981,
+        "iterations_per_sample": 1000,
+        "samples": [
+          {
+            "round": 0,
+            "mode": "native-decoded",
+            "ns": 32942900,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "native-raw",
+            "ns": 6363050,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "typed-view",
+            "ns": 10875567,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-decoded",
+            "ns": 26522457,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "typed-view",
+            "ns": 10724270,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-raw",
+            "ns": 5820527,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "typed-view",
+            "ns": 10755712,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-decoded",
+            "ns": 26425682,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-raw",
+            "ns": 5809353,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          }
+        ]
+      },
+      {
+        "records": 1339,
+        "matches": 981,
+        "iterations_per_sample": 1000,
+        "samples": [
+          {
+            "round": 0,
+            "mode": "native-decoded",
+            "ns": 42280859,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "native-raw",
+            "ns": 6969259,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "typed-view",
+            "ns": 11878970,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-decoded",
+            "ns": 26637743,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "typed-view",
+            "ns": 10730006,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-raw",
+            "ns": 5786721,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "typed-view",
+            "ns": 10759066,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-decoded",
+            "ns": 26401105,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-raw",
+            "ns": 5824716,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          }
+        ]
+      },
+      {
+        "records": 1339,
+        "matches": 981,
+        "iterations_per_sample": 1000,
+        "samples": [
+          {
+            "round": 0,
+            "mode": "native-decoded",
+            "ns": 32925199,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "native-raw",
+            "ns": 6082579,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "typed-view",
+            "ns": 10850453,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-decoded",
+            "ns": 26414827,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "typed-view",
+            "ns": 10805905,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-raw",
+            "ns": 5810496,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "typed-view",
+            "ns": 10779251,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-decoded",
+            "ns": 26411254,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-raw",
+            "ns": 5800660,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          }
+        ]
+      },
+      {
+        "records": 1339,
+        "matches": 981,
+        "iterations_per_sample": 1000,
+        "samples": [
+          {
+            "round": 0,
+            "mode": "native-decoded",
+            "ns": 32886616,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "native-raw",
+            "ns": 6070978,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "typed-view",
+            "ns": 10775494,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-decoded",
+            "ns": 26356705,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "typed-view",
+            "ns": 10730069,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-raw",
+            "ns": 5792922,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "typed-view",
+            "ns": 10677683,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-decoded",
+            "ns": 26327815,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-raw",
+            "ns": 5818114,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          }
+        ]
+      },
+      {
+        "records": 1339,
+        "matches": 981,
+        "iterations_per_sample": 1000,
+        "samples": [
+          {
+            "round": 0,
+            "mode": "native-decoded",
+            "ns": 26429119,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "native-raw",
+            "ns": 5840155,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "typed-view",
+            "ns": 10824533,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-decoded",
+            "ns": 26332613,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "typed-view",
+            "ns": 10726264,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-raw",
+            "ns": 5787045,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "typed-view",
+            "ns": 10703874,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-decoded",
+            "ns": 26324111,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-raw",
+            "ns": 5779689,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          }
+        ]
+      },
+      {
+        "records": 1339,
+        "matches": 981,
+        "iterations_per_sample": 1000,
+        "samples": [
+          {
+            "round": 0,
+            "mode": "native-decoded",
+            "ns": 32874524,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "native-raw",
+            "ns": 6084172,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "typed-view",
+            "ns": 10862748,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-decoded",
+            "ns": 28845616,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "typed-view",
+            "ns": 10792395,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-raw",
+            "ns": 5813863,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "typed-view",
+            "ns": 10800182,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-decoded",
+            "ns": 29062265,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-raw",
+            "ns": 5833900,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          }
+        ]
+      },
+      {
+        "records": 1339,
+        "matches": 981,
+        "iterations_per_sample": 1000,
+        "samples": [
+          {
+            "round": 0,
+            "mode": "native-decoded",
+            "ns": 32927438,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "native-raw",
+            "ns": 6053931,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "typed-view",
+            "ns": 10799725,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-decoded",
+            "ns": 26476208,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "typed-view",
+            "ns": 10756372,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-raw",
+            "ns": 5816169,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "typed-view",
+            "ns": 10761567,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-decoded",
+            "ns": 26478816,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-raw",
+            "ns": 5790935,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          }
+        ]
+      },
+      {
+        "records": 1339,
+        "matches": 981,
+        "iterations_per_sample": 1000,
+        "samples": [
+          {
+            "round": 0,
+            "mode": "native-decoded",
+            "ns": 33009144,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "native-raw",
+            "ns": 6082210,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "typed-view",
+            "ns": 10893129,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-decoded",
+            "ns": 26436193,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "typed-view",
+            "ns": 10769426,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-raw",
+            "ns": 5859488,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "typed-view",
+            "ns": 10819283,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-decoded",
+            "ns": 26378951,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-raw",
+            "ns": 5859502,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          }
+        ]
+      },
+      {
+        "records": 1339,
+        "matches": 981,
+        "iterations_per_sample": 1000,
+        "samples": [
+          {
+            "round": 0,
+            "mode": "native-decoded",
+            "ns": 32946567,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "native-raw",
+            "ns": 6069522,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "typed-view",
+            "ns": 10775089,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-decoded",
+            "ns": 26441885,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "typed-view",
+            "ns": 10714105,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-raw",
+            "ns": 5812528,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "typed-view",
+            "ns": 10724296,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-decoded",
+            "ns": 26660403,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-raw",
+            "ns": 5824653,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          }
+        ]
+      },
+      {
+        "records": 1339,
+        "matches": 981,
+        "iterations_per_sample": 1000,
+        "samples": [
+          {
+            "round": 0,
+            "mode": "native-decoded",
+            "ns": 31811019,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "native-raw",
+            "ns": 6045428,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "typed-view",
+            "ns": 11041465,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-decoded",
+            "ns": 26525152,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "typed-view",
+            "ns": 10822354,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-raw",
+            "ns": 5836159,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "typed-view",
+            "ns": 10787496,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-decoded",
+            "ns": 26508931,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-raw",
+            "ns": 5828813,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          }
+        ]
+      },
+      {
+        "records": 1339,
+        "matches": 981,
+        "iterations_per_sample": 1000,
+        "samples": [
+          {
+            "round": 0,
+            "mode": "native-decoded",
+            "ns": 32946914,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "native-raw",
+            "ns": 6104540,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "typed-view",
+            "ns": 10813628,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-decoded",
+            "ns": 26314930,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "typed-view",
+            "ns": 10769665,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-raw",
+            "ns": 5843131,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "typed-view",
+            "ns": 10720340,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-decoded",
+            "ns": 26363791,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-raw",
+            "ns": 5829046,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          }
+        ]
+      },
+      {
+        "records": 1339,
+        "matches": 981,
+        "iterations_per_sample": 1000,
+        "samples": [
+          {
+            "round": 0,
+            "mode": "native-decoded",
+            "ns": 32861153,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "native-raw",
+            "ns": 6042562,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "typed-view",
+            "ns": 10858209,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-decoded",
+            "ns": 26481707,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "typed-view",
+            "ns": 10832872,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-raw",
+            "ns": 5850397,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "typed-view",
+            "ns": 14904316,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-decoded",
+            "ns": 26511292,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-raw",
+            "ns": 5825996,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          }
+        ]
+      },
+      {
+        "records": 1339,
+        "matches": 981,
+        "iterations_per_sample": 1000,
+        "samples": [
+          {
+            "round": 0,
+            "mode": "native-decoded",
+            "ns": 33071643,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "native-raw",
+            "ns": 6105815,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "typed-view",
+            "ns": 10839024,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-decoded",
+            "ns": 26273816,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "typed-view",
+            "ns": 10760465,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-raw",
+            "ns": 6579756,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "typed-view",
+            "ns": 10774245,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-decoded",
+            "ns": 27005849,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-raw",
+            "ns": 6091662,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          }
+        ]
+      },
+      {
+        "records": 1339,
+        "matches": 981,
+        "iterations_per_sample": 1000,
+        "samples": [
+          {
+            "round": 0,
+            "mode": "native-decoded",
+            "ns": 32703480,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "native-raw",
+            "ns": 6087732,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "typed-view",
+            "ns": 10837900,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-decoded",
+            "ns": 26445128,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "typed-view",
+            "ns": 10716580,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-raw",
+            "ns": 5805175,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "typed-view",
+            "ns": 10662292,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-decoded",
+            "ns": 26365538,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-raw",
+            "ns": 5785628,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          }
+        ]
+      },
+      {
+        "records": 1339,
+        "matches": 981,
+        "iterations_per_sample": 1000,
+        "samples": [
+          {
+            "round": 0,
+            "mode": "native-decoded",
+            "ns": 33197697,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "native-raw",
+            "ns": 6060156,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "typed-view",
+            "ns": 10837374,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-decoded",
+            "ns": 26671476,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "typed-view",
+            "ns": 10817804,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-raw",
+            "ns": 5825528,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "typed-view",
+            "ns": 10768487,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-decoded",
+            "ns": 26413621,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-raw",
+            "ns": 5799948,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          }
+        ]
+      },
+      {
+        "records": 1339,
+        "matches": 981,
+        "iterations_per_sample": 1000,
+        "samples": [
+          {
+            "round": 0,
+            "mode": "native-decoded",
+            "ns": 33101062,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "native-raw",
+            "ns": 6091184,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 0,
+            "mode": "typed-view",
+            "ns": 10829652,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-decoded",
+            "ns": 26249575,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "typed-view",
+            "ns": 10755187,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 1,
+            "mode": "native-raw",
+            "ns": 5813877,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "typed-view",
+            "ns": 10746478,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-decoded",
+            "ns": 26513817,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          },
+          {
+            "round": 2,
+            "mode": "native-raw",
+            "ns": 5821620,
+            "allocations": 0,
+            "allocation_bytes": 0,
+            "result_checksum": 660529000
+          }
+        ]
+      }
+    ]
+  }
+}

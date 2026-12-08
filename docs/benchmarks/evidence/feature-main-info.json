@@ -1,0 +1,15 @@
+{
+  "minimal": {
+    "address": "0x10a80",
+    "size": 7033,
+    "alignment_mod64": 0,
+    "instructions": 1447
+  },
+  "reference": {
+    "address": "0x10990",
+    "size": 7033,
+    "alignment_mod64": 16,
+    "instructions": 1447
+  },
+  "normalized_diff_lines": 0
+}
