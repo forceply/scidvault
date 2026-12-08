@@ -16,7 +16,7 @@ The owner's current milestone order is explicit:
 | --- | --- | --- |
 | Native independent input/reopen | scid5-research.yml | 48160288217 8/8 physical/owned fixture cases including Chess960 EP/promotion/null and bounded batch import |
 | Raw index extraction | scid5-raw-oracle.yml | all 32 scalar fields versus independently compiled scid-ts, real producer and arbitrary rows |
-| Raw-field comparative diagnostics | scid5-raw-bench.yml | 48163899060 pending; same scalar digest, 30 samples per arm, same-binary A/A2 control, 112 native and 100k/1M arbitrary rows |
+| Raw-field comparative diagnostics | scid5-raw-bench.yml | 48163899060 passed; same scalar digest, 30 samples per arm, same-binary A/A2 control, 112 native and 100k/1M arbitrary rows |
 | Historical producers | historical-scid5.yml | 48163630429 6/6; exact 5.0.2 authored writer-loss classification, strict original-input failure retained, owned/reopen parity |
 | Native cross-platform | native-codec-runtime.yml | six Linux/Windows/macOS architectures; original SI5 fixture consumer test |
 | Robustness | coverage-fuzz.yml, rust-checks.yml | bounded ASan, strict Rust, active cancellation and failure/retry |
@@ -38,7 +38,7 @@ duplication only with exact end-to-end parity.
 | Reader | Pin | Admitted comparison today | Qualification needed |
 | --- | --- | --- | --- |
 | Official SCID | 4a0d935680980ef135db089d7292bac18f76b1ca | independent producer and reopen oracle | measure actual native header and record access through an equivalent result sink; PGN export separately |
-| scid-ts | 2d7513696a3050c78be5bfd5760c1a95ba16d2bf | raw SI5 row field extraction, verified | verify header identities, ordinary and annotated records, variant/metadata/loss limits; type-only build adjustment disclosed |
+| scid-ts | 2d7513696a3050c78be5bfd5760c1a95ba16d2bf | raw SI5 row field extraction, verified; 48163899060 paired diagnostic | verify header identities, ordinary and annotated records, variant/metadata/loss limits; type-only build adjustment disclosed |
 | Coxswain | 85fc2a97c0d37f92a9ac58974a39e5754fe048f5 | none yet | independent full result parity for supported scopes; PGN-mediated output is separate; documented partial reader limitations |
 | chess-scid-rw | 6253187d211ed872a3b545fc251e85fec88dd8f8 | none yet | isolated executable, check real SI5 reads and comparable results; PGN-mediated results separate |
 | python-scid, jfxchess, libscid | pinned in permissive-first inventory | none yet | reproduce public read API, exact revision/build, scoped fidelity and license-safe external harness |

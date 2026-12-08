@@ -390,3 +390,28 @@ the latter are not valid game corpora. Five randomized rounds with
 six samples per arm and fresh processes, A/A2 control (same Rust
 binary), no claim of independently compiled baseline or full logical
 parity. Run 48163899060 has been submitted; results are pending.
+
+### First equivalent SI5 raw-field comparative result
+
+48163899060 at b01926b passed the exact 32-field oracle and every
+timed digest. Each of the three inputs has 30 independent fresh-process
+samples per arm, five randomized rounds, same hosted runner, warm
+filesystem and same-binary A/A2 control. All digests matched.
+
+| Rows | ScidVault scan median ms | scid-ts scan median ms | Paired ratio | ScidVault peak RSS KiB | scid-ts peak RSS KiB |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 112 | 0.007518 | 2.474423 | 329.25 | 2176 | 50568 |
+| 100000 | 6.706317 | 177.560898 | 26.40 | 7548 | 143676 |
+| 1000000 | 66.828144 | 1524.819307 | 23.02 | 56828 | 625822 |
+
+The million-row load medians are 19.356 and 19.573 ms respectively.
+The benchmark includes the arithmetic digest inside the scan time;
+scid-ts materializes IndexEntry objects, while the borrowed Rust
+reader extracts scalar fields on demand. The 112 rows are original
+native geometry; larger tiers are intentionally arbitrary raw rows.
+The comparison does not qualify actual large-database namebase,
+record or query workloads, full annotation reading or equivalent
+malformed input handling. Fresh-process runtime warmup is reflected
+in scan timings; process launch is outside scan, RSS includes the
+runtime. No universal reader speed claim. All samples and exact
+independent oracle receipts are retained in qualification/scid5/48163899060/.

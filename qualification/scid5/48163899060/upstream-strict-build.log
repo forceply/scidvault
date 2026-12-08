@@ -1,0 +1,7 @@
+src/codec4.ts(130,5): error TS2353: Object literal may only specify known properties, and 'deleted' does not exist in type 'IndexEntry'.
+src/codec5.ts(77,5): error TS2353: Object literal may only specify known properties, and 'deleted' does not exist in type 'IndexEntry'.
+src/index.ts(141,4): error TS2353: Object literal may only specify known properties, and 'deleted' does not exist in type 'IndexEntry'.
+src/index.ts(166,5): error TS2339: Property 'deleted' does not exist on type 'IndexEntry'.
+src/index.ts(207,5): error TS2339: Property 'deleted' does not exist on type 'IndexEntry'.
+src/index.ts(253,11): error TS2339: Property 'deleted' does not exist on type 'IndexEntry'.
+src/index.ts(317,15): error TS2339: Property 'deleted' does not exist on type 'IndexEntry'.
