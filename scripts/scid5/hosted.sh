@@ -67,11 +67,11 @@ casecheck(){
     # Owned portable projection must independently match the same export.
     # The raw physical reader remains separately qualified.
     "$tool" --owned "$work/$label.si5" > "evidence/$label-owned.tsv"
-    "$py" scripts/scid5/compare.py "evidence/$label-owned.tsv" "$work/$label.oracle.pgn" "${extra[@]}" --output "evidence/$label-owned-reopen-parity.json"
+    "$py" scripts/scid5/compare.py "evidence/$label-owned.tsv" "$work/$label.oracle.pgn" "${extra[@]}" --owned --output "evidence/$label-owned-reopen-parity.json"
     if (( producer_loss )); then
-        "$py" scripts/scid5/compare.py "evidence/$label-owned.tsv" "$pgn" "${extra[@]}" --known-502-authored-loss --output "evidence/$label-owned-classified-producer-loss.json"
+        "$py" scripts/scid5/compare.py "evidence/$label-owned.tsv" "$pgn" "${extra[@]}" --known-502-authored-loss --owned --output "evidence/$label-owned-classified-producer-loss.json"
     else
-        "$py" scripts/scid5/compare.py "evidence/$label-owned.tsv" "$pgn" "${extra[@]}" --output "evidence/$label-owned-input-parity.json"
+        "$py" scripts/scid5/compare.py "evidence/$label-owned.tsv" "$pgn" "${extra[@]}" --owned --output "evidence/$label-owned-input-parity.json"
     fi
 
     sha256sum -c "$work/$label.source.sha256"
@@ -110,8 +110,8 @@ case "$case_name" in
         "$py" scripts/scid5/compare.py evidence/metadata.tsv "$work/metadata-oracle.pgn" --output evidence/metadata-reopen-parity.json
         "$py" scripts/scid5/compare.py evidence/metadata.tsv "$fixture" --output evidence/metadata-input-parity.json
         "$tool" --owned "$path" > evidence/metadata-owned.tsv
-        "$py" scripts/scid5/compare.py evidence/metadata-owned.tsv "$work/metadata-oracle.pgn" --output evidence/metadata-owned-reopen-parity.json
-        "$py" scripts/scid5/compare.py evidence/metadata-owned.tsv "$fixture" --output evidence/metadata-owned-input-parity.json
+        "$py" scripts/scid5/compare.py evidence/metadata-owned.tsv "$work/metadata-oracle.pgn" --owned --output evidence/metadata-owned-reopen-parity.json
+        "$py" scripts/scid5/compare.py evidence/metadata-owned.tsv "$fixture" --owned --output evidence/metadata-owned-input-parity.json
         sha256sum -c "$work/metadata-source.sha256"
         ;;
     batch)
@@ -127,7 +127,7 @@ case "$case_name" in
         wait "$pid"
         trap 'rm -rf "$work"' EXIT
         test "$(tail -1 evidence/batch-oracle-count.txt)" = 6
-        "$tool" --owned "$work/batch.si5" | "$py" scripts/scid5/compare.py /dev/stdin "$work/expected.pgn" --extended --output evidence/batch-owned-input-parity.json
+        "$tool" --owned "$work/batch.si5" | "$py" scripts/scid5/compare.py /dev/stdin "$work/expected.pgn" --extended --owned --output evidence/batch-owned-input-parity.json
         sha256sum -c "$work/batch.sha256"
         ;;
     heldout)

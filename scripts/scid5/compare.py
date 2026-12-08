@@ -119,7 +119,7 @@ def extended_tags(tags, headers, m, record):
     return len(extra)
 
 def main():
-    p=argparse.ArgumentParser();p.add_argument("native",type=Path);p.add_argument("oracle",type=Path);p.add_argument("--output",type=Path,required=True);p.add_argument("--extended",action="store_true");p.add_argument("--known-502-authored-loss", action="store_true");a=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument("native",type=Path);p.add_argument("oracle",type=Path);p.add_argument("--output",type=Path,required=True);p.add_argument("--extended",action="store_true");p.add_argument("--known-502-authored-loss", action="store_true");p.add_argument("--owned",action="store_true");a=p.parse_args()
     if a.known_502_authored_loss:
         assert a.extended
         assert hashlib.sha256(a.oracle.read_bytes()).hexdigest()=="2793e131abe2fbe59717d668b70bb9c2c45d80f1d1a5f70b3a0e5f01e5a7916f"
@@ -127,6 +127,7 @@ def main():
     counts={"records":0,"chess960":0,"moves":0,"mainline":0,"comments":0,"nags":0}
     if a.extended:counts["extra_tags"]=0
     h=hashlib.sha256()
+    normalized_missing_names=0
     for i,(native,exp) in enumerate(itertools.zip_longest(from_native(a.native),expected(a.oracle))):
         assert native is not None and exp is not None
         got,m=native
@@ -148,6 +149,14 @@ def main():
             g.headers["WhiteRating"]="2400"
             g.headers["BlackElo"]="2300"
         if a.extended:counts["extra_tags"]+=extended_tags(raw_tags,g.headers,m,i)
+        if a.owned:
+            # ChessDB logical Missing deliberately collapses empty and
+            # question-mark names. Physical comparisons remain byte exact.
+            for k, raw in enumerate(game["names"]):
+                if raw == "":
+                    assert got["names"][k] == "?", (i,"missing name",k,got["names"][k])
+                    game["names"][k] = "?"
+                    normalized_missing_names += 1
         got=compare_pgn.canonical(got);game=compare_pgn.canonical(game)
         for k in game:assert game[k]==got[k],(i,k,str(game[k])[:300],str(got[k])[:300])
         assert semantic_variant==int(g.board().chess960),(i,"variant",m[0],semantic_variant,g.headers.get("Variant"))
@@ -164,6 +173,8 @@ def main():
         counts["comments"]+=len(got["comments"]);counts["nags"]+=len(got["nags"])
         h.update(json.dumps([got,m,semantic_variant,[(c,n.hex(),v.hex()) for c,n,v in raw_tags]],sort_keys=True).encode())
     result={"status":"physical-read-diagnostic-parity","counts":counts,"sha256":h.hexdigest()}
+    if a.owned:
+        result["owned_missing_name_normalizations"]=normalized_missing_names
     if a.known_502_authored_loss:
         assert len(producer_losses)==1 and counts["records"]==5
         result["status"]="reader-parity-with-exact-historical-producer-loss"

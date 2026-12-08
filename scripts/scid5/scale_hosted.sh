@@ -33,7 +33,7 @@ sed "s|$work/||" "$work/before.sha256" > evidence/source.sha256
 "$py" -c 'import json,sys; assert json.load(open(sys.argv[1]))["counts"]["records"]==int(sys.argv[2])' evidence/reopen-parity.json "$count"
 # Separate complete owned-tree comparison, using the same independently
 # reopened official PGN, with typed metadata parity checked by the reader.
-"$root/target/release/examples/scid5_research" --owned "$work/corpus.si5" | "$py" scripts/scid5/compare.py /dev/stdin "$work/oracle.pgn" --extended --output evidence/owned-reopen-parity.json
+"$root/target/release/examples/scid5_research" --owned "$work/corpus.si5" | "$py" scripts/scid5/compare.py /dev/stdin "$work/oracle.pgn" --extended --owned --output evidence/owned-reopen-parity.json
 "$py" -c 'import json,sys; a,b=[json.load(open(p))["counts"] for p in sys.argv[1:]]; assert a==b,(a,b)' evidence/reopen-parity.json evidence/owned-reopen-parity.json
 sha256sum -c "$work/before.sha256"
 # Only after exact independent comparison: time native open, headers and

@@ -1,0 +1,2 @@
+2026-12-08T21:24:51.6930893Z AssertionError: (0, 'names', "['BlackCurtain', 'kasperj', 'Rated Bullet tournament https://lichess.org/tournament/xZG8WDjj', 'https://lichess.org/ZooATFjp', '']", "['BlackCurtain', 'kasperj', 'Rated Bullet tournament https://lichess.org/tournament/xZG8WDjj', 'https://lichess.org/ZooATFjp', '?']")
+2026-12-08T21:24:51.7041701Z Error: Os { code: 32, kind: BrokenPipe, message: "Broken pipe" }
