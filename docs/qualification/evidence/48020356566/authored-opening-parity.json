@@ -1,0 +1,19 @@
+{
+  "status": "exact-opening-parity",
+  "records": 5,
+  "targets": {
+    "start": {
+      "rows": 3,
+      "continuations": 2
+    },
+    "e4": {
+      "rows": 2,
+      "continuations": 2
+    },
+    "d4": {
+      "rows": 0,
+      "continuations": 0
+    }
+  },
+  "sha256": "e5586487d0b0fe45cd001a4b8697585ffe7227b15e7f190f6dc78457cca245f4"
+}

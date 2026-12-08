@@ -1,0 +1,189 @@
+//! One-bit certification of native home-pawn summaries. No trust in raw
+//! index data before complete physical validation against the actual body.
+use super::{Event, IndexRecord, Scratch, scan_cancelable};
+use chessdb::query::ExactPosition;
+use gigachess::{Board, Color, Role};
+
+fn mask(board: &Board) -> u16 {
+    let white = (board.piece_bb(Color::White, Role::Pawn) >> 8) as u8;
+    let black = (board.piece_bb(Color::Black, Role::Pawn) >> 48) as u8;
+    u16::from(white.reverse_bits()) << 8 | u16::from(black.reverse_bits())
+}
+#[derive(Clone, Copy)]
+pub(crate) struct Probe {
+    mask: u16,
+    initial: bool,
+}
+impl Probe {
+    pub fn new(target: &ExactPosition) -> Self {
+        let key = target.key();
+        let white = (u64::from_le_bytes(key[..8].try_into().unwrap()) >> 8) as u8;
+        let black = (u64::from_le_bytes(key[48..56].try_into().unwrap()) >> 48) as u8;
+        Self {
+            mask: u16::from(white.reverse_bits()) << 8 | u16::from(black.reverse_bits()),
+            initial: *target == ExactPosition::from_board(&Board::startpos()),
+        }
+    }
+    pub fn permits(self, raw: [u8; 9]) -> bool {
+        if raw[0] > 16 {
+            return true;
+        }
+        let mut current = 0xffffu16;
+        if current == self.mask {
+            return true;
+        }
+        for i in 0..usize::from(raw[0]) {
+            let bit = (raw[1 + i / 2] >> if i.is_multiple_of(2) { 4 } else { 0 }) & 15;
+            current &= !(1u16 << bit);
+            if current == self.mask {
+                return true;
+            }
+            if current & self.mask != self.mask {
+                return false;
+            }
+        }
+        false
+    }
+}
+pub(crate) struct Certified {
+    bits: Vec<u64>,
+    count: usize,
+}
+impl Certified {
+    pub fn new(records: usize, max_bytes: usize) -> super::Result<Self> {
+        let words = records.div_ceil(64);
+        let bytes = words.checked_mul(8).ok_or(super::Error::ResourceLimit)?;
+        if bytes > max_bytes {
+            return Err(super::Error::ResourceLimit);
+        }
+        let mut bits = Vec::new();
+        bits.try_reserve_exact(words)
+            .map_err(|_| super::Error::ResourceLimit)?;
+        if bits.capacity().saturating_mul(8) > max_bytes {
+            return Err(super::Error::ResourceLimit);
+        }
+        bits.resize(words, 0);
+        Ok(Self { bits, count: 0 })
+    }
+    pub fn bytes(&self) -> usize {
+        self.bits.capacity() * 8
+    }
+    pub fn count(&self) -> usize {
+        self.count
+    }
+    pub fn contains(&self, id: usize) -> bool {
+        self.bits
+            .get(id / 64)
+            .is_some_and(|w| w & (1u64 << (id % 64)) != 0)
+    }
+    // Only a complete successful physical scan may set a bit.
+    pub fn verify(
+        &mut self,
+        id: usize,
+        header: IndexRecord<'_>,
+        body: &[u8],
+        scratch: &mut Scratch,
+        stop: Option<&dyn Fn() -> bool>,
+    ) -> super::Result<()> {
+        if header.flags() & 8 != 0 {
+            return Ok(());
+        }
+        let mut valid = false;
+        let mut previous = 0xffffu16;
+        let mut summary = [0u8; 9];
+        scan_cancelable(body, scratch, stop, |event| match event {
+            Event::Start { board, .. } => valid = *board == Board::startpos(),
+            Event::Move {
+                board, depth: 0, ..
+            } if valid => {
+                let next = mask(board);
+                let removed = previous & !next;
+                if next & !previous != 0 || removed.count_ones() > 1 {
+                    valid = false;
+                    return;
+                }
+                if removed != 0 {
+                    let n = usize::from(summary[0]);
+                    if n >= 16 {
+                        valid = false;
+                        return;
+                    }
+                    summary[1 + n / 2] |=
+                        (removed.trailing_zeros() as u8) << if n.is_multiple_of(2) { 4 } else { 0 };
+                    summary[0] += 1;
+                    previous = next;
+                }
+            }
+            _ => {}
+        })?;
+        let raw = header.home_pawn_data();
+        if valid
+            && summary[0] == raw[0]
+            && (0..usize::from(raw[0])).all(|i| {
+                let shift = if i.is_multiple_of(2) { 4 } else { 0 };
+                (summary[1 + i / 2] >> shift) & 15 == (raw[1 + i / 2] >> shift) & 15
+            })
+        {
+            let bit = 1u64 << (id % 64);
+            let word = self
+                .bits
+                .get_mut(id / 64)
+                .ok_or(super::Error::InvalidIndex)?;
+            if *word & bit == 0 {
+                *word |= bit;
+                self.count += 1;
+            }
+        }
+        Ok(())
+    }
+    // Only exact unbounded mainline membership may use the positive proof.
+    pub fn membership(&self, id: usize, h: IndexRecord<'_>, probe: Probe) -> Option<bool> {
+        if !self.contains(id) {
+            return None;
+        }
+        if probe.initial {
+            return Some(true);
+        }
+        if !probe.permits(h.home_pawn_data()) {
+            return Some(false);
+        }
+        None
+    }
+    pub fn excludes(&self, id: usize, h: IndexRecord<'_>, probe: Probe) -> bool {
+        self.contains(id) && !probe.permits(h.home_pawn_data())
+    }
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::codec::Index;
+    #[test]
+    fn certification_rejects_wrong_summary_and_bad_body() {
+        let mut raw = vec![0u8; 229];
+        raw[..8].copy_from_slice(b"Scid.si\0");
+        raw[8..10].copy_from_slice(&400u16.to_be_bytes());
+        raw[16] = 1;
+        let mut scratch = Scratch::default();
+        let mut bits = Certified::new(1, 8).unwrap();
+        let start = Probe::new(&ExactPosition::from_board(&Board::startpos()));
+        let h = Index::parse(&raw).unwrap().view(0).unwrap();
+        assert!(
+            bits.verify(0, h, &[0, 0, 0xcf, 15], &mut scratch, None)
+                .is_ok()
+        );
+        assert!(!bits.contains(0)); // incorrect zero-departure summary
+        assert!(
+            bits.verify(0, h, &[0, 0, 0xcf], &mut scratch, None)
+                .is_err()
+        );
+        assert!(!bits.contains(0));
+        assert_eq!(
+            bits.verify(0, h, &[0, 0, 15], &mut scratch, Some(&|| true)),
+            Err(super::super::Error::Cancelled)
+        );
+        assert!(!bits.contains(0));
+        bits.verify(0, h, &[0, 0, 15], &mut scratch, None).unwrap();
+        assert_eq!(bits.membership(0, h, start), Some(true));
+        assert!(Certified::new(65, 8).is_err());
+    }
+}

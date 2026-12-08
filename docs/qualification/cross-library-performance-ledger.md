@@ -143,3 +143,63 @@ record handling, independent oracle and paired cost/selectivity tests
 before automatic adoption. The generic principle applies to existing
 native metadata or summaries in other drivers where available: validate
 once, retain a compact trust inventory, reuse immutable evidence.
+
+## Follow-up: large-scale qualification and handle integration
+
+Million-game run 48017187185 passed at 38fd0b9: 1,000,000
+records, 66,636,922 moves, identical independently compiled baseline
+and candidate mainline fingerprints. Source prefix had 1M distinct
+Site values; benchmark-only projection to one Site, all rows counted,
+verified source/projected hashes. Native physical scan median
+3800.543->3807.771 ms, paired B/A +0.43%, A2/A +0.23%.
+Windowed scan 3780.200->3786.557 ms, paired B/A +0.08%, A2/A
++0.05%. Near noise; do not claim established speedup or waive
+credible regressions. All fourteen ranked workloads exact parity,
+native median ahead in each, strongest first 17.044->16.861 ms.
+Prepared metadata accelerator 33.310 ms, 13,161,932 B;
+both-player count 117.207 ms->16.210 us, player/event
+117.332 ms->12.320 us, one and 15 matches. Exact position auto
+4233.246 ms vs shared 5045.541 ms. Raw receipts retained.
+
+F09 at 100k: selective any-text AND 462.160->468.709 ms,
+absent AND 458.578->467.811, symbol AND 456.857->465.260.
+Absent OR 902.690->471.120, negated absent AND
+898.710->476.428. Rich 1k any-text AND 67.238->42.574,
+symbol AND 66.064->40.957; absent AND 60.468->61.229.
+Retain two-pass production default; cost-aware policy unqualified.
+
+F10 at 100k real games, every native summary agreed, 12,504 B
+bitmap, build 421.724 ms (in-memory combined experiment).
+Verified bitmap e4 419.824->257.381 ms, d4 416.652->107.684,
+c4 408.590->18.105, e4-e5 416.767->154.266. Initial membership
+395.473->1.551 ms with prior certification. No false negatives.
+Rich 1k every native summary agreed; custom starts remain unpruned.
+
+F10 internal driver integration: explicitly budgeted handle-lifetime
+OnceLock bitmap, separate nonblocking build admission, complete active
+body validation through bounded file window, cancellable. Wrong summary
+and nonstandard initial state are never certified; corrupt body aborts
+preparation without publishing a partial cache. Deleted rows never
+certified. No persistent sidecar, source stamps and immutable-by-contract
+scope retained. QueryPages uses positive initial membership and negative
+proof only for existing exact unbounded relative mainline IDs
+specialization, including count/rank selection; witness and all-var
+paths retain original replay. Opening statistics/count/rows use
+negative exclusion only, never fabricate continuation or row.
+No automatic preparation. Source immutability is contractual, not a
+guarantee against external same-stamp changes. Probe decodes pinned
+ExactPosition key's documented layout; re-audit during final dependency
+integration, prefer independently usable pawn mask primitive if available.
+Budget covers retained bitmap, not existing source or bounded scratch.
+Tests verify corrupt/mismatched/cancelled record not certified, too-small
+budget, Busy admission, handle lifetime, reset on reopen, exact pages
+and opening rows/statistics parity. Local 52 tests, strict Clippy.
+Local 1339 real scoped file-backed sessions:
+preparation 16.948 ms, 168 B, 1339 certified.
+Initial exact count 16.095->0.049851 ms; first 0.460->0.021755.
+e4 count 14.288->2.574 ms; d4 14.625->10.077; c4 14.256->1.229.
+Opening count e4 17.700->3.509 ms; d4 16.172->10.822;
+c4 15.115->1.311. Actual scoped operations, preparation separate.
+Opening initial still decodes continuations. Larger independent,
+100k, million and unprepared baseline regression gates pending;
+do not mark release-qualified.

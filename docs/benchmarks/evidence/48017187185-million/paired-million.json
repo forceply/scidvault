@@ -1,0 +1,1865 @@
+{
+  "status": "exact-parity-with-paired-performance-evidence",
+  "corpus": {
+    ".si4": "e04e8c2e040fbbf085770fe9c6ccd90bef8af3ae02827283c6b79737ee3ab79b",
+    ".sn4": "da2d544e0360fab2245dab54080e98c5b3e3ccb66685e902333b941d625faa42",
+    ".sg4": "33ef4e4e710709a5a90c45f5f9619ccef665e4e79a756518fe5f16e88fa3a25a"
+  },
+  "games": 1000000,
+  "workloads": {
+    "physical_bench": {
+      "binaries": {
+        "baseline": "2ab269fb3f5fa7083b5fd02681dc6deff2b9ad5ea830a9280919991de69965fe",
+        "candidate": "2ab269fb3f5fa7083b5fd02681dc6deff2b9ad5ea830a9280919991de69965fe"
+      },
+      "verification": {
+        "A": {
+          "sha256": "86a880b3e3ebd499e71033f021785158ea532d778d3a543b1afcb00b1b3581c9",
+          "records": 1000000
+        },
+        "B": {
+          "sha256": "86a880b3e3ebd499e71033f021785158ea532d778d3a543b1afcb00b1b3581c9",
+          "records": 1000000
+        }
+      },
+      "counts": [
+        1000000,
+        66636922,
+        66636922
+      ],
+      "samples": [
+        {
+          "pair": 0,
+          "mode": "A2",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 160610767,
+          "scan_ns": 3784078998
+        },
+        {
+          "pair": 0,
+          "mode": "A",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 160241278,
+          "scan_ns": 3772497024
+        },
+        {
+          "pair": 0,
+          "mode": "B",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 160586803,
+          "scan_ns": 3760594408
+        },
+        {
+          "pair": 1,
+          "mode": "A2",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 159726177,
+          "scan_ns": 3769934587
+        },
+        {
+          "pair": 1,
+          "mode": "A",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 158348228,
+          "scan_ns": 3773237430
+        },
+        {
+          "pair": 1,
+          "mode": "B",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 159394911,
+          "scan_ns": 3786503147
+        },
+        {
+          "pair": 2,
+          "mode": "A",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 158235452,
+          "scan_ns": 3777031797
+        },
+        {
+          "pair": 2,
+          "mode": "A2",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 157729001,
+          "scan_ns": 3784720645
+        },
+        {
+          "pair": 2,
+          "mode": "B",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 161175229,
+          "scan_ns": 3787224757
+        },
+        {
+          "pair": 3,
+          "mode": "B",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 160317212,
+          "scan_ns": 3829248322
+        },
+        {
+          "pair": 3,
+          "mode": "A",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 161645627,
+          "scan_ns": 3806791808
+        },
+        {
+          "pair": 3,
+          "mode": "A2",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 162036057,
+          "scan_ns": 3803452991
+        },
+        {
+          "pair": 4,
+          "mode": "A",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 163209793,
+          "scan_ns": 3804250515
+        },
+        {
+          "pair": 4,
+          "mode": "A2",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 161368467,
+          "scan_ns": 3809446222
+        },
+        {
+          "pair": 4,
+          "mode": "B",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 162511099,
+          "scan_ns": 3831957794
+        },
+        {
+          "pair": 5,
+          "mode": "B",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 161949507,
+          "scan_ns": 3807659956
+        },
+        {
+          "pair": 5,
+          "mode": "A2",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 161158836,
+          "scan_ns": 3817941884
+        },
+        {
+          "pair": 5,
+          "mode": "A",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 161887422,
+          "scan_ns": 3795392991
+        },
+        {
+          "pair": 6,
+          "mode": "A",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 161538989,
+          "scan_ns": 3808601376
+        },
+        {
+          "pair": 6,
+          "mode": "A2",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 161054007,
+          "scan_ns": 3784612224
+        },
+        {
+          "pair": 6,
+          "mode": "B",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 159974134,
+          "scan_ns": 3779871091
+        },
+        {
+          "pair": 7,
+          "mode": "A",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 159881427,
+          "scan_ns": 3777166157
+        },
+        {
+          "pair": 7,
+          "mode": "A2",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 159412614,
+          "scan_ns": 3782895587
+        },
+        {
+          "pair": 7,
+          "mode": "B",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 160778644,
+          "scan_ns": 3798126345
+        },
+        {
+          "pair": 8,
+          "mode": "B",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 161437929,
+          "scan_ns": 3779071735
+        },
+        {
+          "pair": 8,
+          "mode": "A",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 160020431,
+          "scan_ns": 3788045284
+        },
+        {
+          "pair": 8,
+          "mode": "A2",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 161125379,
+          "scan_ns": 3804574631
+        },
+        {
+          "pair": 9,
+          "mode": "A2",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 160909132,
+          "scan_ns": 3808931695
+        },
+        {
+          "pair": 9,
+          "mode": "B",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 164184376,
+          "scan_ns": 3808766058
+        },
+        {
+          "pair": 9,
+          "mode": "A",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 160516519,
+          "scan_ns": 3779387151
+        },
+        {
+          "pair": 10,
+          "mode": "B",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 161224886,
+          "scan_ns": 3782019447
+        },
+        {
+          "pair": 10,
+          "mode": "A",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 160179298,
+          "scan_ns": 3803159024
+        },
+        {
+          "pair": 10,
+          "mode": "A2",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 162726166,
+          "scan_ns": 3781125643
+        },
+        {
+          "pair": 11,
+          "mode": "A",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 160115847,
+          "scan_ns": 3831912403
+        },
+        {
+          "pair": 11,
+          "mode": "A2",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 162441911,
+          "scan_ns": 3814769295
+        },
+        {
+          "pair": 11,
+          "mode": "B",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 165976351,
+          "scan_ns": 3807882564
+        },
+        {
+          "pair": 12,
+          "mode": "A2",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 166836689,
+          "scan_ns": 3815440864
+        },
+        {
+          "pair": 12,
+          "mode": "B",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 162035381,
+          "scan_ns": 3800106580
+        },
+        {
+          "pair": 12,
+          "mode": "A",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 162360150,
+          "scan_ns": 3813873688
+        },
+        {
+          "pair": 13,
+          "mode": "A",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 164510281,
+          "scan_ns": 3806656375
+        },
+        {
+          "pair": 13,
+          "mode": "B",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 164928888,
+          "scan_ns": 3846206662
+        },
+        {
+          "pair": 13,
+          "mode": "A2",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 164194845,
+          "scan_ns": 3819497902
+        },
+        {
+          "pair": 14,
+          "mode": "A2",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 163712376,
+          "scan_ns": 3820652510
+        },
+        {
+          "pair": 14,
+          "mode": "A",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 163211387,
+          "scan_ns": 3810526947
+        },
+        {
+          "pair": 14,
+          "mode": "B",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 162981722,
+          "scan_ns": 3830333573
+        },
+        {
+          "pair": 15,
+          "mode": "A2",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 163860687,
+          "scan_ns": 3816443162
+        },
+        {
+          "pair": 15,
+          "mode": "B",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 161104448,
+          "scan_ns": 3800622984
+        },
+        {
+          "pair": 15,
+          "mode": "A",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 161673579,
+          "scan_ns": 3804217267
+        },
+        {
+          "pair": 16,
+          "mode": "A2",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 164281539,
+          "scan_ns": 3813512305
+        },
+        {
+          "pair": 16,
+          "mode": "B",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 163380734,
+          "scan_ns": 3821769662
+        },
+        {
+          "pair": 16,
+          "mode": "A",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 162124068,
+          "scan_ns": 3797927085
+        },
+        {
+          "pair": 17,
+          "mode": "B",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 164690054,
+          "scan_ns": 3813500581
+        },
+        {
+          "pair": 17,
+          "mode": "A",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 160855171,
+          "scan_ns": 3774956378
+        },
+        {
+          "pair": 17,
+          "mode": "A2",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 160694462,
+          "scan_ns": 3799715460
+        },
+        {
+          "pair": 18,
+          "mode": "A2",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 162594106,
+          "scan_ns": 3782996660
+        },
+        {
+          "pair": 18,
+          "mode": "A",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 159669279,
+          "scan_ns": 3765449717
+        },
+        {
+          "pair": 18,
+          "mode": "B",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 163021796,
+          "scan_ns": 3787942341
+        },
+        {
+          "pair": 19,
+          "mode": "A2",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 159351130,
+          "scan_ns": 3759730456
+        },
+        {
+          "pair": 19,
+          "mode": "B",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 160332902,
+          "scan_ns": 3765375593
+        },
+        {
+          "pair": 19,
+          "mode": "A",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 160530577,
+          "scan_ns": 3777316902
+        },
+        {
+          "pair": 20,
+          "mode": "A2",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 160516034,
+          "scan_ns": 3776301876
+        },
+        {
+          "pair": 20,
+          "mode": "B",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 160613255,
+          "scan_ns": 3798509231
+        },
+        {
+          "pair": 20,
+          "mode": "A",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 160757586,
+          "scan_ns": 3779265107
+        },
+        {
+          "pair": 21,
+          "mode": "A",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 160239815,
+          "scan_ns": 3785711340
+        },
+        {
+          "pair": 21,
+          "mode": "B",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 160056877,
+          "scan_ns": 3781004095
+        },
+        {
+          "pair": 21,
+          "mode": "A2",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 159354872,
+          "scan_ns": 3893700238
+        },
+        {
+          "pair": 22,
+          "mode": "A2",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 162138211,
+          "scan_ns": 3890753222
+        },
+        {
+          "pair": 22,
+          "mode": "B",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 161726420,
+          "scan_ns": 3782597989
+        },
+        {
+          "pair": 22,
+          "mode": "A",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 160162929,
+          "scan_ns": 3785233969
+        },
+        {
+          "pair": 23,
+          "mode": "A",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 159947648,
+          "scan_ns": 3777863711
+        },
+        {
+          "pair": 23,
+          "mode": "B",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 163213211,
+          "scan_ns": 3869033717
+        },
+        {
+          "pair": 23,
+          "mode": "A2",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 165530911,
+          "scan_ns": 3813340440
+        },
+        {
+          "pair": 24,
+          "mode": "A",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 164084655,
+          "scan_ns": 3835654899
+        },
+        {
+          "pair": 24,
+          "mode": "B",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 165192157,
+          "scan_ns": 3859438155
+        },
+        {
+          "pair": 24,
+          "mode": "A2",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 161887232,
+          "scan_ns": 3822405957
+        },
+        {
+          "pair": 25,
+          "mode": "A",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 161950287,
+          "scan_ns": 3806072056
+        },
+        {
+          "pair": 25,
+          "mode": "B",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 161531901,
+          "scan_ns": 3834092014
+        },
+        {
+          "pair": 25,
+          "mode": "A2",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 161447443,
+          "scan_ns": 3838365954
+        },
+        {
+          "pair": 26,
+          "mode": "B",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 160558914,
+          "scan_ns": 3810708508
+        },
+        {
+          "pair": 26,
+          "mode": "A2",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 163503015,
+          "scan_ns": 3824142340
+        },
+        {
+          "pair": 26,
+          "mode": "A",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 164639966,
+          "scan_ns": 3822769269
+        },
+        {
+          "pair": 27,
+          "mode": "B",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 163940885,
+          "scan_ns": 3860971895
+        },
+        {
+          "pair": 27,
+          "mode": "A",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 166401697,
+          "scan_ns": 3818937027
+        },
+        {
+          "pair": 27,
+          "mode": "A2",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 163468766,
+          "scan_ns": 3800691108
+        },
+        {
+          "pair": 28,
+          "mode": "A2",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 163840658,
+          "scan_ns": 3822023347
+        },
+        {
+          "pair": 28,
+          "mode": "A",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 164086424,
+          "scan_ns": 3803786601
+        },
+        {
+          "pair": 28,
+          "mode": "B",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 163532350,
+          "scan_ns": 3836216786
+        },
+        {
+          "pair": 29,
+          "mode": "A",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 164166436,
+          "scan_ns": 3807999544
+        },
+        {
+          "pair": 29,
+          "mode": "A2",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 163934575,
+          "scan_ns": 3813943645
+        },
+        {
+          "pair": 29,
+          "mode": "B",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 165398799,
+          "scan_ns": 3814000712
+        }
+      ],
+      "summary": {
+        "open_ns": {
+          "medians_ns": {
+            "A": 161197080.0,
+            "A2": 161961644.5,
+            "B": 161837963.5
+          },
+          "p95_ns": {
+            "A": 164639966,
+            "A2": 165530911,
+            "B": 165398799
+          },
+          "AA_ratio": 0.9987942777291752,
+          "BA_ratio": 1.0023504219900774,
+          "paired_ratios": [
+            1.0021562796073056,
+            1.0066100076598268,
+            1.0185784978198185,
+            0.991781930481794,
+            0.9957190436483183,
+            1.0003835072498715,
+            0.9903128340118558,
+            1.0056117650238385,
+            1.0088582313592194,
+            1.0228503397834088,
+            1.006527610078551,
+            1.036601648804943,
+            0.9979997000495503,
+            1.0025445643728492,
+            0.9985928371529617,
+            0.9964797525760223,
+            1.0077512612131099,
+            1.02384059509035,
+            1.0209966314183707,
+            0.99876861465464,
+            0.9991021823380702,
+            0.9988583486569802,
+            1.0097618781684494,
+            1.0204164490121168,
+            1.0067495769180854,
+            0.99741657759458,
+            0.9752122640744472,
+            0.9852116171627745,
+            0.9966232794493711,
+            1.0075067902430432
+          ]
+        },
+        "scan_ns": {
+          "medians_ns": {
+            "A": 3800543054.5,
+            "A2": 3811393331.0,
+            "B": 3807771260.0
+          },
+          "p95_ns": {
+            "A": 3831912403,
+            "A2": 3890753222,
+            "B": 3860971895
+          },
+          "AA_ratio": 1.002346472919921,
+          "BA_ratio": 1.004303883402791,
+          "paired_ratios": [
+            0.9968448971796989,
+            1.0035157387379146,
+            1.0026986693646838,
+            1.0058990654421414,
+            1.007283242491721,
+            1.0032320671480104,
+            0.9924564736070715,
+            1.0055491834695054,
+            0.9976310871895058,
+            1.0077734579248454,
+            0.9944415742632381,
+            0.9937290218374546,
+            0.9963902559113803,
+            1.0103897707341656,
+            1.0051978706030655,
+            0.9990551846154585,
+            1.0062777869259698,
+            1.0102105028880946,
+            1.0059734230146407,
+            0.996838679594588,
+            1.0050920280676674,
+            0.998756575824928,
+            0.9993036150416096,
+            1.0241326879353907,
+            1.0062005724253766,
+            1.0073619094929716,
+            0.9968450198923057,
+            1.0110069549989467,
+            1.008525763509308,
+            1.0015759371635051
+          ]
+        }
+      }
+    },
+    "file_backed_bench": {
+      "binaries": {
+        "baseline": "3cebb0b221beafa1f81bfedb42fe712d7ad80e31604495353a5dddba024ff042",
+        "candidate": "3cebb0b221beafa1f81bfedb42fe712d7ad80e31604495353a5dddba024ff042"
+      },
+      "verification": {
+        "A": {
+          "sha256": "86a880b3e3ebd499e71033f021785158ea532d778d3a543b1afcb00b1b3581c9",
+          "records": 1000000
+        },
+        "B": {
+          "sha256": "86a880b3e3ebd499e71033f021785158ea532d778d3a543b1afcb00b1b3581c9",
+          "records": 1000000
+        }
+      },
+      "counts": [
+        1000000,
+        66636922,
+        66636922
+      ],
+      "samples": [
+        {
+          "pair": 0,
+          "mode": "A2",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 26103283,
+          "scan_ns": 3784960874
+        },
+        {
+          "pair": 0,
+          "mode": "A",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 25677296,
+          "scan_ns": 3776996170
+        },
+        {
+          "pair": 0,
+          "mode": "B",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 25047764,
+          "scan_ns": 3778696841
+        },
+        {
+          "pair": 1,
+          "mode": "A2",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 24770020,
+          "scan_ns": 3779115395
+        },
+        {
+          "pair": 1,
+          "mode": "A",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 24896517,
+          "scan_ns": 3777411514
+        },
+        {
+          "pair": 1,
+          "mode": "B",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 24936176,
+          "scan_ns": 3788206885
+        },
+        {
+          "pair": 2,
+          "mode": "A",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 25368516,
+          "scan_ns": 3781990329
+        },
+        {
+          "pair": 2,
+          "mode": "A2",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 25237112,
+          "scan_ns": 3771930584
+        },
+        {
+          "pair": 2,
+          "mode": "B",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 26396408,
+          "scan_ns": 3771091186
+        },
+        {
+          "pair": 3,
+          "mode": "B",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 25235358,
+          "scan_ns": 3780052597
+        },
+        {
+          "pair": 3,
+          "mode": "A",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 24916437,
+          "scan_ns": 3775612545
+        },
+        {
+          "pair": 3,
+          "mode": "A2",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 24764101,
+          "scan_ns": 3777514284
+        },
+        {
+          "pair": 4,
+          "mode": "A",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 25214136,
+          "scan_ns": 3771400078
+        },
+        {
+          "pair": 4,
+          "mode": "A2",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 25235838,
+          "scan_ns": 3807627919
+        },
+        {
+          "pair": 4,
+          "mode": "B",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 25039603,
+          "scan_ns": 3785705551
+        },
+        {
+          "pair": 5,
+          "mode": "B",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 25442667,
+          "scan_ns": 3787085814
+        },
+        {
+          "pair": 5,
+          "mode": "A2",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 25186433,
+          "scan_ns": 3774743164
+        },
+        {
+          "pair": 5,
+          "mode": "A",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 25899924,
+          "scan_ns": 3783318385
+        },
+        {
+          "pair": 6,
+          "mode": "A",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 24917871,
+          "scan_ns": 3789353433
+        },
+        {
+          "pair": 6,
+          "mode": "A2",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 25156398,
+          "scan_ns": 3791549746
+        },
+        {
+          "pair": 6,
+          "mode": "B",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 25450679,
+          "scan_ns": 3777972275
+        },
+        {
+          "pair": 7,
+          "mode": "A",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 25123740,
+          "scan_ns": 3785328310
+        },
+        {
+          "pair": 7,
+          "mode": "A2",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 25147288,
+          "scan_ns": 3815520323
+        },
+        {
+          "pair": 7,
+          "mode": "B",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 25679016,
+          "scan_ns": 3815123375
+        },
+        {
+          "pair": 8,
+          "mode": "B",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 25365394,
+          "scan_ns": 3794570961
+        },
+        {
+          "pair": 8,
+          "mode": "A",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 24994351,
+          "scan_ns": 3804187482
+        },
+        {
+          "pair": 8,
+          "mode": "A2",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 25262115,
+          "scan_ns": 3811196377
+        },
+        {
+          "pair": 9,
+          "mode": "A2",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 25513347,
+          "scan_ns": 3801707678
+        },
+        {
+          "pair": 9,
+          "mode": "B",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 25577141,
+          "scan_ns": 3822047094
+        },
+        {
+          "pair": 9,
+          "mode": "A",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 26082282,
+          "scan_ns": 3815107753
+        },
+        {
+          "pair": 10,
+          "mode": "B",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 25619353,
+          "scan_ns": 3799087900
+        },
+        {
+          "pair": 10,
+          "mode": "A",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 26019172,
+          "scan_ns": 3812654640
+        },
+        {
+          "pair": 10,
+          "mode": "A2",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 25244924,
+          "scan_ns": 3789287305
+        },
+        {
+          "pair": 11,
+          "mode": "A",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 25976854,
+          "scan_ns": 3773264125
+        },
+        {
+          "pair": 11,
+          "mode": "A2",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 24779436,
+          "scan_ns": 3780709065
+        },
+        {
+          "pair": 11,
+          "mode": "B",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 25292638,
+          "scan_ns": 3792287132
+        },
+        {
+          "pair": 12,
+          "mode": "A2",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 25040455,
+          "scan_ns": 3793017753
+        },
+        {
+          "pair": 12,
+          "mode": "B",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 25622038,
+          "scan_ns": 3772323425
+        },
+        {
+          "pair": 12,
+          "mode": "A",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 25493182,
+          "scan_ns": 3783362219
+        },
+        {
+          "pair": 13,
+          "mode": "A",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 24651522,
+          "scan_ns": 3795315317
+        },
+        {
+          "pair": 13,
+          "mode": "B",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 25594222,
+          "scan_ns": 3787709263
+        },
+        {
+          "pair": 13,
+          "mode": "A2",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 24840672,
+          "scan_ns": 3785621404
+        },
+        {
+          "pair": 14,
+          "mode": "A2",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 24603068,
+          "scan_ns": 3788704012
+        },
+        {
+          "pair": 14,
+          "mode": "A",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 24887811,
+          "scan_ns": 3773080455
+        },
+        {
+          "pair": 14,
+          "mode": "B",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 24438654,
+          "scan_ns": 3767535460
+        },
+        {
+          "pair": 15,
+          "mode": "A2",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 24534736,
+          "scan_ns": 3784342782
+        },
+        {
+          "pair": 15,
+          "mode": "B",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 24644740,
+          "scan_ns": 3801052883
+        },
+        {
+          "pair": 15,
+          "mode": "A",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 25234752,
+          "scan_ns": 3810712317
+        },
+        {
+          "pair": 16,
+          "mode": "A2",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 24687620,
+          "scan_ns": 3771911990
+        },
+        {
+          "pair": 16,
+          "mode": "B",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 25111100,
+          "scan_ns": 3872583041
+        },
+        {
+          "pair": 16,
+          "mode": "A",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 24754675,
+          "scan_ns": 3779515657
+        },
+        {
+          "pair": 17,
+          "mode": "B",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 25180303,
+          "scan_ns": 3785514617
+        },
+        {
+          "pair": 17,
+          "mode": "A",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 24771050,
+          "scan_ns": 3772471646
+        },
+        {
+          "pair": 17,
+          "mode": "A2",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 25014281,
+          "scan_ns": 3766927570
+        },
+        {
+          "pair": 18,
+          "mode": "A2",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 24583916,
+          "scan_ns": 3780223661
+        },
+        {
+          "pair": 18,
+          "mode": "A",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 27614928,
+          "scan_ns": 3784985016
+        },
+        {
+          "pair": 18,
+          "mode": "B",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 25015211,
+          "scan_ns": 3786027443
+        },
+        {
+          "pair": 19,
+          "mode": "A2",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 24787581,
+          "scan_ns": 3790020521
+        },
+        {
+          "pair": 19,
+          "mode": "B",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 25317312,
+          "scan_ns": 3774854826
+        },
+        {
+          "pair": 19,
+          "mode": "A",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 24611195,
+          "scan_ns": 3884742143
+        },
+        {
+          "pair": 20,
+          "mode": "A2",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 25128719,
+          "scan_ns": 3800846908
+        },
+        {
+          "pair": 20,
+          "mode": "B",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 24704443,
+          "scan_ns": 3773637617
+        },
+        {
+          "pair": 20,
+          "mode": "A",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 24823649,
+          "scan_ns": 3788585394
+        },
+        {
+          "pair": 21,
+          "mode": "A",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 24570504,
+          "scan_ns": 3776292533
+        },
+        {
+          "pair": 21,
+          "mode": "B",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 25078438,
+          "scan_ns": 3784861252
+        },
+        {
+          "pair": 21,
+          "mode": "A2",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 24567235,
+          "scan_ns": 3790033928
+        },
+        {
+          "pair": 22,
+          "mode": "A2",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 24918867,
+          "scan_ns": 3812627670
+        },
+        {
+          "pair": 22,
+          "mode": "B",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 24660216,
+          "scan_ns": 3789622681
+        },
+        {
+          "pair": 22,
+          "mode": "A",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 25061464,
+          "scan_ns": 3770665924
+        },
+        {
+          "pair": 23,
+          "mode": "A",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 24665325,
+          "scan_ns": 3780884777
+        },
+        {
+          "pair": 23,
+          "mode": "B",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 24677145,
+          "scan_ns": 3781074798
+        },
+        {
+          "pair": 23,
+          "mode": "A2",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 24540487,
+          "scan_ns": 3775428043
+        },
+        {
+          "pair": 24,
+          "mode": "A",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 24874633,
+          "scan_ns": 3779030498
+        },
+        {
+          "pair": 24,
+          "mode": "B",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 25617365,
+          "scan_ns": 3772907835
+        },
+        {
+          "pair": 24,
+          "mode": "A2",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 25188840,
+          "scan_ns": 3795757106
+        },
+        {
+          "pair": 25,
+          "mode": "A",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 25030652,
+          "scan_ns": 3779244453
+        },
+        {
+          "pair": 25,
+          "mode": "B",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 25032598,
+          "scan_ns": 3787740907
+        },
+        {
+          "pair": 25,
+          "mode": "A2",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 25122293,
+          "scan_ns": 3782836533
+        },
+        {
+          "pair": 26,
+          "mode": "B",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 24993857,
+          "scan_ns": 3778378678
+        },
+        {
+          "pair": 26,
+          "mode": "A2",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 24837854,
+          "scan_ns": 3781077067
+        },
+        {
+          "pair": 26,
+          "mode": "A",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 25313660,
+          "scan_ns": 3776178426
+        },
+        {
+          "pair": 27,
+          "mode": "B",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 25113122,
+          "scan_ns": 3798537559
+        },
+        {
+          "pair": 27,
+          "mode": "A",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 25009920,
+          "scan_ns": 3775461623
+        },
+        {
+          "pair": 27,
+          "mode": "A2",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 24908914,
+          "scan_ns": 3775159521
+        },
+        {
+          "pair": 28,
+          "mode": "A2",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 25301874,
+          "scan_ns": 3773160932
+        },
+        {
+          "pair": 28,
+          "mode": "A",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 24926667,
+          "scan_ns": 3770048524
+        },
+        {
+          "pair": 28,
+          "mode": "B",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 25223234,
+          "scan_ns": 3790579308
+        },
+        {
+          "pair": 29,
+          "mode": "A",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 24641357,
+          "scan_ns": 3787978795
+        },
+        {
+          "pair": 29,
+          "mode": "A2",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 25113953,
+          "scan_ns": 3773697275
+        },
+        {
+          "pair": 29,
+          "mode": "B",
+          "games": 1000000,
+          "mainline": 66636922,
+          "all_moves": 66636922,
+          "open_ns": 25099909,
+          "scan_ns": 3792063689
+        }
+      ],
+      "summary": {
+        "open_ns": {
+          "medians_ns": {
+            "A": 25002135.5,
+            "A2": 25027368.0,
+            "B": 25146712.5
+          },
+          "p95_ns": {
+            "A": 26082282,
+            "A2": 25513347,
+            "B": 25679016
+          },
+          "AA_ratio": 0.9966262906303696,
+          "BA_ratio": 1.0028596981864313,
+          "paired_ratios": [
+            0.9754829324707711,
+            1.001592953745297,
+            1.040518412665526,
+            1.012799622995856,
+            0.9930779702306675,
+            0.9823452377698096,
+            1.0213825651477206,
+            1.0221016456944707,
+            1.0148450743930097,
+            0.9806327912565319,
+            0.984633677043989,
+            0.9736605518127792,
+            1.0050545279126004,
+            1.0382410465365992,
+            0.9819527318011214,
+            0.9766190688143082,
+            1.01439829042393,
+            1.016521423193607,
+            0.9058582734671624,
+            1.028690886403525,
+            0.995197885693598,
+            1.0206725104214387,
+            0.9839894429152264,
+            1.0004792152546136,
+            1.0298590133973031,
+            1.0000777446788043,
+            0.9873663863700468,
+            1.0041264426275653,
+            1.011897579407628,
+            1.018609040078434
+          ]
+        },
+        "scan_ns": {
+          "medians_ns": {
+            "A": 3780200217.0,
+            "A2": 3784651828.0,
+            "B": 3786556628.5
+          },
+          "p95_ns": {
+            "A": 3815107753,
+            "A2": 3812627670,
+            "B": 3822047094
+          },
+          "AA_ratio": 1.0005416455898173,
+          "BA_ratio": 1.0007892332346833,
+          "paired_ratios": [
+            1.0004502707769491,
+            1.0028578752831112,
+            0.9971181462531974,
+            1.0011759818962038,
+            1.0037931464984182,
+            1.0009958001459611,
+            0.9969965435525528,
+            1.0078711970428795,
+            0.9974721222217617,
+            1.0018189108799203,
+            0.9964416551508058,
+            1.0050415254193212,
+            0.9970822793692438,
+            0.9979959362095869,
+            0.9985303798670256,
+            0.9974651893933562,
+            1.0246241562269045,
+            1.0034574072978997,
+            1.0002754111299235,
+            0.9717130988480128,
+            0.9960545228771476,
+            1.0022690824201568,
+            1.0050274294732242,
+            1.000050258341951,
+            0.9983798323397389,
+            1.0022481885217178,
+            1.0005826663234054,
+            1.0061120833170234,
+            1.0054457612068655,
+            1.001078383544647
+          ]
+        }
+      }
+    }
+  }
+}

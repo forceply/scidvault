@@ -15,7 +15,7 @@ cmake -S "$work/scid" -B "$work/build" -DCMAKE_BUILD_TYPE=Release -DCMAKE_INTERP
 cmake --build "$work/build" --target scid --parallel 2
 oracle="$work/build/scid"
 tool="$root/target/release/examples/native_conformance"
-cargo build --release --locked --example native_conformance --example search_conformance --example shared_search_bench --example witness_conformance --example calendar_bench --example header_page_bench --example driver_conformance --example annotation_membership_bench --example fused_search_bench --example home_pawn_pruning_bench
+cargo build --release --locked --example native_conformance --example search_conformance --example shared_search_bench --example witness_conformance --example calendar_bench --example header_page_bench --example driver_conformance --example annotation_membership_bench --example fused_search_bench --example home_pawn_pruning_bench --example reachability_session_bench
 cargo build --release --locked --manifest-path qualification/logical-writer/Cargo.toml
 writer="$root/qualification/logical-writer/target/release/scidvault-logical-writer-qualification"
 python3 -m venv "$work/venv"
@@ -55,6 +55,7 @@ check() {
         "$root/target/release/examples/annotation_membership_bench" "$base.si4" > "evidence/$label-annotation-membership.json"
         "$root/target/release/examples/fused_search_bench" "$base.si4" > "evidence/$label-fused-search.json"
         "$root/target/release/examples/home_pawn_pruning_bench" "$base.si4" > "evidence/$label-home-pawn-pruning.json"
+        "$root/target/release/examples/reachability_session_bench" "$base.si4" > "evidence/$label-reachability-session.json"
     fi
     sha256sum -c <(sed "s|  |  $work/|" "evidence/$label-source.sha256")
 }

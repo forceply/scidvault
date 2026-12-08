@@ -17,6 +17,8 @@ on:
       - 'examples/session_page_bench.rs'
       - 'examples/fused_search_bench.rs'
       - 'examples/home_pawn_pruning_bench.rs'
+      - 'examples/reachability_session_bench.rs'
+      - 'src/codec/reachability.rs'
       - 'src/search.rs'
       - 'src/postings.rs'
   workflow_dispatch:

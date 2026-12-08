@@ -2203,3 +2203,6 @@ mod cancellation_tests {
         assert_eq!(scan_annotated(&[0, 0, 15], &mut scratch, |_| {}), Ok(()));
     }
 }
+
+#[path = "codec/reachability.rs"]
+pub(crate) mod reachability;

@@ -54,6 +54,8 @@ pub(crate) struct Database {
     snapshot: Snapshot,
     accelerator: OnceLock<Accelerator>,
     prepare_lock: Mutex<()>,
+    reachability: OnceLock<crate::codec::reachability::Certified>,
+    reachability_lock: Mutex<()>,
 }
 impl Database {
     pub fn open(path: &Path, limits: source::Limits) -> Result<Self> {
@@ -80,6 +82,8 @@ impl Database {
             source,
             accelerator: OnceLock::new(),
             prepare_lock: Mutex::new(()),
+            reachability: OnceLock::new(),
+            reachability_lock: Mutex::new(()),
             snapshot: Snapshot {
                 source: bytes,
                 generation: 0,
@@ -94,6 +98,8 @@ pub(crate) struct Session<'a> {
     headers: HeaderEngine<'a, 'a>,
     accelerator: &'a OnceLock<Accelerator>,
     prepare_lock: &'a Mutex<()>,
+    reachability: &'a OnceLock<crate::codec::reachability::Certified>,
+    reachability_lock: &'a Mutex<()>,
 }
 #[derive(Default)]
 pub(crate) struct Scratch {
@@ -118,6 +124,8 @@ impl ReadDatabase for Database {
                     headers: HeaderEngine::new(native.index(), native.names(), self.snapshot),
                     accelerator: &self.accelerator,
                     prepare_lock: &self.prepare_lock,
+                    reachability: &self.reachability,
+                    reachability_lock: &self.reachability_lock,
                 };
                 // The callback may intentionally observe and handle cancellation.
                 // Source still checks its stamps after the callback returns.
@@ -195,6 +203,57 @@ impl Session<'_> {
     }
     pub fn accelerator_bytes(&self) -> usize {
         self.accelerator.get().map_or(0, Accelerator::bytes)
+    }
+    /// Explicit full physical validation; mismatched/custom rows remain
+    /// unpruned, malformed bodies fail preparation without publishing.
+    pub fn prepare_reachability(&self, max_bytes: usize) -> Result<()> {
+        self.cancel.check()?;
+        let fits = |a: &crate::codec::reachability::Certified| {
+            if a.bytes() <= max_bytes {
+                Ok(())
+            } else {
+                Err(Error::ResourceLimit)
+            }
+        };
+        if let Some(a) = self.reachability.get() {
+            return fits(a);
+        }
+        let _guard = self.reachability_lock.try_lock().map_err(|e| match e {
+            TryLockError::WouldBlock => Error::Busy,
+            TryLockError::Poisoned(_) => Error::Internal("reachability preparation lock".into()),
+        })?;
+        if let Some(a) = self.reachability.get() {
+            return fits(a);
+        }
+        let map = |e: crate::codec::Error| match e {
+            crate::codec::Error::Cancelled => Error::Cancelled,
+            crate::codec::Error::ResourceLimit => Error::ResourceLimit,
+            e => Error::Corrupt(e.to_string()),
+        };
+        let mut certified =
+            crate::codec::reachability::Certified::new(self.source.len(), max_bytes)
+                .map_err(map)?;
+        let mut reader = self.source.sequential(1 << 20).map_err(source_error)?;
+        let mut scratch = crate::codec::Scratch::default();
+        let stop = || self.cancel.check().is_err();
+        for i in 0..self.source.len() {
+            self.cancel.check()?;
+            let h = self.source.header(i).ok_or(Error::NotFound)?;
+            if h.flags() & 8 != 0 {
+                continue;
+            }
+            let body = reader.record_bytes(i).map_err(source_error)?;
+            certified
+                .verify(i, h, body, &mut scratch, Some(&stop))
+                .map_err(map)?;
+        }
+        self.cancel.check()?;
+        self.reachability
+            .set(certified)
+            .map_err(|_| Error::Internal("reachability already initialized".into()))
+    }
+    pub fn reachability_info(&self) -> Option<(usize, usize)> {
+        self.reachability.get().map(|a| (a.count(), a.bytes()))
     }
     fn ordered(
         &self,
@@ -468,10 +527,21 @@ impl QueryPages for Session<'_> {
         }
         let plan = search::compile(query)?;
         let mut executor = search::Executor::new(&plan);
+        // Do not construct an exact-position probe on an unprepared handle.
+        #[allow(clippy::manual_option_zip)]
+        let certified = self
+            .reachability
+            .get()
+            .and_then(|bits| plan.exact_probe().map(|probe| (bits, probe)));
         // Native ordered selection, bounded file window, lazy body loading.
         let mut reader = self.source.sequential(1 << 20).map_err(source_error)?;
         self.ordered(query, request, cancel, |i| {
             let h = self.source.header(i).ok_or(Error::NotFound)?;
+            if let Some((bits, probe)) = certified
+                && let Some(yes) = bits.membership(i, h, probe)
+            {
+                return Ok(yes);
+            }
             let mut io_error = None;
             let r = executor.matches(
                 GameId(i as u64),
@@ -616,6 +686,10 @@ impl Session<'_> {
     ) -> Result<()> {
         self.cancel.check()?;
         let selection = crate::opening::Selection::new(query)?;
+        let certified = self
+            .reachability
+            .get()
+            .map(|bits| (bits, crate::codec::reachability::Probe::new(target)));
         let mut scratch = crate::codec::Scratch::default();
         let mut text = String::new();
         let stopped = || self.cancel.check().is_err();
@@ -625,6 +699,11 @@ impl Session<'_> {
             cancel.check()?;
             let h = self.source.header(i).ok_or(Error::NotFound)?;
             if !selection.accepts(h, self.source.names(), &mut text)? {
+                continue;
+            }
+            if let Some((bits, probe)) = certified
+                && bits.excludes(i, h, probe)
+            {
                 continue;
             }
             let body = reader.record_bytes(i).map_err(source_error)?;
@@ -1081,6 +1160,52 @@ mod tests {
                 let start = ExactPosition::from_board(&gigachess::Board::startpos());
                 let q = Query::new(Expr::True);
                 let stats = s.opening_statistics(&q, &start)?;
+                let exact = |position: ExactPosition| -> Result<Query> {
+                    Ok(Query::new(Expr::atom(RecordAtom::Exists(
+                        PositionSearch::new(
+                            Expr::atom(BoardAtom::Exact(position)),
+                            Window::new(
+                                1,
+                                u16::MAX,
+                                1,
+                                MoveNumbering::Relative,
+                                VariationScope::Mainline,
+                            )?,
+                        )?,
+                    ))))
+                };
+                let initial_query = exact(start.clone())?;
+                let before = s.page(
+                    &initial_query,
+                    &PageRequest::new(10)?.with_total(),
+                    Cancellation::default(),
+                )?;
+                let before_opening =
+                    s.opening_rows(&q, &start, &PageRequest::new(10)?.with_total())?;
+                assert_eq!(s.prepare_reachability(0), Err(Error::ResourceLimit));
+                assert_eq!(s.reachability_info(), None);
+                {
+                    let _guard = db.reachability_lock.lock().unwrap();
+                    assert_eq!(s.prepare_reachability(8), Err(Error::Busy));
+                }
+                s.prepare_reachability(8)?;
+                assert_eq!(s.reachability_info(), Some((2, 8)));
+                assert_eq!(
+                    s.page(
+                        &initial_query,
+                        &PageRequest::new(10)?.with_total(),
+                        Cancellation::default()
+                    )?,
+                    before
+                );
+                assert_eq!(
+                    s.opening_rows(&q, &start, &PageRequest::new(10)?.with_total())?,
+                    before_opening
+                );
+                assert_eq!(s.opening_statistics(&q, &start)?, stats);
+                let absent = ExactPosition::from_board(&b);
+                assert_eq!(s.query_count(&exact(absent.clone())?)?, 0);
+                assert_eq!(s.opening_count(&q, &absent)?, 0);
                 assert_eq!(stats.total, 2);
                 let m = Some(
                     gigachess::Move::quiet(gigachess::Square(12), gigachess::Square(28)).word(),
@@ -1146,7 +1271,17 @@ mod tests {
             Ok(())
         })
         .unwrap();
+        assert_eq!(
+            db.read(&cancel, |s| Ok(s.reachability_info())).unwrap(),
+            Some((2, 8))
+        );
         let reopened = Database::open(&p, limits).unwrap();
+        assert_eq!(
+            reopened
+                .read(&cancel, |s| Ok(s.reachability_info()))
+                .unwrap(),
+            None
+        );
         assert_eq!(
             reopened
                 .read(&cancel, |s| Ok(s.accelerator_bytes()))

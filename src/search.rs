@@ -225,6 +225,14 @@ pub(crate) fn compile(query: &Query) -> chessdb::query::Result<Plan> {
         projection: query.projection(),
     })
 }
+impl Plan {
+    pub fn exact_probe(&self) -> Option<codec::reachability::Probe> {
+        match &self.specialization {
+            Some(Specialization::Exact(target)) => Some(codec::reachability::Probe::new(target)),
+            _ => None,
+        }
+    }
+}
 /// Explicit reference plan: does not compile any native specialization.
 pub(crate) fn compile_reference(query: &Query) -> chessdb::query::Result<Plan> {
     Ok(Plan {
