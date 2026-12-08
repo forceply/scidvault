@@ -143,6 +143,11 @@ fn account_losses(
 ) -> LResult<()> {
     let a = &record.attributes;
     let extra = a.additional.as_deref();
+    // SI4 stores the score but cannot encode how it was awarded.
+    // Neither source-evidence nor count-loss approval authorizes this loss.
+    if extra.is_some_and(|m| matches!(m.award_method, Fact::Value(_) | Fact::Undecodable)) {
+        return Err(unsupported("SCID4 award method"));
+    }
     if extra
         .and_then(|m| m.details.as_ref())
         .is_some_and(|d| !d.undecodable_text.is_empty())
@@ -1098,6 +1103,41 @@ mod tests {
                 .prepare_with_policy(&record, &Cancel::default(), both, &mut report)
                 .is_err()
         );
+    }
+    #[test]
+    fn writer_rejects_unrepresentable_award_and_rating_facts() {
+        use chessdb::metadata::{AdditionalMetadata, AwardMethod};
+        let cancel = Cancel::default();
+        let mut scratch = EncodeScratch::default();
+        let mut record = sample();
+        record.game.header.result = Fact::Value(Score::WhiteWin);
+        for award_method in [Fact::Value(AwardMethod::Forfeit), Fact::Undecodable] {
+            record.attributes.additional = Some(Box::new(AdditionalMetadata {
+                award_method,
+                ..Default::default()
+            }));
+            assert!(matches!(
+                scratch.prepare_with_policy(
+                    &record,
+                    &cancel,
+                    LossPolicy {
+                        source_evidence: true,
+                        reported_count: true
+                    },
+                    &mut ExportReport::default()
+                ),
+                Err(LogicalError::Unsupported("SCID4 award method"))
+            ));
+        }
+        record.attributes.additional = None;
+        for rating in [4001, 65536, u32::MAX] {
+            record.game.header.white_elo = Fact::Value(rating);
+            assert!(scratch.prepare(&record, &cancel).is_err());
+        }
+        record.game.header.white_elo = Fact::Undecodable;
+        assert!(scratch.prepare(&record, &cancel).is_err());
+        record.game.header.white_elo = Fact::Value(4000);
+        assert!(scratch.prepare(&record, &cancel).is_ok());
     }
     #[test]
     fn staged_writer_refuses_collisions_and_loss() {
