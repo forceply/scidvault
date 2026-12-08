@@ -6,8 +6,8 @@ mod codec;
 use chessdb::{
     GameId,
     metadata::{
-        AdditionalMetadata, EcoCode, EcoExtension, EcoScheme, Fact, PartialDate, Rating,
-        RatingCategory, RatingKind, RatingSystem, Score,
+        AdditionalMetadata, EcoCode, EcoExtension, EcoScheme, Fact, PartialDate, RatingCategory,
+        RatingKind, RatingSystem, Score,
     },
     record::{
         Annotation, Cancel, Entity, Error, Game, Header, Line, Node, Start,
@@ -108,9 +108,15 @@ fn record(v: &Value, id: u64) -> Result<PlayableRecord> {
         .collect::<Result<_>>()?;
     let elo = |key: &str| {
         if h[key].is_null() {
-            Ok(None)
+            Ok(Fact::Missing)
         } else {
-            n(&h[key]).map(Some)
+            n(&h[key]).map(|v| {
+                if v == 0 {
+                    Fact::Missing
+                } else {
+                    Fact::Value(u32::from(v))
+                }
+            })
         }
     };
     let game = Game {
@@ -185,10 +191,14 @@ fn record(v: &Value, id: u64) -> Result<PlayableRecord> {
         ] {
             let key = format!("{side}{suffix}");
             if let Some(value) = h[&key].as_u64() {
-                extra.ratings[i].push(Rating {
-                    kind: RatingKind { system, category },
-                    value: Fact::Value(u32::try_from(value).map_err(|_| invalid())?),
-                });
+                extra.details_mut().ratings[i].set(
+                    RatingKind { system, category },
+                    if value == 0 {
+                        Fact::Missing
+                    } else {
+                        Fact::Value(u32::try_from(value).map_err(|_| invalid())?)
+                    },
+                )?;
             }
         }
     }

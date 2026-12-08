@@ -59,7 +59,7 @@ fn reference(
             break;
         }
     }
-    collector.finish()
+    Ok(collector.finish()?)
 }
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let path = PathBuf::from(std::env::args_os().nth(1).ok_or("index")?);
