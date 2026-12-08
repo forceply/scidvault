@@ -54,6 +54,8 @@ def main():
                 if count and count % a.batch == 0:
                     flush()
                 count += 1
+                if count % 1_000_000 == 0:
+                    print(f"source stream consumed: {count} records; imported: {imported}", file=sys.stderr, flush=True)
             if 0 < count <= a.count:
                 if out is None:
                     out = part.open("wb")

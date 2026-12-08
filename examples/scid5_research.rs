@@ -38,9 +38,28 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     } else {
         PathBuf::from(first)
     };
-    if args.next().is_some() {
-        return Err("unexpected argument".into());
-    }
+    let range = match args.next() {
+        None => None,
+        Some(flag) if flag == "--range" && !raw_only && !names_only => {
+            let start: usize = args
+                .next()
+                .ok_or("range start")?
+                .to_str()
+                .ok_or("range start")?
+                .parse()?;
+            let len: usize = args
+                .next()
+                .ok_or("range length")?
+                .to_str()
+                .ok_or("range length")?
+                .parse()?;
+            if len == 0 || args.next().is_some() {
+                return Err("invalid range".into());
+            }
+            Some((start, len))
+        }
+        _ => return Err("unexpected argument".into()),
+    };
     if !path
         .extension()
         .and_then(|v| v.to_str())
@@ -60,7 +79,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             codec::TextEncoding::Utf8,
             None,
         )?;
-        db.read(None, |session| Ok(export(session, owned)))??;
+        db.read(None, |session| Ok(export(session, owned, range)))??;
         return Ok(());
     }
     let mut index_member = Member::open(path.clone())?;
@@ -120,18 +139,24 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 fn export(
     session: &mut source5::Session<'_>,
     owned: bool,
+    range: Option<(usize, usize)>,
 ) -> Result<(), Box<dyn std::error::Error>> {
     let mut record_scratch = source5::Scratch::default();
     let mut scratch = codec::AnnotationScratch::default();
     let mut output = BufWriter::new(io::stdout().lock());
     let mut logical = logical_reader::Scratch::default();
     let cancel = Cancel::default();
-    for id in 0..session.len() {
+    let (first, len) = range.unwrap_or((0, session.len()));
+    let end = first
+        .checked_add(len)
+        .filter(|&end| end <= session.len())
+        .ok_or("range outside database")?;
+    for id in first..end {
         let record = session
             .record(id, &mut record_scratch, None)
             .map_err(|e| format!("record {id}: {e}"))?;
         let row = record.row();
-        writeln!(output, "G\t{id}")?;
+        writeln!(output, "G\t{}", id - first)?;
         if !owned {
             for (kind, raw) in [0, 0, 1, 2, 3].into_iter().zip(record.names()) {
                 write!(output, "H\t{kind}\t")?;

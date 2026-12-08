@@ -2,7 +2,7 @@
 proc progressCallBack {args} {return}
 proc run {} {
     global argv
-    lassign $argv mode input output format
+    lassign $argv mode input output format first limit
     if {$format eq ""} {set format SCID4}
     if {$format ni {SCID4 SCID5}} {error "unsupported oracle format"}
     if {$mode in {"create" "append"}} {
@@ -20,19 +20,29 @@ proc run {} {
         puts [sc_base numGames $dst]
         sc_base close $dst
         sc_base close $src
-    } elseif {$mode eq "export"} {
+    } elseif {$mode in {"export" "export-range"}} {
         set src [sc_base open $format $input]
+        set n [sc_base numGames $src]
+        if {$mode eq "export-range"} {
+            if {![string is integer -strict $first] || ![string is integer -strict $limit] ||
+                $first < 0 || $limit <= 0 || $first + $limit > $n} {
+                error "oracle range outside database"
+            }
+        } else {
+            set first 0
+            set limit $n
+        }
         set out [open $output w]
         fconfigure $out -encoding utf-8 -translation lf
-        set n [sc_base numGames $src]
-        for {set i 1} {$i <= $n} {incr i} {
+        set end [expr {$first + $limit}]
+        for {set i [expr {$first+1}]} {$i <= $end} {incr i} {
             sc_game load $i
             puts $out [sc_game pgn -tags 1 -comments 1 -variations 1 -symbols 0 -markCodes 0 -width 99999]
             puts $out ""
         }
         close $out
         sc_base close $src
-        puts $n
+        puts $limit
     } else {error "unknown mode"}
 }
 if {[catch {run} err opts]} {

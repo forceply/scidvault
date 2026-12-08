@@ -32,6 +32,7 @@ PY
         rm "$work/source.zst"
     done < evidence/archives.tsv
 ) | "$py" scripts/scid5/capacity_import.py "$work/build/scid" "$root/scripts/conformance/oracle.tcl" "$work/corpus.si5" "$work" evidence/input-projection.json --count "$count"
+echo "capacity import complete; hashing native companions"
 sha256sum "$work/corpus".{si5,sn5,sg5} > "$work/before.sha256"
 sed "s|$work/||" "$work/before.sha256" > evidence/source.sha256
 wc -c "$work/corpus".{si5,sn5,sg5} > evidence/native-sizes.txt
@@ -43,7 +44,7 @@ mkfifo "$work/oracle.pgn"
 pid=$!
 trap 'kill "$pid" 2>/dev/null || true; rm -rf "$work"' EXIT
 export SCID5_LARGE_CORPUS=1
-"$root/target/release/examples/scid5_research" "$work/corpus.si5" | "$py" scripts/scid5/compare.py /dev/stdin "$work/oracle.pgn" --extended --output evidence/reopen-parity.json
+"$root/target/release/examples/scid5_research" "$work/corpus.si5" | "$py" scripts/scid5/compare.py /dev/stdin "$work/oracle.pgn" --extended --progress-every 100000 --output evidence/reopen-parity.json
 wait "$pid"
 trap 'rm -rf "$work"' EXIT
 test "$(tail -1 evidence/oracle-count.txt)" = "$count"

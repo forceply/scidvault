@@ -119,7 +119,7 @@ def extended_tags(tags, headers, m, record):
     return len(extra)
 
 def main():
-    p=argparse.ArgumentParser();p.add_argument("native",type=Path);p.add_argument("oracle",type=Path);p.add_argument("--output",type=Path,required=True);p.add_argument("--extended",action="store_true");p.add_argument("--known-502-authored-loss", action="store_true");p.add_argument("--owned",action="store_true");a=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument("native",type=Path);p.add_argument("oracle",type=Path);p.add_argument("--output",type=Path,required=True);p.add_argument("--extended",action="store_true");p.add_argument("--known-502-authored-loss", action="store_true");p.add_argument("--owned",action="store_true");p.add_argument("--progress-every",type=int,default=0);a=p.parse_args()
     if a.known_502_authored_loss:
         assert a.extended
         assert hashlib.sha256(a.oracle.read_bytes()).hexdigest()=="2793e131abe2fbe59717d668b70bb9c2c45d80f1d1a5f70b3a0e5f01e5a7916f"
@@ -172,6 +172,8 @@ def main():
         counts["mainline"]+=sum(x[0]=="M" and x[2]==0 for x in got["moves"])
         counts["comments"]+=len(got["comments"]);counts["nags"]+=len(got["nags"])
         h.update(json.dumps([got,m,semantic_variant,[(c,n.hex(),v.hex()) for c,n,v in raw_tags]],sort_keys=True).encode())
+        if a.progress_every and counts["records"] % a.progress_every == 0:
+            print(f"PGN oracle verified {counts['records']} records", file=sys.stderr, flush=True)
     result={"status":"physical-read-diagnostic-parity","counts":counts,"sha256":h.hexdigest()}
     if a.owned:
         result["owned_missing_name_normalizations"]=normalized_missing_names
