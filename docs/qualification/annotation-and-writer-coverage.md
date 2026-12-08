@@ -167,3 +167,15 @@ held-out test-only adapter. Unknown rating markers '?' and '-' are now
 mapped explicitly to missing in that adapter; other malformed ratings
 still fail. Requalification is required. Evidence from the failed run is
 retained without claiming the complete run passed.
+
+## Explicit conversion loss accounting
+
+Strict creation remains the default. A matching modulo-1024 reported-ply
+fact is representable without loss. Changed count precision/value and
+original opaque source provenance have separate explicit opt-in policies;
+the successful export receipt reports the number of records affected by
+each. Source-evidence approval never permits erasing undecodable semantic
+text. All other unsupported facts remain hard failures. No durable
+mutation contract is advertised. Local native read -> logical export ->
+reopen checks complete game and additional metadata equality, with only
+the approved original source provenance replaced by destination evidence.

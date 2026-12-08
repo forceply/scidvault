@@ -4,7 +4,7 @@
 //! This is strict internal creation, not transactional mutation.
 use super::*;
 use chessdb::{
-    metadata::{EcoScheme, Fact, PartialDate, Score},
+    metadata::{CountPrecision, CountUnit, EcoScheme, Fact, PartialDate, ReportedCount, Score},
     record::{Cancel, Error as LogicalError, Game, Line, Start, records::PlayableRecord},
 };
 use std::{
@@ -113,6 +113,55 @@ struct Summary {
     variations: usize,
     home: [u8; 9],
     final_material: u32,
+}
+/// Format-specific approval, not a general ChessDB conversion interface.
+/// Each category is independently opt-in; other unsupported facts remain errors.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) struct LossPolicy {
+    pub source_evidence: bool,
+    pub reported_count: bool,
+}
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) struct ExportReport {
+    pub records: u64,
+    pub source_evidence_records: u64,
+    pub reported_count_records: u64,
+}
+fn account_losses(
+    record: &PlayableRecord,
+    policy: LossPolicy,
+    report: &mut ExportReport,
+) -> LResult<()> {
+    let a = &record.attributes;
+    let extra = a.additional.as_deref();
+    if extra.is_some_and(|m| !m.undecodable_text.is_empty()) {
+        // Loss of source evidence is not approval to erase undecodable semantic text.
+        return Err(unsupported("SCID4 undecodable text"));
+    }
+    let evidence = a.provenance.is_some() || extra.is_some_and(|m| !m.provenance.is_empty());
+    let generated_count = ReportedCount {
+        value: record.game.header.mainline_plies & 1023,
+        unit: CountUnit::Plies,
+        precision: CountPrecision::Modulo(std::num::NonZeroU32::new(1024).unwrap()),
+    };
+    let counts = extra.is_some_and(|m| {
+        !matches!(m.count(CountUnit::Plies), Fact::Unsupported)
+            && m.count(CountUnit::Plies) != Fact::Value(generated_count)
+            || !matches!(m.count(CountUnit::FullMoves), Fact::Unsupported)
+    });
+    if evidence && !policy.source_evidence {
+        return Err(unsupported(
+            "SCID4 source evidence requires explicit approval",
+        ));
+    }
+    if counts && !policy.reported_count {
+        return Err(unsupported(
+            "SCID4 reported count change requires explicit approval",
+        ));
+    }
+    report.source_evidence_records += u64::from(evidence);
+    report.reported_count_records += u64::from(counts);
+    Ok(())
 }
 #[derive(Default)]
 struct EncodeScratch {
@@ -249,6 +298,20 @@ impl EncodeScratch {
         Ok(())
     }
     fn prepare(&mut self, record: &PlayableRecord, cancel: &Cancel) -> LResult<Entry> {
+        self.prepare_with_policy(
+            record,
+            cancel,
+            LossPolicy::default(),
+            &mut ExportReport::default(),
+        )
+    }
+    fn prepare_with_policy(
+        &mut self,
+        record: &PlayableRecord,
+        cancel: &Cancel,
+        policy: LossPolicy,
+        report: &mut ExportReport,
+    ) -> LResult<Entry> {
         let game = &record.game;
         let a = &record.attributes;
         let h = &game.header;
@@ -263,21 +326,11 @@ impl EncodeScratch {
             || a.round.is_some()
             || a.subround.is_some()
             || a.moves.is_some()
-            || a.provenance.is_some()
             || matches!(a.time_controls, Fact::Value(_) | Fact::Undecodable)
         {
             return Err(unsupported("SCID4 supplemental record attributes"));
         }
-        if let Some(extra) = &a.additional
-            && (!extra.provenance.is_empty()
-                || !extra.undecodable_text.is_empty()
-                || extra
-                    .counts
-                    .iter()
-                    .any(|v| matches!(v, Fact::Value(_) | Fact::Undecodable)))
-        {
-            return Err(unsupported("SCID4 source evidence or reported count"));
-        }
+        account_losses(record, policy, report)?;
         if h.mainline_plies as usize != game.line.moves.len() {
             return Err(invalid("mainline ply count mismatch"));
         }
@@ -521,6 +574,14 @@ pub(crate) fn create4<R: std::borrow::Borrow<PlayableRecord>>(
     records: impl IntoIterator<Item = LResult<R>>,
     cancel: &Cancel,
 ) -> LResult<u64> {
+    Ok(create4_with_policy(dest, records, cancel, LossPolicy::default())?.records)
+}
+pub(crate) fn create4_with_policy<R: std::borrow::Borrow<PlayableRecord>>(
+    dest: &Path,
+    records: impl IntoIterator<Item = LResult<R>>,
+    cancel: &Cancel,
+    policy: LossPolicy,
+) -> LResult<ExportReport> {
     if dest.exists() {
         return Err(LogicalError::Conflict);
     }
@@ -554,6 +615,7 @@ pub(crate) fn create4<R: std::borrow::Borrow<PlayableRecord>>(
     let mut scratch = EncodeScratch::default();
     let mut offset = 0u64;
     let mut count = 0u32;
+    let mut report = ExportReport::default();
     for record in records {
         cancel.check()?;
         let item = record?;
@@ -561,7 +623,7 @@ pub(crate) fn create4<R: std::borrow::Borrow<PlayableRecord>>(
         if count >= 0xfffffe {
             return Err(LogicalError::ResourceLimit);
         }
-        let mut e = scratch.prepare(record, cancel)?;
+        let mut e = scratch.prepare_with_policy(record, cancel, policy, &mut report)?;
         names.assign(&mut e, &record.game)?;
         let room = (1u64 << 17) - (offset % (1u64 << 17));
         if room < u64::from(e.length) {
@@ -622,7 +684,8 @@ pub(crate) fn create4<R: std::borrow::Borrow<PlayableRecord>>(
         }
         installed.push(target);
     }
-    Ok(u64::from(count))
+    report.records = u64::from(count);
+    Ok(report)
 }
 
 #[cfg(test)]
@@ -703,6 +766,63 @@ mod tests {
         )
         .unwrap();
         assert_eq!((m, c), (1, 2));
+    }
+    #[test]
+    fn source_count_and_provenance_losses_are_separate() {
+        use chessdb::metadata::{AdditionalMetadata, SourceProvenance};
+        let mut record = sample();
+        let mut m = AdditionalMetadata::default();
+        m.counts[0] = Fact::Value(ReportedCount {
+            value: 1,
+            unit: CountUnit::Plies,
+            precision: CountPrecision::Modulo(std::num::NonZeroU32::new(1024).unwrap()),
+        });
+        record.attributes.additional = Some(Box::new(m));
+        let mut report = ExportReport::default();
+        let mut scratch = EncodeScratch::default();
+        assert!(scratch.prepare(&record, &Cancel::default()).is_ok());
+        record.attributes.provenance =
+            Some(SourceProvenance::new("example.native", "index", 1, None, b"raw").unwrap());
+        assert!(scratch.prepare(&record, &Cancel::default()).is_err());
+        let approve = LossPolicy {
+            source_evidence: true,
+            reported_count: false,
+        };
+        scratch
+            .prepare_with_policy(&record, &Cancel::default(), approve, &mut report)
+            .unwrap();
+        assert_eq!(report.source_evidence_records, 1);
+        assert_eq!(report.reported_count_records, 0);
+        record.attributes.additional.as_mut().unwrap().counts[0] = Fact::Value(ReportedCount {
+            value: 1,
+            unit: CountUnit::Plies,
+            precision: CountPrecision::Exact,
+        });
+        assert!(
+            scratch
+                .prepare_with_policy(&record, &Cancel::default(), approve, &mut report)
+                .is_err()
+        );
+        let both = LossPolicy {
+            source_evidence: true,
+            reported_count: true,
+        };
+        scratch
+            .prepare_with_policy(&record, &Cancel::default(), both, &mut report)
+            .unwrap();
+        assert_eq!(report.reported_count_records, 1);
+        record
+            .attributes
+            .additional
+            .as_mut()
+            .unwrap()
+            .undecodable_text
+            .push(chessdb::metadata::TextField::White);
+        assert!(
+            scratch
+                .prepare_with_policy(&record, &Cancel::default(), both, &mut report)
+                .is_err()
+        );
     }
     #[test]
     fn staged_writer_refuses_collisions_and_loss() {

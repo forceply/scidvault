@@ -790,6 +790,33 @@ mod tests {
                 let mut expected = g.game.clone();
                 expected.header.id = GameId(0);
                 assert_eq!(r.record.game, expected);
+                // Native-to-native logical export without stripping attributes
+                // or cloning the move tree. The destination receives a new ID;
+                // source provenance loss is explicitly authorized and counted.
+                let dest = tmp.0.join("logical-copy");
+                let policy = crate::codec::logical_writer::LossPolicy {
+                    source_evidence: true,
+                    reported_count: false,
+                };
+                let report = crate::codec::logical_writer::create4_with_policy(
+                    &dest,
+                    [Ok(&r.record)],
+                    &cancel,
+                    policy,
+                )?;
+                assert_eq!(report.records, 1);
+                assert_eq!(report.source_evidence_records, 1);
+                assert_eq!(report.reported_count_records, 0);
+                let copy = Database::open(&dest.join("database.si4"), limits)?;
+                copy.read(&cancel, |cs| {
+                    let result = cs.read_record(GameId(0), &mut Scratch::default())?;
+                    assert_eq!(result.record.game, expected);
+                    assert_eq!(
+                        result.record.attributes.additional,
+                        r.record.attributes.additional
+                    );
+                    Ok(())
+                })?;
                 assert_eq!(
                     r.coverage.summary().inventory(),
                     annotation::Inventory::NativeSource
