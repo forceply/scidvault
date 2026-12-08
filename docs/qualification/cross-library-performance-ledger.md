@@ -254,3 +254,58 @@ page, opening rows and statistics parity. No claim that differences
 between separate local runs isolate code changes. All 53 local
 tests and strict Clippy pass. Need independent large-corpus and
 unprepared regression qualification before release acceptance.
+
+## F12: reuse exact metadata candidate selection for opening queries
+
+Opening count, statistics and ranked/ID rows previously performed
+the same metadata scan even after the handle had prepared postings.
+Refactored single-list and two-clause exact name candidate selection
+into a borrowed candidate cursor shared by header intersection and
+opening traversal. Preserve shared validation before selection, missing
+and undecodable fallback, sorted source IDs, cancellation during skewed
+and linear intersection, cursor binding, whole-selection totals and
+actual continuation rows. No new persistent accelerator or intermediate
+result vector. Count-only opening execution now reuses a certified
+membership proof or exact prefix membership; it never constructs a
+fake row or decodes an unnecessary next move. Unprepared paths still
+validate complete bodies.
+
+Local paired official 1339-game fixture with explicit Latin1
+interpretation (not inferred source encoding): both arms prepared
+reachability; only one prepares metadata postings. One-time postings
+build 608.579 us, 92,316 B. Initial opening count: player
+1090.89->14.94 us, event 198.33->12.87, both-player
+1130.56->19.42, player/event 1102.27->16.90. Each had one match.
+Initial opening statistics player 1574.25->47.70 us,
+both-player 1123.33->38.38. Complete ID/ranked row enumeration,
+cursor/total and aggregate parity. In strict UTF8 interpretation,
+player-containing queries returned identical explicit corrupt-metadata
+errors; retained error receipts, no silent decoding. Hosted UTF8
+qualification rejects unexpected errors. Complete ranked enumeration
+through 10k matches, first two ranked pages above that bound.
+Local count-only proof: initial unprepared 17.697 ms -> prepared
+43.37 us, 1339 matches; preparation 16.335 ms, 168 B. Distinct runs
+are not paired revision comparisons.
+
+F13 independent unprepared session regression control: local 30
+randomized A/A2/B process rounds, independently built fbe9adf baseline
+and candidate with same compiler, LTO off/codegen-units 16/jobs 2.
+Exact digest of counts, continuation aggregates, first opening rows
+and exact query IDs; pre/post source hashes agree. Paired B/A:
+exact count 0.9671, opening count 0.9698, opening statistics 0.9553,
+opening first 0.9681, exact first 0.9622, metadata count 1.0193.
+A2/A metadata 0.9941; candidate metadata p95 290.070 us vs
+baseline 416.820 us. Small median metadata regression remains open;
+no waiver from local evidence. Raw samples retained. Add same
+independent control to real 100k comparison. Million-game gate
+remains explicit milestone/manual plus scale-harness changes, to avoid
+duplicating expensive full-scale runs on every source edit.
+
+Earlier independent integrated-reachability run 48023946626
+passed; rich 1k exact count initial 18.508->0.0245 ms, e4
+18.544->2.276, d4 18.488->2.793, c4 18.511->2.721.
+Three of five authored games certified; custom starts retain fallback.
+Prefix candidate independent conformance 48025555796 passed.
+F12/F13 local test and lint gates pass, larger performance qualification
+pending. Transfer candidate-selection reuse and separate count proof
+to CBVault/PlyByte/ChessDB WIP, evaluate existing equivalents first.

@@ -1,0 +1,6 @@
+player/initial: equal error Corrupt("metadata field")
+player/e4: equal error Corrupt("metadata field")
+both-players/initial: equal error Corrupt("metadata field")
+both-players/e4: equal error Corrupt("metadata field")
+player-event/initial: equal error Corrupt("metadata field")
+player-event/e4: equal error Corrupt("metadata field")

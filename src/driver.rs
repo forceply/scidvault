@@ -690,8 +690,45 @@ impl SearchCount for Session<'_> {
     }
 }
 impl Session<'_> {
-    /// The callback receives exactly one occurrence for each qualifying game.
-    /// Returning false stops a count-free ordered page after its extra row.
+    /// Reuse borrowed metadata posting candidates where exact native
+    /// resolution is available. Otherwise preserve shared metadata evaluation
+    /// and error order. No intermediate result vector or repeated name fold.
+    fn visit_opening_candidates(
+        &self,
+        query: &Query,
+        start: usize,
+        cancel: Cancellation<'_>,
+        mut visit: impl FnMut(usize, crate::codec::IndexRecord<'_>) -> Result<bool>,
+    ) -> Result<()> {
+        cancel.check()?;
+        let selection = crate::opening::Selection::new(query)?;
+        if let Some(candidates) = self
+            .headers
+            .candidates(query, self.accelerator.get(), cancel)?
+        {
+            let mut cursor = candidates.from(start);
+            while let Some(id) = cursor.next(cancel)? {
+                let i = id as usize;
+                let h = self.source.header(i).ok_or(Error::NotFound)?;
+                if !visit(i, h)? {
+                    break;
+                }
+            }
+        } else {
+            let mut text = String::new();
+            for i in start..self.source.len() {
+                cancel.check()?;
+                let h = self.source.header(i).ok_or(Error::NotFound)?;
+                if selection.accepts(h, self.source.names(), &mut text)? && !visit(i, h)? {
+                    break;
+                }
+            }
+        }
+        cancel.check()?;
+        Ok(())
+    }
+    /// One actual first-mainline row for each qualifying record. No
+    /// positive proof is substituted for a continuation-bearing row.
     fn visit_opening(
         &self,
         query: &Query,
@@ -700,26 +737,19 @@ impl Session<'_> {
         mut visit: impl FnMut(query::ExplorerRow, HeaderView<'_>) -> Result<bool>,
     ) -> Result<()> {
         self.cancel.check()?;
-        let selection = crate::opening::Selection::new(query)?;
         let certified = self
             .reachability
             .get()
             .map(|bits| (bits, crate::codec::reachability::Probe::new(target)));
         let mut scratch = crate::codec::Scratch::default();
-        let mut text = String::new();
         let stopped = || self.cancel.check().is_err();
         let cancel = Cancellation(Some(&stopped));
         let mut reader = self.source.sequential(1 << 20).map_err(source_error)?;
-        for i in start..self.source.len() {
-            cancel.check()?;
-            let h = self.source.header(i).ok_or(Error::NotFound)?;
-            if !selection.accepts(h, self.source.names(), &mut text)? {
-                continue;
-            }
+        self.visit_opening_candidates(query, start, cancel, |i, h| {
             if let Some((bits, probe)) = certified
                 && bits.excludes(i, h, probe)
             {
-                continue;
+                return Ok(true);
             }
             let body = reader.record_bytes(i).map_err(source_error)?;
             let row = if certified.is_some_and(|(bits, _)| bits.contains(i)) {
@@ -733,13 +763,11 @@ impl Session<'_> {
             } else {
                 crate::opening::first(GameId(i as u64), body, target, &mut scratch, cancel)?
             };
-            if let Some(row) = row
-                && !visit(row, HeaderView::new(h, self.source.names()))?
-            {
-                break;
+            match row {
+                Some(row) => visit(row, HeaderView::new(h, self.source.names())),
+                None => Ok(true),
             }
-        }
-        self.cancel.check()
+        })
     }
 }
 impl OpeningStatistics for Session<'_> {
@@ -773,8 +801,31 @@ impl OpeningCount for Session<'_> {
     fn opening_count(&self, query: &Query, target: &query::ExactPosition) -> Result<u64> {
         let selection = query.clone().with_sort(Sort::Id);
         let mut total = 0u64;
-        self.visit_opening(&selection, target, 0, |_, _| {
-            total = total.checked_add(1).ok_or(Error::ResourceLimit)?;
+        let stopped = || self.cancel.check().is_err();
+        let cancel = Cancellation(Some(&stopped));
+        let certified = self
+            .reachability
+            .get()
+            .map(|bits| (bits, crate::codec::reachability::Probe::new(target)));
+        let mut scratch = crate::codec::Scratch::default();
+        let mut reader = self.source.sequential(1 << 20).map_err(source_error)?;
+        self.visit_opening_candidates(&selection, 0, cancel, |i, h| {
+            let known = certified.and_then(|(bits, probe)| bits.membership(i, h, probe));
+            let yes = match known {
+                Some(yes) => yes,
+                None => {
+                    let body = reader.record_bytes(i).map_err(source_error)?;
+                    if certified.is_some_and(|(bits, _)| bits.contains(i)) {
+                        search::native_exact_certified(body, target, &mut scratch, cancel)?
+                    } else {
+                        crate::opening::first(GameId(i as u64), body, target, &mut scratch, cancel)?
+                            .is_some()
+                    }
+                }
+            };
+            if yes {
+                total = total.checked_add(1).ok_or(Error::ResourceLimit)?;
+            }
             Ok(true)
         })?;
         Ok(total)
@@ -1185,6 +1236,25 @@ mod tests {
                 let start = ExactPosition::from_board(&gigachess::Board::startpos());
                 let q = Query::new(Expr::True);
                 let stats = s.opening_statistics(&q, &start)?;
+                let other = Database::open(&tmp.0.join("database.si4"), limits)?;
+                let filtered = Query::new(name(TextField::White).or(name(TextField::Black)));
+                let expected = other.read(&cancel, |o| o.opening_statistics(&filtered, &start))?;
+                let actual = s.opening_statistics(&filtered, &start)?;
+                assert_eq!(actual.continuations, expected.continuations);
+                assert_eq!(actual.total, expected.total);
+                assert_eq!(s.opening_count(&filtered, &start)?, expected.total);
+                let one = PageRequest::new(1)?.with_total();
+                let a = other.read(&cancel, |o| o.opening_rows(&filtered, &start, &one))?;
+                let filtered_rows = s.opening_rows(&filtered, &start, &one)?;
+                assert_eq!(a.rows, filtered_rows.rows);
+                assert_eq!(a.page.exact_total, filtered_rows.page.exact_total);
+                let b2 = s.opening_rows(
+                    &filtered,
+                    &start,
+                    &PageRequest::new(1)?.after(filtered_rows.page.next.unwrap()),
+                )?;
+                assert_eq!(b2.rows[0].id, GameId(2));
+
                 let exact = |position: ExactPosition| -> Result<Query> {
                     Ok(Query::new(Expr::atom(RecordAtom::Exists(
                         PositionSearch::new(

@@ -60,6 +60,77 @@ impl Accelerator {
                 .sum::<usize>()
     }
 }
+/// Borrowed, exact active-record candidate set, only after the shared
+/// predicate has been validated and native name resolution is unambiguous.
+pub(crate) enum Candidates<'a> {
+    Single(&'a [u32]),
+    Both(&'a [u32], &'a [u32]),
+}
+impl<'a> Candidates<'a> {
+    pub fn from(self, start: usize) -> CandidateCursor<'a> {
+        let skip = |list: &'a [u32]| &list[list.partition_point(|&id| (id as usize) < start)..];
+        match self {
+            Self::Single(a) => CandidateCursor {
+                a: skip(a),
+                b: None,
+                skewed: false,
+            },
+            Self::Both(a, b) => {
+                let (mut a, mut b) = (skip(a), skip(b));
+                if a.len() > b.len() {
+                    std::mem::swap(&mut a, &mut b);
+                }
+                CandidateCursor {
+                    a,
+                    b: Some(b),
+                    skewed: b.len() > a.len().saturating_mul(8),
+                }
+            }
+        }
+    }
+}
+pub(crate) struct CandidateCursor<'a> {
+    a: &'a [u32],
+    b: Option<&'a [u32]>,
+    skewed: bool,
+}
+impl CandidateCursor<'_> {
+    pub fn next(&mut self, cancel: Cancellation<'_>) -> Result<Option<u32>> {
+        if self.b.is_none() {
+            cancel.check()?;
+            return Ok(self.a.split_first().map(|(&id, rest)| {
+                self.a = rest;
+                id
+            }));
+        }
+        let b = self.b.as_mut().unwrap();
+        while let Some((&id, rest)) = self.a.split_first() {
+            self.a = rest;
+            cancel.check()?;
+            if self.skewed {
+                *b = &b[b.partition_point(|&other| other < id)..];
+            } else {
+                let mut skipped = 0;
+                while b.first().is_some_and(|&other| other < id) {
+                    *b = &b[1..];
+                    skipped += 1;
+                    if skipped & 63 == 0 {
+                        cancel.check()?;
+                    }
+                }
+            }
+            let Some(&other) = b.first() else {
+                self.a = &[];
+                break;
+            };
+            if other == id {
+                return Ok(Some(id));
+            }
+        }
+        cancel.check()?;
+        Ok(None)
+    }
+}
 pub(crate) struct HeaderEngine<'s, 'data> {
     index: &'s Index<'data>,
     names: &'s Names,
@@ -157,31 +228,16 @@ impl<'s, 'data> HeaderEngine<'s, 'data> {
                 )
                 .map(Some);
         }
-        let Some(accelerator) = accelerator else {
+        let Some(candidates) = self.candidates(query, accelerator, cancel)? else {
             return Ok(None);
         };
-        // Two independently resolved positive name clauses. Resolve both
-        // before using the intersection: an undecodable or ambiguous name
-        // inventory must retain the complete semantic fallback.
-        if let Expr::All(clauses) = query.expression()
-            && clauses.len() == 2
-            && let (Some(a), Some(b)) = (name_shape(&clauses[0]), name_shape(&clauses[1]))
-        {
-            let Some(a) = self.resolve_list(accelerator, a, cancel)? else {
-                return Ok(None);
-            };
-            let Some(b) = self.resolve_list(accelerator, b, cancel)? else {
-                return Ok(None);
-            };
-            return self
-                .intersection_page(query, request, cancel, after, a, b)
-                .map(Some);
-        }
-        let Some(shape) = name_shape(query.expression()) else {
-            return Ok(None);
-        };
-        let Some(list) = self.resolve_list(accelerator, shape, cancel)? else {
-            return Ok(None);
+        let list = match candidates {
+            Candidates::Single(list) => list,
+            Candidates::Both(a, b) => {
+                return self
+                    .intersection_page(query, request, cancel, after, a, b)
+                    .map(Some);
+            }
         };
         let start = list.partition_point(|&id| after.is_some_and(|a| u64::from(id) <= a));
         let slice = &list[start..];
@@ -208,6 +264,38 @@ impl<'s, 'data> HeaderEngine<'s, 'data> {
                 request.wants_total().then_some(list.len() as u64),
             )
             .map(Some)
+    }
+    /// Caller has performed shared capability/projection preflight.
+    /// Sort does not affect the candidate set; ranked consumers must still
+    /// apply the shared sorting/cursor contract to the selected records.
+    pub fn candidates<'a>(
+        &self,
+        query: &Query,
+        accelerator: Option<&'a Accelerator>,
+        cancel: Cancellation<'_>,
+    ) -> Result<Option<Candidates<'a>>> {
+        cancel.check()?;
+        let Some(accelerator) = accelerator else {
+            return Ok(None);
+        };
+        if let Expr::All(clauses) = query.expression()
+            && clauses.len() == 2
+            && let (Some(a), Some(b)) = (name_shape(&clauses[0]), name_shape(&clauses[1]))
+        {
+            let Some(a) = self.resolve_list(accelerator, a, cancel)? else {
+                return Ok(None);
+            };
+            let Some(b) = self.resolve_list(accelerator, b, cancel)? else {
+                return Ok(None);
+            };
+            return Ok(Some(Candidates::Both(a, b)));
+        }
+        let Some(shape) = name_shape(query.expression()) else {
+            return Ok(None);
+        };
+        Ok(self
+            .resolve_list(accelerator, shape, cancel)?
+            .map(Candidates::Single))
     }
     fn resolve_list<'a>(
         &self,
@@ -248,44 +336,23 @@ impl<'s, 'data> HeaderEngine<'s, 'data> {
         request: &PageRequest,
         cancel: Cancellation<'_>,
         after: Option<u64>,
-        mut a: &'a [u32],
-        mut b: &'a [u32],
+        a: &'a [u32],
+        b: &'a [u32],
     ) -> Result<Page> {
-        if !request.wants_total() {
-            a = &a[a.partition_point(|&id| after.is_some_and(|v| u64::from(id) <= v))..];
-            b = &b[b.partition_point(|&id| after.is_some_and(|v| u64::from(id) <= v))..];
-        }
+        let start = if request.wants_total() {
+            0
+        } else {
+            after.map_or(0, |id| {
+                usize::try_from(id.saturating_add(1)).unwrap_or(usize::MAX)
+            })
+        };
+        let mut candidates = Candidates::Both(a, b).from(start);
         let mut keys = Vec::new();
         keys.try_reserve_exact(request.limit().min(a.len()).min(b.len()))
             .map_err(|_| QueryError::ResourceLimit)?;
         let mut total = 0u64;
         let mut more = false;
-        if a.len() > b.len() {
-            std::mem::swap(&mut a, &mut b);
-        }
-        // Monotonic binary range advance for skewed posting lengths;
-        // linear merge for comparable lists. No materialized ID union.
-        let skewed = b.len() > a.len().saturating_mul(8);
-        for &id in a {
-            cancel.check()?;
-            if skewed {
-                b = &b[b.partition_point(|&other| other < id)..];
-            } else {
-                let mut skipped = 0usize;
-                while b.first().is_some_and(|&other| other < id) {
-                    b = &b[1..];
-                    skipped += 1;
-                    if skipped & 63 == 0 {
-                        cancel.check()?;
-                    }
-                }
-            }
-            let Some(&other) = b.first() else {
-                break;
-            };
-            if other != id {
-                continue;
-            }
+        while let Some(id) = candidates.next(cancel)? {
             if request.wants_total() {
                 total += 1;
             }
