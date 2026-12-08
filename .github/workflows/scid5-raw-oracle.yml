@@ -1,5 +1,13 @@
 name: SCID5 independent raw-field oracle
 on:
+  push:
+    branches: ['openspec/add-scid5-read-support']
+    paths:
+      - '.github/workflows/scid5-raw-oracle.yml'
+      - 'scripts/scid5/raw_oracle.sh'
+      - 'scripts/scid5/compare_raw_oracle.mjs'
+      - 'examples/scid5_research.rs'
+      - 'src/research/scid5.rs'
   workflow_dispatch:
 permissions:
   contents: read
