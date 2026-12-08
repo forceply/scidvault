@@ -5,7 +5,7 @@ work="$(mktemp -d "${RUNNER_TEMP:?}/writer-regression.XXXXXX")"
 trap 'git worktree remove --force "$work/base" 2>/dev/null || true; rm -rf "$work"' EXIT
 mkdir -p evidence
 export CARGO_BUILD_JOBS=2 CARGO_INCREMENTAL=0 CARGO_PROFILE_RELEASE_LTO=false CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16
-base=136099b8504b73a22b047733d8c41956a3ff524c
+base=7fddfa3f5f80b352dd4bec0cade137cabcdef941
 writer=4a0d935680980ef135db089d7292bac18f76b1ca
 { rustc -vV; cargo -V; uname -a; lscpu; free -m; printf 'baseline=%s\noracle=%s\n' "$base" "$writer"; git rev-parse HEAD; } > evidence/environment.txt
 git fetch --depth=1 origin "$base"
