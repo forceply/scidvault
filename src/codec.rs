@@ -987,14 +987,23 @@ pub(crate) fn scan_cancelable<'a>(
     bytes: &'a [u8],
     scratch: &mut Scratch,
     stop: Option<&dyn Fn() -> bool>,
+    visit: impl for<'b> FnMut(Event<'a, 'b>),
+) -> Result<()> {
+    scan_variant_cancelable::<false>(bytes, scratch, false, stop, visit)
+}
+pub(crate) fn scan_variant_cancelable<'a, const SI5: bool>(
+    bytes: &'a [u8],
+    scratch: &mut Scratch,
+    chess960: bool,
+    stop: Option<&dyn Fn() -> bool>,
     mut visit: impl for<'b> FnMut(Event<'a, 'b>),
 ) -> Result<()> {
     match stop {
-        Some(stop) => scan_control::<false, true, false>(bytes, scratch, false, stop, |event| {
+        Some(stop) => scan_control::<SI5, true, false>(bytes, scratch, chess960, stop, |event| {
             visit(event);
             false
         }),
-        None => scan(bytes, scratch, visit),
+        None => scan_with_variant::<SI5>(bytes, scratch, chess960, visit),
     }
 }
 /// Prefix traversal for a body already fully validated under an immutable

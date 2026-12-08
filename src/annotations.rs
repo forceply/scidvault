@@ -78,6 +78,23 @@ impl Scratch {
         scans: &mut Vec<Scan<'p>>,
         results: &mut Vec<Result<Truth>>,
         cancel: Cancellation<'_>,
+        physical: impl for<'a, 'b> FnMut(&Event<'a, 'b>),
+    ) -> Result<()> {
+        self.scan_variant_with_physical::<false>(
+            body, encoding, false, predicates, scans, results, cancel, physical,
+        )
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub fn scan_variant_with_physical<'p, const SI5: bool>(
+        &mut self,
+        body: &[u8],
+        encoding: codec::TextEncoding,
+        chess960: bool,
+        predicates: &[&'p Compiled],
+        scans: &mut Vec<Scan<'p>>,
+        results: &mut Vec<Result<Truth>>,
+        cancel: Cancellation<'_>,
         mut physical: impl for<'a, 'b> FnMut(&Event<'a, 'b>),
     ) -> Result<()> {
         self.targets.clear();
@@ -92,9 +109,10 @@ impl Scratch {
         scans.extend(predicates.iter().map(|p| p.scan()));
         let needs_text = predicates.iter().any(|p| p.demand().text);
         let mut failure = None;
-        let decoded = codec::scan_annotated_cancelable(
+        let decoded = codec::scan_annotated_variant_cancelable::<SI5>(
             body,
             &mut self.decoder,
+            chess960,
             cancel.0.map(|f| f as &dyn Fn() -> bool),
             |item| {
                 if failure.is_some() {

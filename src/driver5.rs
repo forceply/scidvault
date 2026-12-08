@@ -2,7 +2,7 @@
 //! No public format activation or unsupported query/search profile is implied.
 use crate::{
     codec,
-    driver::{new_snapshot, ordered_page, selection, source_error},
+    driver::{SessionCaps, new_snapshot, ordered_page, selection, source_error},
     logical_reader,
     metadata_projection::HeaderView5,
     search, source5,
@@ -15,10 +15,14 @@ use chessdb::{
     },
     metadata::Field,
     profile::{Profile, SupportedProfile},
-    query::{Cancellation, Capabilities, Eligibility, Page, PageRequest, RecordKind, Snapshot},
+    query::{
+        self, Cancellation, Capabilities, Eligibility, Page, PageRequest, Query, QueryError,
+        QueryPages, QueryWitnesses, RecordKind, Snapshot, Sort, Witness,
+    },
     read::{
         Consistency, Database as DatabaseContract, DriverDescriptor, ReadRecord, RecordBrowse,
-        RecordCatalogue, RecordRead, RecordStream, Session as SessionContract, VisitError,
+        RecordCatalogue, RecordRead, RecordStream, SearchCount, Session as SessionContract,
+        VisitError,
     },
     record::{Cancel, Error},
 };
@@ -85,12 +89,15 @@ impl DatabaseContract for Database5 {
     }
 }
 
-const PROFILES: [SupportedProfile; 5] = [
+const PROFILES: [SupportedProfile; 8] = [
     SupportedProfile::experimental(Profile::RecordBrowse),
     SupportedProfile::experimental(Profile::RecordRead),
     SupportedProfile::experimental(Profile::HeaderProjection),
     SupportedProfile::experimental(Profile::LifecycleRead),
     SupportedProfile::experimental(Profile::RecordStream),
+    SupportedProfile::experimental(Profile::QueryPages),
+    SupportedProfile::experimental(Profile::QueryCount),
+    SupportedProfile::experimental(Profile::QueryWitnesses),
 ];
 
 impl Session5<'_> {
@@ -272,6 +279,100 @@ impl LifecycleRead for Session5<'_> {
         self.read_any(id, scratch)
     }
 }
+impl QueryPages for Session5<'_> {
+    fn capabilities(&self) -> impl Capabilities + '_ {
+        SessionCaps { witnesses: false }
+    }
+    fn page(&self, query: &Query, request: &PageRequest, cancel: Cancellation<'_>) -> Result<Page> {
+        let stop = || self.cancel.check().is_err() || cancel.check().is_err();
+        let cancel = Cancellation(Some(&stop));
+        cancel.check()?;
+        query::validate_capabilities(query, &self.capabilities())?;
+        let plan = search::compile_reference(query)?;
+        let mut executor = search::Executor::shared(&plan);
+        let mut scratch = source5::Scratch::default();
+        ordered_page(
+            self.snapshot,
+            query,
+            request,
+            self.source.len(),
+            cancel,
+            |i| {
+                let id = GameId(i as u64);
+                let view = self.header(id)?;
+                let mut error = None;
+                let result = executor.evaluate5(
+                    id,
+                    &view,
+                    self.source.encoding(),
+                    || {
+                        self.source.record_bytes(i, &mut scratch).map_err(|e| {
+                            error = Some(e);
+                            QueryError::Backend("SCID5 body read")
+                        })
+                    },
+                    cancel,
+                );
+                if let Some(e) = error {
+                    return Err(source_error(e));
+                }
+                Ok(result?.0)
+            },
+            |i, sort| Ok(sort.key(GameId(i as u64), &self.header(GameId(i as u64))?)?),
+        )
+    }
+}
+impl SearchCount for Session5<'_> {
+    fn query_count(&self, query: &Query) -> Result<u64> {
+        self.page(
+            &query.clone().with_sort(Sort::Id),
+            &PageRequest::count_only(),
+            Cancellation::default(),
+        )?
+        .exact_total
+        .ok_or(Error::Internal("SCID count".into()))
+    }
+}
+impl QueryWitnesses for Session5<'_> {
+    fn witness_capabilities(&self) -> impl Capabilities + '_ {
+        SessionCaps { witnesses: true }
+    }
+    fn record_witnesses(
+        &self,
+        id: GameId,
+        query: &Query,
+        cancel: Cancellation<'_>,
+    ) -> Result<Option<Vec<Witness>>> {
+        let stop = || self.cancel.check().is_err() || cancel.check().is_err();
+        let cancel = Cancellation(Some(&stop));
+        cancel.check()?;
+        query::validate_capabilities(query, &self.witness_capabilities())?;
+        let i = self.slot(id)?;
+        let view = self.header(id)?;
+        let plan = search::compile_reference(query)?;
+        let mut executor = search::Executor::shared(&plan);
+        let mut scratch = source5::Scratch::default();
+        let mut error = None;
+        let result = executor.evaluate5(
+            id,
+            &view,
+            self.source.encoding(),
+            || {
+                self.source.record_bytes(i, &mut scratch).map_err(|e| {
+                    error = Some(e);
+                    QueryError::Backend("SCID5 body read")
+                })
+            },
+            cancel,
+        );
+        if let Some(e) = error {
+            return Err(source_error(e));
+        }
+        let (yes, witnesses) = result?;
+        Ok(yes.then(|| witnesses.to_vec()))
+    }
+}
+
 impl RecordStream for Session5<'_> {
     type Coverage = logical_reader::Coverage;
     fn stream_records<V>(
@@ -510,6 +611,98 @@ mod tests {
                 .browse(Eligibility::Games, &PageRequest::new(1)?.after(cursor))),
             Err(Error::StaleCursor)
         ));
+    }
+
+    #[test]
+    fn shared_variant_queries_match_owned_native_board_replay() {
+        use chessdb::{
+            MoveNumbering,
+            annotation::{Criterion, Predicate, Scope},
+            query::{
+                BoardAtom, ExactPosition, Expr, PositionSearch, Projection, RecordAtom,
+                VariationScope, Window,
+            },
+        };
+        let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("scripts/scid5/fixtures/geometry-48130628491/geometry.si5");
+        let cancel = Cancel::default();
+        let db = open(&path, &cancel).unwrap();
+        db.read(&cancel, |s| {
+            let mut scratch = Scratch5::default();
+            let first = s.read_record(GameId(0), &mut scratch)?;
+            let mut board = first.record.game.start.board()?;
+            board
+                .play(gigachess::Move::from_word(
+                    first.record.game.line.moves[0].word,
+                ))
+                .unwrap();
+            let target = ExactPosition::from_board(&board);
+            let mut expected = Vec::new();
+            for i in 0..112 {
+                let id = GameId(i);
+                let r = s.read_record(id, &mut scratch)?;
+                let mut b = r.record.game.start.board()?;
+                let mut hits = Vec::new();
+                for (ply, m) in r.record.game.line.moves.iter().enumerate() {
+                    if target.holds(&b) {
+                        hits.push((ply as u32, Some(m.word)));
+                    }
+                    b.play(gigachess::Move::from_word(m.word)).unwrap();
+                }
+                if target.holds(&b) {
+                    hits.push((r.record.game.line.moves.len() as u32, None));
+                }
+                if !hits.is_empty() {
+                    expected.push((id, hits));
+                }
+            }
+            assert!(expected.iter().any(|(id, _)| *id == GameId(0)));
+            for scope in [VariationScope::Mainline, VariationScope::AllVariations] {
+                let q = Query::new(Expr::atom(RecordAtom::Exists(PositionSearch::new(
+                    Expr::atom(BoardAtom::Exact(target.clone())),
+                    Window::new(1, u16::MAX, 1, MoveNumbering::Relative, scope)?,
+                )?)));
+                let page = s.page(
+                    &q,
+                    &PageRequest::new(112)?.with_total(),
+                    Cancellation::default(),
+                )?;
+                assert_eq!(
+                    page.ids,
+                    expected.iter().map(|(id, _)| *id).collect::<Vec<_>>()
+                );
+                assert_eq!(page.exact_total, Some(expected.len() as u64));
+                assert_eq!(s.query_count(&q)?, expected.len() as u64);
+                let q = q.with_projection(Projection::AllWitnesses);
+                for (id, hits) in &expected {
+                    let witnesses = s
+                        .record_witnesses(*id, &q, Cancellation::default())?
+                        .unwrap();
+                    assert!(
+                        witnesses
+                            .iter()
+                            .all(|w| w.variation.is_empty() && w.game == *id)
+                    );
+                    assert_eq!(
+                        witnesses
+                            .iter()
+                            .map(|w| (w.ply, w.next))
+                            .collect::<Vec<_>>(),
+                        *hits
+                    );
+                }
+            }
+            let q = Query::new(Expr::atom(RecordAtom::Annotation(Predicate::new(
+                Scope::Initial,
+                Criterion::Text {
+                    value: "initial".into(),
+                    mode: chessdb::text::TextMatch::Contains,
+                },
+            ))));
+            assert_eq!(s.query_count(&q)?, 112);
+            Ok(())
+        })
+        .unwrap();
     }
 
     #[test]

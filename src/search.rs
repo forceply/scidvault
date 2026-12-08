@@ -4,7 +4,7 @@ use chessdb_exec::query::ReplayPlan;
 
 use crate::{
     codec::{self, Event, IndexRecord, Names},
-    metadata_projection::HeaderView,
+    metadata_projection::{HeaderView, HeaderView5},
 };
 use chessdb::{
     GameId, MoveNumbering, OccurrenceRef,
@@ -271,12 +271,13 @@ pub(crate) struct Executor<'a> {
     annotation_results: Vec<chessdb::query::Result<Truth>>,
 }
 impl chessdb_exec::query::EvaluationView for HeaderView<'_> {}
-struct AnnotationView<'a, 'b> {
-    header: &'a HeaderView<'b>,
+impl chessdb_exec::query::EvaluationView for HeaderView5<'_> {}
+struct AnnotationView<'a, V> {
+    header: &'a V,
     predicates: &'a [&'a chessdb_exec::annotation::Compiled],
     results: &'a [chessdb::query::Result<Truth>],
 }
-impl MetadataView for AnnotationView<'_, '_> {
+impl<V: MetadataView> MetadataView for AnnotationView<'_, V> {
     fn text(&self, f: TextField) -> Fact<&str> {
         self.header.text(f)
     }
@@ -306,7 +307,7 @@ impl MetadataView for AnnotationView<'_, '_> {
         self.header.reported_count(unit)
     }
 }
-impl chessdb_exec::query::EvaluationView for AnnotationView<'_, '_> {
+impl<V: MetadataView> chessdb_exec::query::EvaluationView for AnnotationView<'_, V> {
     fn annotation(
         &self,
         p: &chessdb_exec::annotation::Compiled,
@@ -447,7 +448,38 @@ impl<'a> Executor<'a> {
                 ));
             }
         }
-        if let Some(result) = self.plan.shared.header_decision(&view, &mut self.text)
+        self.evaluate_shared::<false, _>(id, &view, names.encoding(), false, body, cancel)
+    }
+
+    /// SI5 uses the same shared replay/annotation state, with the native
+    /// variant bit and a statically specialized physical decoder. Legacy
+    /// SI3/4-only reachability/date/material fast paths are not reused here.
+    pub fn evaluate5<'b>(
+        &mut self,
+        id: GameId,
+        view: &HeaderView5<'_>,
+        encoding: codec::TextEncoding,
+        body: impl FnOnce() -> chessdb::query::Result<&'b [u8]>,
+        cancel: Cancellation<'_>,
+    ) -> chessdb::query::Result<(bool, &[chessdb::query::Witness])> {
+        cancel.check()?;
+        if !StateSelection::Active.accepts(view.state()) {
+            return Ok((false, &[]));
+        }
+        self.evaluate_shared::<true, _>(id, view, encoding, view.row().chess960(), body, cancel)
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn evaluate_shared<'b, const SI5: bool, V: chessdb_exec::query::EvaluationView>(
+        &mut self,
+        id: GameId,
+        view: &V,
+        encoding: codec::TextEncoding,
+        chess960: bool,
+        body: impl FnOnce() -> chessdb::query::Result<&'b [u8]>,
+        cancel: Cancellation<'_>,
+    ) -> chessdb::query::Result<(bool, &[chessdb::query::Witness])> {
+        if let Some(result) = self.plan.shared.header_decision(view, &mut self.text)
             && (!result
                 || self.plan.projection == Projection::Ids
                 || !self.plan.shared.needs_replay())
@@ -468,9 +500,10 @@ impl<'a> Executor<'a> {
             let mut done = false;
             let mut replay_error = None;
             let state = &mut self.state;
-            let result = self.annotation_scratch.scan_with_physical(
+            let result = self.annotation_scratch.scan_variant_with_physical::<SI5>(
                 bytes,
-                names.encoding(),
+                encoding,
+                chess960,
                 &self.annotation_predicates,
                 &mut self.annotation_scans,
                 &mut self.annotation_results,
@@ -529,7 +562,7 @@ impl<'a> Executor<'a> {
             // original two-pass route, preserving short-circuit/error order.
             if result.is_ok() && replay_error.is_none() {
                 let annotated = AnnotationView {
-                    header: &view,
+                    header: view,
                     predicates: &self.annotation_predicates,
                     results: &self.annotation_results,
                 };
@@ -546,13 +579,15 @@ impl<'a> Executor<'a> {
             self.annotation_results.clear();
         }
         if !self.annotation_predicates.is_empty() {
-            if let Err(e) = self.annotation_scratch.scan(
+            if let Err(e) = self.annotation_scratch.scan_variant_with_physical::<SI5>(
                 bytes,
-                names.encoding(),
+                encoding,
+                chess960,
                 &self.annotation_predicates,
                 &mut self.annotation_scans,
                 &mut self.annotation_results,
                 cancel,
+                |_| {},
             ) {
                 if e == QueryError::Cancelled || e == QueryError::ResourceLimit {
                     return Err(e);
@@ -561,7 +596,7 @@ impl<'a> Executor<'a> {
                     .resize(self.annotation_predicates.len(), Err(e));
             }
             let annotated = AnnotationView {
-                header: &view,
+                header: view,
                 predicates: &self.annotation_predicates,
                 results: &self.annotation_results,
             };
@@ -578,14 +613,15 @@ impl<'a> Executor<'a> {
         }
         self.state.reset();
         if self.plan.shared.needs_variations() {
-            self.replay_tree(id, bytes, cancel)?;
+            self.replay_tree::<SI5>(id, bytes, chess960, cancel)?;
         } else if self.plan.shared.needs_replay() {
             let mut labels = None;
             let mut failure = None;
             let mut done = false;
-            codec::scan_cancelable(
+            codec::scan_variant_cancelable::<SI5>(
                 bytes,
                 &mut self.codec,
+                chess960,
                 cancel.0.map(|f| f as &dyn Fn() -> bool),
                 |event| {
                     if failure.is_some() || done {
@@ -645,11 +681,11 @@ impl<'a> Executor<'a> {
             }
         }
         if self.annotation_predicates.is_empty() {
-            let (truth, witnesses) = self.state.finish(&view, &mut self.text)?;
+            let (truth, witnesses) = self.state.finish(view, &mut self.text)?;
             Ok((truth == Truth::Yes, witnesses))
         } else {
             let annotated = AnnotationView {
-                header: &view,
+                header: view,
                 predicates: &self.annotation_predicates,
                 results: &self.annotation_results,
             };
@@ -661,18 +697,20 @@ impl<'a> Executor<'a> {
     /// ReplayState still holds the prefix at the pre-move anchor. Save it,
     /// reuse it for the branch root, and restore on exit. Record-level
     /// existential results intentionally survive all sibling transitions.
-    fn replay_tree(
+    fn replay_tree<const SI5: bool>(
         &mut self,
         id: GameId,
         body: &[u8],
+        chess960: bool,
         cancel: Cancellation<'_>,
     ) -> chessdb::query::Result<()> {
         self.tree.reset();
         let mut labels = None;
         let mut failure = None;
-        codec::scan_cancelable(
+        codec::scan_variant_cancelable::<SI5>(
             body,
             &mut self.codec,
+            chess960,
             cancel.0.map(|f| f as &dyn Fn() -> bool),
             |event| {
                 if failure.is_some() {

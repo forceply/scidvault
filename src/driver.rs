@@ -669,8 +669,8 @@ impl LifecycleRead for Session<'_> {
         self.read_any(id, scratch)
     }
 }
-struct SessionCaps {
-    witnesses: bool,
+pub(crate) struct SessionCaps {
+    pub(crate) witnesses: bool,
 }
 impl Capabilities for SessionCaps {
     fn field(&self, f: Field) -> bool {

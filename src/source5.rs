@@ -201,6 +201,17 @@ impl<'a> Session<'a> {
     pub fn encoding(&self) -> codec::TextEncoding {
         self.encoding
     }
+    /// Internal physical bytes for a consumer that validates its own replay.
+    /// The borrowed slice must never be exposed as a validated record.
+    pub fn record_bytes<'s>(&self, id: usize, scratch: &'s mut Scratch) -> Result<&'s [u8]> {
+        check_stop(self.stop)?;
+        let row = self.row(id).ok_or(codec::Error::InvalidIndex)?.decode();
+        let range = row.body_range(self.game.len()).map_err(physical_error)?;
+        self.game
+            .read_bounded_at(range, self.body_limit, &mut scratch.body)?;
+        check_stop(self.stop)?;
+        Ok(&scratch.body)
+    }
     /// Full structural validation before returning a record. Cancellation or
     /// malformed annotations cannot leak a partial successful record.
     pub fn record<'s>(
