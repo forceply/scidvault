@@ -36,6 +36,20 @@ struct Sink {
         if (m.isCastle()) str[2]=m.isCastle()>0?'g':'c';
         byte('M'); text(std::string_view(str,end-str)); ++moves;
     }
+    void fast_move(const FullMove& m) {
+        char str[6]{};
+        unsigned len=4;
+        if (m.getFrom()==m.getTo()) {
+            std::copy_n("0000",4,str);
+        } else {
+            str[0]=square_FyleChar(m.getFrom());
+            str[1]=square_RankChar(m.getFrom());
+            str[2]=m.isCastle()?(m.getTo()>m.getFrom()?'g':'c'):square_FyleChar(m.getTo());
+            str[3]=square_RankChar(m.getTo());
+            if (m.isPromo()) { constexpr char p[]="  qrbn "; str[len++]=p[m.getPromo()]; }
+        }
+        byte('M'); text(std::string_view(str,len)); ++moves;
+    }
     void line(const moveT* start, bool full) {
         if (!start || !start->startMarker()) throw std::runtime_error("line start");
         if (full) annotation(start);
@@ -70,7 +84,7 @@ int main(int argc,char** argv) {
     if(argc!=3) return 2;
     try {
         std::string_view mode=argv[2];
-        if(mode!="header" && mode!="mainline" && mode!="tree") return 2;
+        if(mode!="header" && mode!="mainline" && mode!="tree" && mode!="fast-mainline") return 2;
         auto t=Clock::now();
         scidBaseT db;
         if(db.open("SCID5",FMODE_ReadOnly,argv[1])!=OK) throw std::runtime_error("SCID open failed");
@@ -84,8 +98,13 @@ int main(int argc,char** argv) {
             if(mode=="header") sink.header(*e,db.tagRoster(*e));
             else {
                 if(!e->isChessStd()) throw std::runtime_error("standard-only timed body workload");
+                if(mode=="fast-mainline") {
+                    auto view=db.getGame(e);
+                    view.mainLine([&](const FullMove& m){sink.fast_move(m);return true;});
+                } else {
                 if(db.getGame(*e,game)!=OK) throw std::runtime_error("game decode failed at "+std::to_string(i));
                 sink.line(game.movetree(), mode=="tree");
+                }
             }
             sink.byte('Z');
         }

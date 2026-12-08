@@ -16,7 +16,8 @@ def main():
     p.add_argument("--official",required=True)
     p.add_argument("--other",action="append",default=[],help="name=JSON argv")
     p.add_argument("--samples",type=int,choices=[5,10,30],default=30)
-    p.add_argument("--mode",choices=["header","mainline","tree"],required=True)
+    p.add_argument("--mode",choices=["header","mainline","tree","fast-mainline"],required=True)
+    p.add_argument("--parity",type=Path,required=True)
     a=p.parse_args()
     arms={"A":[a.native],"A2":[a.native],"official":[a.official]}
     for s in a.other:
@@ -27,6 +28,9 @@ def main():
     stable_keys=["records","moves","comments","nags","variations","digest"]
     admitted={}
     expected=None
+    parity=json.loads(a.parity.read_text())
+    assert parity["status"]=="physical-read-diagnostic-parity"
+    report["independent_receipt"]=parity
     rss=a.output.with_suffix(".rss")
     def save():a.output.write_text(json.dumps(report,indent=2)+"\n")
     def run(arm):
@@ -45,7 +49,11 @@ def main():
             stable=tuple(v[k] for k in stable_keys)
             if expected is None:
                 expected=stable
-                assert stable[0]==a.database.stat().st_size//56
+                assert stable[0]==a.database.stat().st_size//56==parity["counts"]["records"]
+                if a.mode in ("mainline","fast-mainline"):
+                    assert stable[1]==parity["counts"]["mainline"], (stable,parity)
+                elif a.mode=="tree":
+                    assert stable[1]==parity["counts"]["moves"] and stable[3]==parity["counts"]["nags"], (stable,parity)
             if stable==expected:
                 admitted[arm]=arms[arm]
             else:v["error"]="output mismatch"
@@ -61,6 +69,8 @@ def main():
             assert "error" not in v and v["exit"]==0,(arm,v)
             assert tuple(v[k] for k in stable_keys)==expected,(arm,v,expected)
     report["summary"]={}
+    report["paired_scan_ratios"]={}
+
     for arm in admitted:
         report["summary"][arm]={}
         for key in ("open_ns","scan_ns","peak_rss_kib"):
@@ -69,6 +79,11 @@ def main():
             report["summary"][arm][key]={"median":statistics.median(values),
                     "p95":values[(95*len(values)+99)//100-1],"p99":values[-1],
                     "min":values[0],"max":values[-1]}
+        ratios=[]
+        for r in range(5):
+            med=lambda name: statistics.median(x["scan_ns"] for x in report["samples"] if x["arm"]==name and x["round"]==r)
+            ratios.append(med(arm)/med("A"))
+        report["paired_scan_ratios"][arm]={"ratios":ratios,"median":statistics.median(ratios)}
     assert before=={ext:sha(a.database.with_suffix(ext)) for ext in before}
     report["status"]="matched-output-native-baseline-diagnostics"
     save()

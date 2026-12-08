@@ -88,6 +88,7 @@ build_rust() {
 }
 build_java() {
     fetch asdfjkl/jfxchess 53ae3df62f217fd67cd208cca067dc93dd9376c4 "$work/java" || return
+    export PATH="$JAVA_HOME/bin:$PATH"
     java -version || return
     (cd "$work/java" && mvn -B -DskipTests compile dependency:build-classpath -Dmdep.outputFile="$work/java-cp.txt") || return
     cp="$work/java/target/classes:$(cat "$work/java-cp.txt")"
@@ -132,9 +133,9 @@ fi
 # Baselines use the actual pinned ScidVault checkout, not a later source
 # substituted after ChessDB integration. Retain binary digests.
 sha256sum "$root/target/release/examples/scid5_native_baseline" "$work/build/scid_native_bench" > evidence/binaries.sha256
-for workload in header mainline tree; do
+for workload in header mainline fast-mainline tree; do
     args=("${qt[@]}")
     if [[ "$workload" == mainline ]]; then args+=("${others[@]}"); fi
-    "$py" scripts/scid5/baseline/paired.py "$db" "evidence/$workload.json" --native "$root/target/release/examples/scid5_native_baseline" --official "$work/build/scid_native_bench" --samples "$samples" --mode "$workload" "${args[@]}"
+    "$py" scripts/scid5/baseline/paired.py "$db" "evidence/$workload.json" --native "$root/target/release/examples/scid5_native_baseline" --official "$work/build/scid_native_bench" --samples "$samples" --mode "$workload" --parity evidence/owned-parity.json "${args[@]}"
     sha256sum -c "$work/before.sha256"
 done

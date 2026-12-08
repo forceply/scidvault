@@ -25,6 +25,21 @@ use gigachess::{
 };
 use std::{fmt::Write, path::PathBuf, time::Instant};
 
+#[derive(Default)]
+struct MoveText {
+    bytes: [u8; 5],
+    len: usize,
+}
+impl Write for MoveText {
+    fn write_str(&mut self, s: &str) -> std::fmt::Result {
+        let end = self.len + s.len();
+        let dest = self.bytes.get_mut(self.len..end).ok_or(std::fmt::Error)?;
+        dest.copy_from_slice(s.as_bytes());
+        self.len = end;
+        Ok(())
+    }
+}
+
 struct Sink {
     hash: u64,
     moves: u64,
@@ -65,6 +80,26 @@ impl Sink {
             }
         }
     }
+    fn move_token(&mut self, mv: Move, facts: MoveEvent) {
+        let displayed = match facts.action {
+            MoveAction::Piece {
+                from,
+                to,
+                castle_rook: Some(_),
+                ..
+            } => Move::quiet(from, to),
+            _ => mv,
+        };
+        let mut text = MoveText::default();
+        write!(&mut text, "{displayed}").unwrap();
+        self.byte(b'M');
+        if &text.bytes[..text.len] == b"--" {
+            self.text(b"0000");
+        } else {
+            self.text(&text.bytes[..text.len]);
+        }
+        self.moves += 1;
+    }
     fn line(&mut self, l: &Line, mut board: Board, full: bool) -> Result<(), source::Error> {
         if full {
             self.comments(&l.initial_comments);
@@ -72,25 +107,7 @@ impl Sink {
         for n in &l.moves {
             let mv = Move::from_word(n.word);
             let facts = MoveEvent::from_validated(&board, mv).ok_or(codec::Error::InvalidMove)?;
-            let displayed = match facts.action {
-                MoveAction::Piece {
-                    from,
-                    to,
-                    castle_rook: Some(_),
-                    ..
-                } => Move::quiet(from, to),
-                _ => mv,
-            };
-            // Match external long notation. Stack string formatting isn't
-            // required for the decoder, but this sink includes it for parity.
-            let mut text = String::with_capacity(5);
-            write!(&mut text, "{displayed}").unwrap();
-            if text == "--" {
-                text = "0000".into();
-            }
-            self.byte(b'M');
-            self.text(text.as_bytes());
-            self.moves += 1;
+            self.move_token(mv, facts);
             if full {
                 assert!(n.annotation.before.is_empty());
                 self.comments(&n.annotation.after);
@@ -115,7 +132,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut args = std::env::args_os().skip(1);
     let path = PathBuf::from(args.next().ok_or("index")?);
     let mode = args.next().ok_or("mode")?;
-    if !["header", "mainline", "tree"].iter().any(|x| mode == *x) {
+    if !["header", "mainline", "tree", "fast-mainline"]
+        .iter()
+        .any(|x| mode == *x)
+    {
         return Err("mode".into());
     }
     let t = Instant::now();
@@ -131,6 +151,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let records = db.read(None, |s| {
         let mut raw = source5::Scratch::default();
         let mut logical = logical_reader::Scratch::default();
+        let mut annotations = codec::AnnotationScratch::default();
         let cancel = Cancel::default();
         for i in 0..s.len() {
             let h = s.row(i).ok_or(codec::Error::InvalidIndex)?;
@@ -142,6 +163,29 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 }
                 for (k, id) in [0, 0, 1, 2, 3].into_iter().zip(h.ids()) {
                     sink.text(s.names().get(k, id).ok_or(codec::Error::InvalidName)?);
+                }
+            } else if mode == "fast-mainline" {
+                let r = s.record(i, &mut raw, None)?;
+                if r.row_view().chess960() {
+                    return Err(codec::Error::UnsupportedVariant.into());
+                }
+                let mut variant = false;
+                r.scan(&mut annotations, None, |e| {
+                    if let codec::AnnotatedEvent::Physical { event, .. } = e {
+                        match event {
+                            codec::Event::Start { board, .. } => variant = board.is_chess960(),
+                            codec::Event::Move {
+                                word,
+                                facts,
+                                depth: 0,
+                                ..
+                            } => sink.move_token(word, facts),
+                            _ => {}
+                        }
+                    }
+                })?;
+                if variant {
+                    return Err(codec::Error::UnsupportedVariant.into());
                 }
             } else {
                 let r = s.record(i, &mut raw, None)?;
