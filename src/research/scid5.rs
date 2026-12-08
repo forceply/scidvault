@@ -101,6 +101,51 @@ impl<'a> RowView<'a> {
     pub fn eco(self) -> u16 {
         self.word(11) as u16
     }
+    /// All 32 physical scalar fields, in the independent oracle order.
+    /// No chess legality or logical-header interpretation in this view.
+    pub fn scalar_fields(self) -> [u64; 32] {
+        let [white, black, event, site, round] = self.ids();
+        let [comments, variations, nags] = self.counts();
+        let [date, event_date] = self.dates();
+        let [white_rating, black_rating] = self.ratings();
+        let [white_type, black_type] = self.rating_types();
+        let (offset, length) = self.location();
+        let home = self.home_pawn_data();
+        [
+            white.into(),
+            black.into(),
+            event.into(),
+            site.into(),
+            round.into(),
+            comments.into(),
+            variations.into(),
+            nags.into(),
+            self.chess960().into(),
+            date.into(),
+            event_date.into(),
+            white_rating.into(),
+            black_rating.into(),
+            white_type.into(),
+            black_type.into(),
+            self.flags().into(),
+            self.reported_plies().into(),
+            offset,
+            length.into(),
+            self.stored_line().into(),
+            self.material().into(),
+            self.score().into(),
+            self.eco().into(),
+            home[0].into(),
+            home[1].into(),
+            home[2].into(),
+            home[3].into(),
+            home[4].into(),
+            home[5].into(),
+            home[6].into(),
+            home[7].into(),
+            home[8].into(),
+        ]
+    }
     pub fn decode(self) -> Row {
         Row::decode(self.0)
     }

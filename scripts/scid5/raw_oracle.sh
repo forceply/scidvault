@@ -54,3 +54,9 @@ for path in "$fixture" "$work/random.si5"; do
     node scripts/scid5/compare_raw_oracle.mjs "$oracle" "$path" "$work/$label.jsonl" "evidence/$label-parity.json"
     sha256sum -c "$work/input.sha256"
 done
+
+if [[ "${SCID5_RAW_BENCH:-0}" == 1 ]]; then
+    lscpu > evidence/raw-bench-cpu.txt
+    rustc -vV > evidence/raw-bench-rustc.txt
+    python3 scripts/scid5/raw_bench.py "$root/target/release/examples/scid5_raw_bench" "$oracle" "$root/scripts/scid5/raw_bench.mjs" "$work" evidence/raw-bench.json "$fixture"
+fi

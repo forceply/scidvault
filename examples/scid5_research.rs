@@ -70,25 +70,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let mut output = BufWriter::new(io::stdout().lock());
         for id in 0..view.len() {
             let row = view.view(id).ok_or("row")?;
-            let (offset, length) = row.location();
-            let mut fields = Vec::with_capacity(32);
-            fields.extend(row.ids().map(u64::from));
-            fields.extend(row.counts().map(u64::from));
-            fields.push(u64::from(row.chess960()));
-            fields.extend(row.dates().map(u64::from));
-            fields.extend(row.ratings().map(u64::from));
-            fields.extend(row.rating_types().map(u64::from));
-            fields.extend([
-                u64::from(row.flags()),
-                u64::from(row.reported_plies()),
-                offset,
-                u64::from(length),
-                u64::from(row.stored_line()),
-                u64::from(row.material()),
-                u64::from(row.score()),
-                u64::from(row.eco()),
-            ]);
-            fields.extend(row.home_pawn_data().map(u64::from));
+            let fields = row.scalar_fields();
             writeln!(output, "{fields:?}")?;
         }
         index_member.check()?;
