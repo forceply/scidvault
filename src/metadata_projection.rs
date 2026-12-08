@@ -58,7 +58,10 @@ impl<'a> HeaderView<'a> {
         match self.names.get(kind, id) {
             None => Fact::Undecodable,
             Some(b"" | b"?") => Fact::Missing,
-            Some(raw) => std::str::from_utf8(raw).map_or(Fact::Undecodable, Fact::Value),
+            Some(raw) => self
+                .names
+                .decode_name(kind, id, raw)
+                .map_or(Fact::Undecodable, Fact::Value),
         }
     }
     pub fn state(&self) -> RecordState {

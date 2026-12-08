@@ -56,7 +56,17 @@ impl Capabilities for MainlineCaps {
         s == StateSelection::Active
     }
     fn sort(&self, s: Sort) -> bool {
-        s == Sort::Id
+        matches!(
+            s,
+            Sort::Id
+                | Sort::YearAscending
+                | Sort::YearDescending
+                | Sort::WhiteEloDescending
+                | Sort::BlackEloDescending
+                | Sort::StrongestDescending
+                | Sort::DateAscending
+                | Sort::DateDescending
+        )
     }
     fn projection(&self, p: Projection) -> bool {
         matches!(
@@ -408,6 +418,7 @@ impl<'a> Executor<'a> {
         if !self.annotation_predicates.is_empty() {
             if let Err(e) = self.annotation_scratch.scan(
                 bytes,
+                names.encoding(),
                 &self.annotation_predicates,
                 &mut self.annotation_scans,
                 &mut self.annotation_results,

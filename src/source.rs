@@ -128,6 +128,13 @@ pub(crate) struct Source {
 }
 impl Source {
     pub fn open(path: &Path, limits: Limits) -> Result<Self> {
+        Self::open_encoded(path, limits, codec::TextEncoding::Utf8)
+    }
+    pub fn open_encoded(
+        path: &Path,
+        limits: Limits,
+        encoding: codec::TextEncoding,
+    ) -> Result<Self> {
         // Explicit family selection avoids accidentally opening an unrelated
         // file or accepting the unqualified SI5 layout.
         let (sn, sg, want_v4) = match path.extension().and_then(|s| s.to_str()) {
@@ -144,7 +151,7 @@ impl Source {
             return Err(Error::UnsupportedFamily);
         }
         let name_bytes = name.read_all(limits.name_bytes)?;
-        let names = Names::parse(&name_bytes)?;
+        let names = Names::parse(&name_bytes)?.with_encoding(encoding, limits.name_bytes)?;
         let source = Self {
             index,
             name,

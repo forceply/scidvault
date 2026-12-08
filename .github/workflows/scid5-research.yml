@@ -1,7 +1,5 @@
 name: SCID5 isolated physical research
 on:
-  push:
-    paths: ['src/research/scid5.rs','src/codec.rs','examples/scid5_research.rs','scripts/scid5/**','.github/workflows/scid5-research.yml']
   workflow_dispatch:
 permissions:
   contents: read

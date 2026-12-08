@@ -50,7 +50,14 @@ pub(crate) struct Database {
 }
 impl Database {
     pub fn open(path: &Path, limits: source::Limits) -> Result<Self> {
-        let source = source::Source::open(path, limits).map_err(source_error)?;
+        Self::open_encoded(path, limits, crate::codec::TextEncoding::Utf8)
+    }
+    pub fn open_encoded(
+        path: &Path,
+        limits: source::Limits,
+        encoding: crate::codec::TextEncoding,
+    ) -> Result<Self> {
+        let source = source::Source::open_encoded(path, limits, encoding).map_err(source_error)?;
         // Unique within this process; opaque handle-local snapshot namespace,
         // not a content hash or a persistent cursor contract across reopen.
         let clock = SystemTime::now()
@@ -160,6 +167,29 @@ impl Session<'_> {
         cancel: Cancellation<'_>,
         mut selected: impl FnMut(usize) -> Result<bool>,
     ) -> Result<Page> {
+        if query.sort() != Sort::Id {
+            let mut ranked = crate::ranking::Ranked::new(self.snapshot, query, request, None)?;
+            for i in 0..self.source.len() {
+                cancel.check()?;
+                if !selected(i)? {
+                    continue;
+                }
+                if request.is_count_only() {
+                    ranked.count()?;
+                } else {
+                    let id = GameId(i as u64);
+                    let h = self.source.header(i).ok_or(Error::NotFound)?;
+                    ranked.push(
+                        query
+                            .sort()
+                            .key(id, &HeaderView::new(h, self.source.names()))?,
+                        (),
+                    )?;
+                }
+            }
+            cancel.check()?;
+            return Ok(ranked.finish()?.0);
+        }
         let after = request
             .validated_boundary(self.snapshot, query, None)?
             .map(|k| k.id().0);
@@ -619,6 +649,24 @@ impl OpeningRows for Session<'_> {
         target: &query::ExactPosition,
         request: &PageRequest,
     ) -> Result<query::OpeningRows> {
+        if query.sort() != Sort::Id {
+            let mut ranked =
+                crate::ranking::Ranked::new(self.snapshot, query, request, Some(target))?;
+            self.visit_opening(query, target, 0, |row, header| {
+                if request.is_count_only() {
+                    ranked.count()?;
+                } else {
+                    ranked.push(query.sort().key(row.id, &header)?, row)?;
+                }
+                Ok(true)
+            })?;
+            let (page, rows) = ranked.finish()?;
+            return Ok(query::OpeningRows {
+                snapshot: self.snapshot,
+                rows,
+                page,
+            });
+        }
         let after = request
             .validated_boundary(self.snapshot, query, Some(target))?
             .map(|k| k.id().0);
@@ -744,6 +792,99 @@ mod tests {
         fn drop(&mut self) {
             let _ = std::fs::remove_dir_all(&self.0);
         }
+    }
+    #[test]
+    fn explicit_legacy_encoding_applies_to_reads_and_queries() {
+        let tmp = Temp(std::env::temp_dir().join(format!(
+            "scidvault-encoding-{}-{}",
+            std::process::id(),
+            NEXT.fetch_add(1, Ordering::Relaxed)
+        )));
+        let mut g = game();
+        g.game.header.white.name = Some("Jxrg".into());
+        g.game.line.initial_comments = vec!["cafx".into()];
+        g.game.header.tags.insert("Source".into(), "price x".into());
+        let cancel = Cancel::default();
+        crate::codec::logical_writer::create4(&tmp.0, [Ok(&g)], &cancel).unwrap();
+        let replace = |suffix: &str, old: &[u8], new: &[u8]| {
+            let p = tmp.0.join(format!("database.{suffix}"));
+            let mut bytes = std::fs::read(&p).unwrap();
+            assert_eq!(old.len(), new.len());
+            let at = bytes.windows(old.len()).position(|w| w == old).unwrap();
+            bytes[at..at + old.len()].copy_from_slice(new);
+            std::fs::write(p, bytes).unwrap();
+        };
+        replace("sn4", b"Jxrg", b"J\xf6rg");
+        replace("sg4", b"cafx", b"caf\xe9");
+        replace("sg4", b"price x", b"price \x80");
+        let p = tmp.0.join("database.si4");
+        let limits = source::Limits {
+            index_bytes: 1 << 20,
+            name_bytes: 1 << 20,
+        };
+        let strict = Database::open(&p, limits).unwrap();
+        assert!(
+            strict
+                .read(&cancel, |s| s
+                    .read_record(GameId(0), &mut Scratch::default()))
+                .is_err()
+        );
+        for (enc, expected) in [
+            (crate::codec::TextEncoding::Latin1, "price \u{80}"),
+            (crate::codec::TextEncoding::Windows1252, "price €"),
+        ] {
+            let db = Database::open_encoded(&p, limits, enc).unwrap();
+            db.read(&cancel, |s| {
+                let r = s.read_record(GameId(0), &mut Scratch::default())?;
+                assert_eq!(r.record.game.header.white.name.as_deref(), Some("Jörg"));
+                assert_eq!(r.record.game.line.initial_comments, ["café"]);
+                assert_eq!(r.record.game.header.tags["Source"], expected);
+                let name = |field| {
+                    Expr::atom(RecordAtom::Metadata(query::MetadataAtom::Text {
+                        field,
+                        mode: chessdb::text::TextMatch::Exact,
+                        value: "Jörg".into(),
+                    }))
+                };
+                let q = Query::new(name(TextField::White).or(name(TextField::Black)));
+                let page = s.page(&q, &PageRequest::new(10)?, Cancellation::default())?;
+                assert_eq!(page.ids, [GameId(0)]);
+                s.prepare_postings(1 << 20)?;
+                assert_eq!(
+                    s.page(&q, &PageRequest::new(10)?, Cancellation::default())?,
+                    page
+                );
+                let q = Query::new(Expr::atom(RecordAtom::Annotation(
+                    annotation::Predicate::new(
+                        annotation::Scope::Initial,
+                        annotation::Criterion::Text {
+                            value: "café".into(),
+                            mode: chessdb::text::TextMatch::Contains,
+                        },
+                    ),
+                )));
+                assert_eq!(s.query_count(&q)?, 1);
+                Ok(())
+            })
+            .unwrap();
+        }
+        assert!(
+            crate::codec::TextEncoding::Windows1252
+                .decode(&[0x81])
+                .is_none()
+        );
+        assert_eq!(
+            crate::codec::TextEncoding::Latin1
+                .decode(&[0xc3, 0xa9])
+                .unwrap(),
+            "Ã©"
+        );
+        assert_eq!(
+            crate::codec::TextEncoding::Utf8
+                .decode(&[0xc3, 0xa9])
+                .unwrap(),
+            "é"
+        );
     }
     #[test]
     fn scoped_driver_uses_canonical_contracts() {

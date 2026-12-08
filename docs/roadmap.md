@@ -1,5 +1,45 @@
 # Roadmap
-Planned, not shipped: (1) provenance and shared contract qualification; (2) SI3/SI4 read; (3) SI4 new-database verified export; (4) native query acceleration and paired benchmarks; (5) SI5 research and implementation only for independently qualified scope; (6) independent review, Rust crate/CLI and downstream handoff. In-place writes, deletion and compaction require a later crash-safe change. No automatic publication.
 
-## Mandatory milestone gates
-Start with recovered ForcePly qualification infrastructure and strict OpenSpec. Build public CI, lawful deterministic corpus generation, independent logical oracles, permanent Brett comparisons, cross-format workloads, paired regression gates and local private qualification in parallel with the native driver; complete and execute them before external review. SCID3 and SCID4 reading and SCID4 new-database creation/export require whole-capability qualification. SCID5 read/write must each be complete and independently qualified or explicitly unsupported and deferred to isolated research and a later OpenSpec change. No partial release, no in-place mutation, no archive/publication before acceptance.
+## v0.1.0 — complete SCID3/4 foundation
+
+Owner decision (2026-12-08): SCID5 read and write are deferred. The initial
+release must qualify SCID3 reading, SCID4 reading and SCID4 fresh creation,
+not partial support for additional generations. Existing-database mutation
+and compaction are out of scope.
+
+1. Finish native format fidelity, legacy encoding policy, actual historical
+   SCID3 fixtures, robust annotations, logical records and verified export.
+2. Complete common ChessDB profiles, native query execution, ranked paging,
+   occurrence and opening statistics, bounded resources and cancellation.
+3. Execute independent cross-reader/writer conformance, fault tests,
+   six-platform runtime/interchange, matched corpus performance and
+   paired regression gates. Maintain permanent Brett and ForcePly baselines.
+4. Complete package/CLI, downstream PlyBridge and BlindBase handoff,
+   independent review and explicit owner acceptance before publication.
+
+No partial release claims or regression waivers. Continue with the pinned
+ChessDB candidate until the owner announces the official new release.
+
+## Subsequent versions (order, not promised version numbers)
+
+- SCID5 complete read: use isolated research and independently qualify all
+  native fields, Chess960, annotation layouts, legacy encoding, bounded
+  I/O, portable profiles, corpus interoperability and performance.
+- SCID5 complete fresh creation: separate acceptance gate, all representable
+  logical records, native companion creation, explicit loss receipts, fault
+  recovery and independent reopen. No SI4 intermediary.
+- Existing-database mutation/deletion/compaction: separate crash-safe design.
+
+SCID5 research is retained at adeb387 and its
+[disposition](qualification/scid5-disposition.md); its workflow is manual
+only. Neither read nor write is a v0.1.0 capability. Prepare independent
+OpenSpec changes for each when the milestone is activated. No automatic
+publication.
+
+## Mandatory gates
+
+Use recovered ForcePly qualification infrastructure, strict OpenSpec,
+lawful versioned corpora, independent logical oracles, permanent equivalent
+Brett comparisons, cross-format workloads, paired regression gates and
+private local qualification. Every applicable gate must be executed and
+inspected before external review. No archive/publication before acceptance.

@@ -70,3 +70,11 @@ capability is enabled. The initial release's existing SI3/4 gates take
 precedence; reevaluate read and write independently using actual evidence,
 not assumed similarity. If the remaining work cannot satisfy the standard,
 keep that whole capability deferred.
+
+## Owner disposition for v0.1.0 (2026-12-08)
+Both SI5 capabilities are deferred unconditionally from the initial release.
+Roadmap records separate future read and creation milestones. Research CI is
+manual-only and the physical research module is test-only. Run 48007857821
+passed the five authored standard-chess cases; failed on Chess960 geometry
+record 28 (UnsupportedVariant). Do not claim whole SI5 qualification.
+Preserve this failure for the subsequent SI5 proposal.

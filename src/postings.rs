@@ -179,7 +179,7 @@ impl FoldedNames {
             if matches!(raw, b"" | b"?") {
                 continue;
             }
-            let Ok(text) = std::str::from_utf8(raw) else {
+            let Some(text) = names.decode_name(kind, id as u32, raw) else {
                 return Ok(None);
             };
             scratch.clear();
@@ -260,7 +260,7 @@ pub(crate) fn resolve(
         if matches!(bytes, b"" | b"?") {
             continue;
         }
-        let Ok(text) = std::str::from_utf8(bytes) else {
+        let Some(text) = names.decode_name(kind, id as u32, bytes) else {
             return Ok(None);
         };
         scratch.clear();

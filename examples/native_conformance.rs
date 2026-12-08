@@ -21,12 +21,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let path = PathBuf::from(args.next().ok_or("index")?);
     let raw = fs::read(&path)?;
     let index = Index::parse(&raw)?;
-    if index.version() != 400 {
-        return Err("diagnostic SI4 only".into());
+    let v4 = index.version() == 400;
+    if !v4 && mode != "inspect" {
+        return Err("legacy SI3 diagnostic only permits read".into());
     }
-    let name_bytes = fs::read(path.with_extension("sn4"))?;
+    let name_bytes = fs::read(path.with_extension(if v4 { "sn4" } else { "sn3" }))?;
     let names = Names::parse(&name_bytes)?;
-    let data = fs::read(path.with_extension("sg4"))?;
+    let data = fs::read(path.with_extension(if v4 { "sg4" } else { "sg3" }))?;
     let mut scratch = AnnotationScratch::default();
     if mode == "inspect" {
         let mut output = BufWriter::new(io::stdout().lock());

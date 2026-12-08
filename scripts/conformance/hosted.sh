@@ -42,7 +42,7 @@ check() {
     if [[ "$semantic" == yes ]]; then
         "$py" scripts/conformance/compare_pgn.py "$work/$label.native.tsv" "$work/$label.oracle.pgn" --count "$count" --output "evidence/$label-parity.json"
         "$root/target/release/examples/driver_conformance" records "$base.si4" > "$work/$label-driver.tsv"
-        "$py" scripts/conformance/compare_pgn.py "$work/$label-driver.tsv" "$work/$label.oracle.pgn" --count "$count" --output "evidence/$label-driver-parity.json"
+        "$py" scripts/conformance/compare_pgn.py "$work/$label-driver.tsv" "$work/$label.oracle.pgn" --logical-names --count "$count" --output "evidence/$label-driver-parity.json"
         "$root/target/release/examples/driver_conformance" opening "$base.si4" > "$work/$label-opening.tsv"
         "$py" scripts/conformance/compare_opening.py "$work/$label-opening.tsv" "$work/$label.oracle.pgn" --output "evidence/$label-opening-parity.json"
         "$root/target/release/examples/search_conformance" "$base.si4" > "$work/$label-search.tsv"

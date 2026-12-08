@@ -44,10 +44,11 @@ fn decode(e: codec::Error) -> Error {
         _ => corrupt(&e.to_string()),
     }
 }
-fn string(raw: &[u8]) -> Result<String> {
-    std::str::from_utf8(raw)
-        .map(str::to_owned)
-        .map_err(|_| Error::Unsupported("SCID legacy text encoding"))
+fn string(raw: &[u8], encoding: codec::TextEncoding) -> Result<String> {
+    encoding
+        .decode(raw)
+        .map(|s| s.into_owned())
+        .ok_or(Error::Unsupported("SCID legacy text encoding"))
 }
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(crate) struct Coverage {
@@ -94,12 +95,14 @@ fn attach(
     comments: &[Option<&[u8]>],
     next: &mut usize,
     coverage: &mut Coverage,
+    encoding: codec::TextEncoding,
 ) -> Result<()> {
     fn one(
         out: &mut Vec<String>,
         comments: &[Option<&[u8]>],
         next: &mut usize,
         coverage: &mut Coverage,
+        encoding: codec::TextEncoding,
     ) -> Result<()> {
         let raw = comments
             .get(*next)
@@ -108,16 +111,28 @@ fn attach(
         if let Some(raw) = raw
             && !raw.is_empty()
         {
-            out.push(string(raw)?);
+            out.push(string(raw, encoding)?);
             coverage.text += 1;
         }
         Ok(())
     }
-    one(&mut line.initial_comments, comments, next, coverage)?;
+    one(
+        &mut line.initial_comments,
+        comments,
+        next,
+        coverage,
+        encoding,
+    )?;
     for node in &mut line.moves {
-        one(&mut node.annotation.after, comments, next, coverage)?;
+        one(
+            &mut node.annotation.after,
+            comments,
+            next,
+            coverage,
+            encoding,
+        )?;
         for alt in &mut node.alternatives {
-            attach(alt, comments, next, coverage)?;
+            attach(alt, comments, next, coverage, encoding)?;
         }
     }
     Ok(())
@@ -209,7 +224,7 @@ pub(crate) fn project(
                     match event {
                         Event::Tag { code, name, value } => {
                             let key = match name {
-                                Some(n) => string(n)?,
+                                Some(n) => string(n, names.encoding())?,
                                 None => TAGS
                                     .get(usize::from(code.saturating_sub(241)))
                                     .ok_or(Error::Unsupported("unknown native SCID tag code"))?
@@ -219,11 +234,15 @@ pub(crate) fn project(
                             // but retain it as source evidence only if consistent.
                             if key.eq_ignore_ascii_case("FEN") || key.eq_ignore_ascii_case("SetUp")
                             {
-                                let text = string(value)?;
+                                let text = string(value, names.encoding())?;
                                 if header.tags.insert(key, text).is_some() {
                                     return Err(corrupt("duplicate SCID tag"));
                                 }
-                            } else if header.tags.insert(key, string(value)?).is_some() {
+                            } else if header
+                                .tags
+                                .insert(key, string(value, names.encoding())?)
+                                .is_some()
+                            {
                                 return Err(corrupt("duplicate SCID tag"));
                             }
                         }
@@ -327,7 +346,13 @@ pub(crate) fn project(
     }
     let mut line = lines.pop().unwrap();
     let mut next = 0;
-    attach(&mut line, &comments, &mut next, &mut coverage)?;
+    attach(
+        &mut line,
+        &comments,
+        &mut next,
+        &mut coverage,
+        names.encoding(),
+    )?;
     if next != comments.len() {
         return Err(corrupt("SCID annotation inventory"));
     }
@@ -382,6 +407,18 @@ pub(crate) fn project(
         )?
         .with_origin(snapshot),
     );
+    if names.encoding() != codec::TextEncoding::Utf8 {
+        static ENCODING: ProvenanceSchema =
+            ProvenanceSchema::new("forceply.scidvault", "text-encoding", 1);
+        extra.provenance.push(
+            SourceProvenance::from_static(
+                &ENCODING,
+                Some(id),
+                names.encoding().label().as_bytes(),
+            )?
+            .with_origin(snapshot),
+        );
+    }
     attributes.additional = Some(Box::new(extra));
     attributes.validate_playable(&game)?;
     cancel.check()?;

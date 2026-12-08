@@ -90,20 +90,28 @@ def main():
     p=argparse.ArgumentParser()
     p.add_argument("native",type=Path)
     p.add_argument("oracle",type=Path)
+    p.add_argument("--logical-names", action="store_true", help="compare logical missing roster facts, not native spelling")
     p.add_argument("--count",type=int,required=True)
     p.add_argument("--output",type=Path,required=True)
     a=p.parse_args()
     import itertools
     h=hashlib.sha256()
     counts=collections.Counter()
+    missing_spelling_differences=0
     for n,(actual,expected) in enumerate(itertools.zip_longest(native(a.native),pgn(a.oracle))):
         if actual is None or expected is None:
             raise AssertionError(f"record count mismatch at {n}")
         actual,expected=canonical(actual),canonical(expected)
+        if a.logical_names:
+            for x,y in zip(actual["names"],expected["names"]):
+                if x!=y and x in ("","?") and y in ("","?"):
+                    missing_spelling_differences+=1
+            for row in (actual,expected):
+                row["names"]=["?" if x in ("","?") else x for x in row["names"]]
         for k in actual:
             if actual[k]!=expected[k]:
                 # no raw private record content in diagnostic errors
-                raise AssertionError(f"record {n}: {k} mismatch")
+                raise AssertionError(f"record {n}: {k} mismatch" + (f"; differing roster positions {[i for i,(x,y) in enumerate(zip(actual[k],expected[k])) if x!=y]}" if k=="names" else ""))
         counts["games"]+=1
         counts["moves"]+=sum(m[0]=="M" for m in actual["moves"])
         counts["variations"]+=sum(m[0]=="V" for m in actual["moves"])
@@ -112,7 +120,7 @@ def main():
         h.update(json.dumps(actual,sort_keys=True,ensure_ascii=False).encode()+b"\n")
     if counts["games"]!=a.count:
         raise AssertionError("unexpected count")
-    result={"status":"exact-normalized-parity","counts":dict(counts),"sha256":h.hexdigest(),"python_chess":chess.__version__}
+    result={"status":"exact-normalized-parity","counts":dict(counts),"sha256":h.hexdigest(),"python_chess":chess.__version__,"logical_names":a.logical_names,"missing_spelling_differences":missing_spelling_differences}
     a.output.write_text(json.dumps(result,indent=2)+"\n")
     print(result)
 if __name__=="__main__":

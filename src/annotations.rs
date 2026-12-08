@@ -60,6 +60,7 @@ impl Scratch {
     pub fn scan<'p>(
         &mut self,
         body: &[u8],
+        encoding: codec::TextEncoding,
         predicates: &[&'p Compiled],
         scans: &mut Vec<Scan<'p>>,
         results: &mut Vec<Result<Truth>>,
@@ -155,7 +156,9 @@ impl Scratch {
                             .get(target.0 as usize)
                             .ok_or(QueryError::Undecodable("comment target"))?;
                         if !bytes.is_empty() {
-                            let value = std::str::from_utf8(bytes)
+                            let decoded = encoding.decode(bytes);
+                            let value = decoded
+                                .as_deref()
                                 .map_or(Value::Kind(Kind::Text), Value::Text);
                             observe(
                                 scans,

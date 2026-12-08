@@ -37,6 +37,10 @@ mod driver;
 mod opening;
 
 // Research only: no production source dispatch or public profile.
+#[cfg(test)]
 #[allow(dead_code)]
 #[path = "research/scid5.rs"]
 mod scid5_research;
+
+#[allow(dead_code)]
+mod ranking;

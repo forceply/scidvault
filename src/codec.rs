@@ -217,11 +217,61 @@ impl<'a> IndexRecord<'a> {
     }
 }
 
+/// Explicit database-wide encoding. No heuristic fallback: a byte sequence
+/// valid in two encodings can still denote different text.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) enum TextEncoding {
+    #[default]
+    Utf8,
+    Latin1,
+    Windows1252,
+}
+impl TextEncoding {
+    pub fn decode(self, raw: &[u8]) -> Option<std::borrow::Cow<'_, str>> {
+        use std::borrow::Cow;
+        if self == Self::Utf8 || raw.is_ascii() {
+            return std::str::from_utf8(raw).ok().map(Cow::Borrowed);
+        }
+        let mut text = String::with_capacity(raw.len());
+        // Windows-1252 differs from ISO-8859-1 only in this range.
+        // Undefined byte positions fail rather than produce a replacement.
+        const CP1252: [u16; 32] = [
+            0x20ac, 0, 0x201a, 0x0192, 0x201e, 0x2026, 0x2020, 0x2021, 0x02c6, 0x2030, 0x0160,
+            0x2039, 0x0152, 0, 0x017d, 0, 0, 0x2018, 0x2019, 0x201c, 0x201d, 0x2022, 0x2013,
+            0x2014, 0x02dc, 0x2122, 0x0161, 0x203a, 0x0153, 0, 0x017e, 0x0178,
+        ];
+        for &b in raw {
+            let n = if self == Self::Windows1252 && (0x80..=0x9f).contains(&b) {
+                let n = CP1252[usize::from(b - 0x80)];
+                if n == 0 {
+                    return None;
+                }
+                n
+            } else {
+                u16::from(b)
+            };
+            text.push(char::from_u32(u32::from(n))?);
+        }
+        Some(Cow::Owned(text))
+    }
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Utf8 => "utf-8",
+            Self::Latin1 => "iso-8859-1",
+            Self::Windows1252 => "windows-1252",
+        }
+    }
+}
+
 // Preserve original bytes rather than lossy UTF-8 replacement. One arena per
 // category, one compact span per native identity; borrowed names on hot paths.
 #[derive(Default)]
 pub(crate) struct Names {
     tables: [NameTable; 4],
+    encoding: TextEncoding,
+    // Only allocated for explicitly selected legacy encodings. ASCII
+    // remains borrowed from the original raw namebase.
+    decoded: [Vec<(u32, String)>; 4],
 }
 #[derive(Default)]
 struct NameTable {
@@ -278,6 +328,69 @@ impl Names {
             }
         }
         Ok(names)
+    }
+    pub fn encoding(&self) -> TextEncoding {
+        self.encoding
+    }
+    pub fn decode_text<'a>(&self, raw: &'a [u8]) -> Option<std::borrow::Cow<'a, str>> {
+        self.encoding.decode(raw)
+    }
+    pub fn text(&self, kind: usize, id: u32) -> Option<&str> {
+        self.decode_name(kind, id, self.get(kind, id)?)
+    }
+    pub fn decode_name<'a>(&'a self, kind: usize, id: u32, raw: &'a [u8]) -> Option<&'a str> {
+        if self.encoding == TextEncoding::Utf8 || raw.is_ascii() {
+            return std::str::from_utf8(raw).ok();
+        }
+        let names = &self.decoded[kind];
+        let i = names.binary_search_by_key(&id, |x| x.0).ok()?;
+        Some(names[i].1.as_str())
+    }
+    /// Explicit legacy interpretation, retaining the original bytes. Budget
+    /// decoded payload and entry capacity independently of input-file bounds.
+    pub fn with_encoding(mut self, encoding: TextEncoding, max_extra: usize) -> Result<Self> {
+        self.encoding = encoding;
+        if encoding == TextEncoding::Utf8 {
+            return Ok(self);
+        }
+        let mut used = 0usize;
+        for kind in 0..4 {
+            let count = self.count(kind);
+            let non_ascii = (0..count)
+                .filter(|&id| self.get(kind, id as u32).is_some_and(|r| !r.is_ascii()))
+                .count();
+            used = used
+                .checked_add(
+                    non_ascii
+                        .checked_mul(std::mem::size_of::<(u32, String)>())
+                        .ok_or(Error::ResourceLimit)?,
+                )
+                .ok_or(Error::ResourceLimit)?;
+            if used > max_extra {
+                return Err(Error::ResourceLimit);
+            }
+            self.decoded[kind]
+                .try_reserve_exact(non_ascii)
+                .map_err(|_| Error::ResourceLimit)?;
+            for id in 0..count {
+                let raw = self.get(kind, id as u32).ok_or(Error::InvalidName)?;
+                if raw.is_ascii() {
+                    continue;
+                }
+                let Some(text) = encoding.decode(raw) else {
+                    continue;
+                };
+                let text = text.into_owned();
+                used = used
+                    .checked_add(text.capacity())
+                    .ok_or(Error::ResourceLimit)?;
+                if used > max_extra {
+                    return Err(Error::ResourceLimit);
+                }
+                self.decoded[kind].push((id as u32, text));
+            }
+        }
+        Ok(self)
     }
     pub fn count(&self, kind: usize) -> usize {
         self.tables.get(kind).map_or(0, |t| t.spans.len())

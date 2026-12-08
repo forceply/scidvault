@@ -24,6 +24,9 @@ mod opening;
 #[path = "../src/postings.rs"]
 mod postings;
 #[allow(dead_code)]
+#[path = "../src/ranking.rs"]
+mod ranking;
+#[allow(dead_code)]
 #[path = "../src/search.rs"]
 mod search;
 #[allow(dead_code)]
@@ -104,12 +107,20 @@ fn line(
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut args = std::env::args_os().skip(1);
     let mode = args.next().ok_or("mode")?;
-    let db = driver::Database::open(
-        &PathBuf::from(args.next().ok_or("index")?),
+    let path = PathBuf::from(args.next().ok_or("index")?);
+    let encoding = match args.next().as_deref().and_then(std::ffi::OsStr::to_str) {
+        None | Some("utf8") => codec::TextEncoding::Utf8,
+        Some("latin1") => codec::TextEncoding::Latin1,
+        Some("windows1252") => codec::TextEncoding::Windows1252,
+        _ => return Err("encoding".into()),
+    };
+    let db = driver::Database::open_encoded(
+        &path,
         source::Limits {
             index_bytes: 512 << 20,
             name_bytes: 512 << 20,
         },
+        encoding,
     )?;
     let mut out = BufWriter::new(io::stdout().lock());
     db.read(&Cancel::default(), |s| {

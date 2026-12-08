@@ -8,7 +8,7 @@
 - [ ] Adapt SCID4 writer; preflight loss, stage and independently verify new output.
 - [ ] Test interruption, disk-full, cancellation, collisions and format bounds.
 - [ ] Qualify native metadata, postings, streaming predicates and exact result semantics.
-- [ ] Research SCID5 and implement only qualified scope; report deferred items.
+- [x] Research SCID5; owner deferred both read and write to subsequent milestones; preserve research and record disposition.
 ## Acceptance
 - [ ] CLI/API docs, examples, provenance and compatibility matrix.
 - [ ] Strict OpenSpec, fmt, Clippy, locked tests, paired benchmark and hosted cross-platform CI.
