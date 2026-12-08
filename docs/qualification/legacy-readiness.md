@@ -49,3 +49,36 @@ for queries and opening rows; existing ID fast path unchanged. 307-row
 synthetic test compares every page to the shared collector, including
 missing/tied ratings, partial dates, exact counts and cursor continuation.
 No large-corpus performance acceptance yet.
+
+## Subsequent findings and repairs
+Run 48010276484 established the original logical name discrepancy:
+all 2,000 held-out games differed only in the physical spelling of Missing.
+Full logical driver, opening, membership and occurrence parity passed.
+Fresh writer input and independent reopen trees also passed. The overall
+run failed on the derived game-date field: the source PGN has UTCDate
+but no Date, and official SCID promotes complete UTCDate during PGN import
+(verified original record 25,001 and official pgnparse.h). Explicit
+test-only held-out import policy now matches this behavior and retains
+the original UTCDate extra tag. No date inference in production writer;
+raw physical summary comparison remains exact. Requalification pending.
+
+Historical producer run 48010276560 failed to compile stored.cpp because
+the 2008 build required Tcl headers. Use pkg-config Tcl includes and
+TCL_ONLY for the hosted historical executable; do not treat this as a
+codec failure or a successful historical run.
+
+The initial heap ranked-collection experiment was slower on several
+sort modes. Caching the worst key and skipping unrequested count work
+removed the local regression: all 14 paired first/resumed workloads
+were faster than the reference collector (1.069x to 1.221x).
+Raw results in ranked-page-local-1339.json and
+ranked-page-optimized-local-1339.json. Larger hosted evidence pending.
+
+Staged writer reads back companion sizes, index header, all record
+locations/block boundaries and name IDs, and compares the namebase bytes.
+It verifies structure, not full semantic equality or a cryptographic
+body digest. Ten injected StorageFull boundaries, late cancellation,
+concurrent destination collision and staged body truncation pass.
+Separate hosted bounded-filesystem storage exhaustion test is added;
+not yet executed. Abrupt process/power loss and directory durability
+are still separate acceptance work.

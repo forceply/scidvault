@@ -2,7 +2,8 @@
 """Independent PGN parser to test-only logical JSONL/moves2 fixture.
 This is not part of ScidVault and never converts an existing SCID record.
 """
-import argparse,json
+import argparse,json,sys
+from datetime import date as calendar_date
 import chess
 import chess.pgn
 
@@ -31,13 +32,24 @@ def line(node,board,first=None):
     return out
 
 def main():
-    p=argparse.ArgumentParser();p.add_argument("pgn");p.add_argument("output");a=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument("pgn");p.add_argument("output");p.add_argument("--scid-utc-date-fallback",action="store_true");a=p.parse_args()
     roster={"White","Black","Event","Site","Round","Date","Result","ECO","WhiteElo","BlackElo","EventDate"}
     ratings={side+kind for side in ("White","Black") for kind in ("USCF","DWZ","ICCF","ECF","Rapid","Rating")}
+    imported_utc_dates=0
     with open(a.pgn,encoding="utf-8-sig") as src,open(a.output,"w",encoding="utf-8") as dst:
         while (g:=chess.pgn.read_game(src)) is not None:
             assert not g.errors,g.errors
             h={k:v for k,v in g.headers.items() if k in roster|ratings}
+            # Explicit test-input policy: match SCID PGN import for the
+            # held-out Lichess corpus, where Date is absent and UTCDate is
+            # authoritative for this fixture. Never infer dates in the native
+            # logical writer; preserve the original UTCDate tag as well.
+            if a.scid_utc_date_fallback and date(h["Date"])==[0,None,None] and "UTCDate" in g.headers:
+                y,m,d=date(g.headers["UTCDate"])
+                assert y and m and d, "held-out UTCDate must be complete"
+                calendar_date(y,m,d)
+                h["Date"]=g.headers["UTCDate"]
+                imported_utc_dates+=1
             for k in ("Date","EventDate"):
                 if k in h:h[k]=date(h[k])
             for k in ratings|{"WhiteElo","BlackElo"}:
@@ -50,4 +62,5 @@ def main():
             h["tags"]={k:v for k,v in g.headers.items() if k not in roster|ratings|{"FEN","SetUp"}}
             record={"header":h,"fen":g.headers.get("FEN"),"line":line(g,g.board())}
             dst.write(json.dumps(record,ensure_ascii=False,separators=(",",":"))+"\n")
+    print(json.dumps({"scid_utc_date_fallback":a.scid_utc_date_fallback,"promoted_utc_dates":imported_utc_dates}),file=sys.stderr)
 if __name__=="__main__":main()

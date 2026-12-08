@@ -1,0 +1,16 @@
+{
+  "status": "exact-index-summary-and-header-parity",
+  "records": 5,
+  "sha256": "03159fb4c59d71c92a7ff32456822816c80a96e4c72683432560e3d210c42388",
+  "excluded_index_fields": [
+    "stored-line optimization",
+    "source-local IDs",
+    "file offsets",
+    "nonsemantic flags"
+  ],
+  "excluded_pgn_headers": [
+    "FEN (separate board oracle)",
+    "SetUp",
+    "ScidFlags (separate native flags)"
+  ]
+}

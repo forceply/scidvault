@@ -57,7 +57,9 @@ check() {
 }
 logical_export() {
     local label="$1" input="$2" count="$3"
-    "$py" scripts/conformance/logical_input.py "$input" "$work/$label-logical.jsonl"
+    local policy=()
+    if [[ "$label" == heldout ]]; then policy+=(--scid-utc-date-fallback); fi
+    "$py" scripts/conformance/logical_input.py "$input" "$work/$label-logical.jsonl" "${policy[@]}" 2> "evidence/$label-logical-input-policy.json"
     "$writer" "$work/$label-logical.jsonl" "$work/$label-created" | tee "evidence/$label-logical-create.txt"
     "$tool" inspect "$work/$label-created/database.si4" > "$work/$label-created.tsv"
     "$py" scripts/conformance/compare_pgn.py "$work/$label-created.tsv" "$input" --count "$count" --output "evidence/$label-logical-tree-parity.json"

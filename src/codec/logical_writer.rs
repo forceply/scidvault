@@ -582,6 +582,29 @@ pub(crate) fn create4_with_policy<R: std::borrow::Borrow<PlayableRecord>>(
     cancel: &Cancel,
     policy: LossPolicy,
 ) -> LResult<ExportReport> {
+    create4_impl(dest, records, cancel, policy, |_, _| Ok(()))
+}
+/// Fault boundaries are internal and compile away for ordinary creation.
+/// Tests inject real ErrorKind::StorageFull / interruption at specific
+/// stages without filling or damaging the user's filesystem.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Phase {
+    Stage,
+    Record,
+    IndexSync,
+    BodySync,
+    NameSync,
+    Verify,
+    ReserveDestination,
+    Link(usize),
+}
+fn create4_impl<R: std::borrow::Borrow<PlayableRecord>>(
+    dest: &Path,
+    records: impl IntoIterator<Item = LResult<R>>,
+    cancel: &Cancel,
+    policy: LossPolicy,
+    mut fault: impl FnMut(Phase, &Path) -> LResult<()>,
+) -> LResult<ExportReport> {
     if dest.exists() {
         return Err(LogicalError::Conflict);
     }
@@ -605,6 +628,7 @@ pub(crate) fn create4_with_policy<R: std::borrow::Borrow<PlayableRecord>>(
         path: stage.clone(),
         keep: false,
     };
+    fault(Phase::Stage, &stage)?;
     let mut index = BufWriter::new(File::create_new(stage.join("database.si4")).map_err(io)?);
     let mut body = BufWriter::new(File::create_new(stage.join("database.sg4")).map_err(io)?);
     let mut header = [0u8; 182];
@@ -643,6 +667,7 @@ pub(crate) fn create4_with_policy<R: std::borrow::Borrow<PlayableRecord>>(
         }
         e.offset = offset;
         let row = encode_index4(e).map_err(codec)?;
+        fault(Phase::Record, &stage)?;
         body.write_all(&scratch.record).map_err(io)?;
         index.write_all(&row).map_err(io)?;
         offset += u64::from(e.length);
@@ -651,8 +676,10 @@ pub(crate) fn create4_with_policy<R: std::borrow::Borrow<PlayableRecord>>(
     index.seek(SeekFrom::Start(14)).map_err(io)?;
     index.write_all(&count.to_be_bytes()[1..]).map_err(io)?;
     index.flush().map_err(io)?;
+    fault(Phase::IndexSync, &stage)?;
     index.get_ref().sync_all().map_err(io)?;
     body.flush().map_err(io)?;
+    fault(Phase::BodySync, &stage)?;
     body.get_ref().sync_all().map_err(io)?;
     drop(index);
     drop(body);
@@ -660,9 +687,16 @@ pub(crate) fn create4_with_policy<R: std::borrow::Borrow<PlayableRecord>>(
     encode_names4(&names.names, &names.frequencies, &mut out).map_err(codec)?;
     let mut name = File::create_new(stage.join("database.sn4")).map_err(io)?;
     name.write_all(&out).map_err(io)?;
+    fault(Phase::NameSync, &stage)?;
     name.sync_all().map_err(io)?;
     drop(name);
+    fault(Phase::Verify, &stage)?;
+    // Cheap staged structural verification: independently read back actual
+    // companions, check sizes, exact rows, locations and all name IDs.
+    // Full logical interoperability is a separate independent CI gate.
+    verify_staged(&stage, count, offset, &names.names, &out, cancel)?;
     cancel.check()?;
+    fault(Phase::ReserveDestination, dest)?;
     // Reserve destination without replacing any pre-existing directory.
     fs::create_dir(dest).map_err(|e| {
         if e.kind() == std::io::ErrorKind::AlreadyExists {
@@ -672,20 +706,95 @@ pub(crate) fn create4_with_policy<R: std::borrow::Borrow<PlayableRecord>>(
         }
     })?;
     let mut installed = Vec::with_capacity(3);
-    for suffix in ["sg4", "sn4", "si4"] {
+    for (i, suffix) in ["sg4", "sn4", "si4"].into_iter().enumerate() {
         let f = format!("database.{suffix}");
         let target = dest.join(&f);
-        if let Err(e) = fs::hard_link(stage.join(&f), &target) {
+        let result = (|| -> LResult<()> {
+            cancel.check()?;
+            fault(Phase::Link(i), dest)?;
+            fs::hard_link(stage.join(&f), &target).map_err(io)
+        })();
+        if let Err(e) = result {
             for path in installed {
                 let _ = fs::remove_file(path);
             }
+            // Never recursively remove a destination; a concurrent
+            // creator may have added unrelated content.
             let _ = fs::remove_dir(dest);
-            return Err(io(e));
+            return Err(e);
         }
         installed.push(target);
     }
     report.records = u64::from(count);
     Ok(report)
+}
+
+fn verify_staged(
+    stage: &Path,
+    count: u32,
+    body_len: u64,
+    names: &Names,
+    name_bytes: &[u8],
+    cancel: &Cancel,
+) -> LResult<()> {
+    use std::io::{BufReader, Read};
+    let index = File::open(stage.join("database.si4")).map_err(io)?;
+    let game = File::open(stage.join("database.sg4")).map_err(io)?;
+    let name = File::open(stage.join("database.sn4")).map_err(io)?;
+    if index.metadata().map_err(io)?.len() != 182 + 47 * u64::from(count)
+        || game.metadata().map_err(io)?.len() != body_len
+        || name.metadata().map_err(io)?.len() != name_bytes.len() as u64
+    {
+        return Err(LogicalError::Corrupt("staged file length".into()));
+    }
+    let mut reader = BufReader::new(index);
+    let mut header = [0u8; 182];
+    reader.read_exact(&mut header).map_err(io)?;
+    if &header[..8] != b"Scid.si\0"
+        || be_u16(&header[8..10]) != 400
+        || be_u24(&header[14..17]) != count
+    {
+        return Err(LogicalError::Corrupt("staged index header".into()));
+    }
+    let mut last_end = 0;
+    for _ in 0..count {
+        cancel.check()?;
+        let mut row = [0u8; 47];
+        reader.read_exact(&mut row).map_err(io)?;
+        let h = IndexRecord {
+            bytes: &row,
+            version: 400,
+        };
+        let (offset, len) = h.location();
+        let end = offset
+            .checked_add(u64::from(len))
+            .ok_or_else(|| LogicalError::Corrupt("staged location".into()))?;
+        if len == 0 || offset < last_end || end > body_len || offset / 131072 != (end - 1) / 131072
+        {
+            return Err(LogicalError::Corrupt("staged record location".into()));
+        }
+        for (kind, id) in [0, 0, 1, 2, 3].into_iter().zip(h.name_ids()) {
+            if names.get(kind, id).is_none() {
+                return Err(LogicalError::Corrupt("staged name ID".into()));
+            }
+        }
+        last_end = end;
+    }
+    if last_end != body_len {
+        return Err(LogicalError::Corrupt("staged trailing body".into()));
+    }
+    let mut reader = BufReader::new(name);
+    let mut buffer = [0u8; 8192];
+    for expected in name_bytes.chunks(buffer.len()) {
+        cancel.check()?;
+        reader
+            .read_exact(&mut buffer[..expected.len()])
+            .map_err(io)?;
+        if &buffer[..expected.len()] != expected {
+            return Err(LogicalError::Corrupt("staged name bytes".into()));
+        }
+    }
+    Ok(())
 }
 
 #[cfg(test)]
@@ -740,6 +849,106 @@ mod tests {
             attributes: RecordAttributes::authored(&game).unwrap(),
             game,
         }
+    }
+    #[test]
+    fn staged_failures_and_cancellation_preserve_destination() {
+        let root = std::env::temp_dir().join(format!(
+            "scidvault-fault-test-{}-{}",
+            std::process::id(),
+            NEXT.fetch_add(1, Ordering::Relaxed)
+        ));
+        fs::create_dir(&root).unwrap();
+        let _root = DirGuard {
+            path: root.clone(),
+            keep: false,
+        };
+        let dest = root.join("new");
+        let sample = sample();
+        let cancel = Cancel::default();
+        for phase in [
+            Phase::Stage,
+            Phase::Record,
+            Phase::IndexSync,
+            Phase::BodySync,
+            Phase::NameSync,
+            Phase::Verify,
+            Phase::ReserveDestination,
+            Phase::Link(0),
+            Phase::Link(1),
+            Phase::Link(2),
+        ] {
+            let error = create4_impl(
+                &dest,
+                [Ok(&sample)],
+                &cancel,
+                LossPolicy::default(),
+                |at, _| {
+                    if at == phase {
+                        return Err(io(std::io::ErrorKind::StorageFull.into()));
+                    }
+                    Ok(())
+                },
+            )
+            .unwrap_err();
+            assert!(matches!(error, LogicalError::Io(_)));
+            assert!(!dest.exists(), "{phase:?}");
+            assert_eq!(fs::read_dir(&root).unwrap().count(), 0, "{phase:?}");
+        }
+        let cancellation = Cancel::default();
+        assert!(matches!(
+            create4_impl(
+                &dest,
+                [Ok(&sample)],
+                &cancellation,
+                LossPolicy::default(),
+                |phase, _| {
+                    if phase == Phase::Link(1) {
+                        cancellation.cancel();
+                    }
+                    Ok(())
+                }
+            ),
+            Err(LogicalError::Cancelled)
+        ));
+        assert!(!dest.exists());
+        assert_eq!(fs::read_dir(&root).unwrap().count(), 0);
+        let result = create4_impl(
+            &dest,
+            [Ok(&sample)],
+            &cancel,
+            LossPolicy::default(),
+            |phase, path| {
+                if phase == Phase::ReserveDestination {
+                    fs::create_dir(path).map_err(io)?;
+                    fs::write(path.join("keep"), b"original").map_err(io)?;
+                }
+                Ok(())
+            },
+        );
+        assert!(matches!(result, Err(LogicalError::Conflict)));
+        assert_eq!(fs::read(dest.join("keep")).unwrap(), b"original");
+        assert_eq!(fs::read_dir(&dest).unwrap().count(), 1);
+        fs::remove_dir_all(&dest).unwrap();
+        let error = create4_impl(
+            &dest,
+            [Ok(&sample)],
+            &cancel,
+            LossPolicy::default(),
+            |phase, path| {
+                if phase == Phase::Verify {
+                    let f = File::options()
+                        .write(true)
+                        .open(path.join("database.sg4"))
+                        .map_err(io)?;
+                    f.set_len(0).map_err(io)?;
+                }
+                Ok(())
+            },
+        )
+        .unwrap_err();
+        assert!(matches!(error, LogicalError::Corrupt(_)));
+        assert!(!dest.exists());
+        assert_eq!(fs::read_dir(&root).unwrap().count(), 0);
     }
     #[test]
     fn logical_body_and_index_are_derived() {

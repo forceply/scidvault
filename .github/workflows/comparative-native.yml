@@ -6,6 +6,8 @@ on:
       - 'scripts/comparison/**'
       - 'examples/physical_bench.rs'
       - 'examples/header_page_bench.rs'
+      - 'examples/ranked_page_bench.rs'
+      - 'src/ranking.rs'
       - 'src/native_pages.rs'
       - 'src/postings.rs'
   workflow_dispatch:

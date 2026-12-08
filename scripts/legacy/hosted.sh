@@ -21,7 +21,7 @@ git rev-parse HEAD > evidence/scidvault-revision.txt
 # flags concern only this hosted GPL oracle, never production Rust.
 sed '/^!/d' "$work/old/Makefile.conf" > "$work/old/Makefile"
 make -C "$work/old" -j2 pgnscid 'COMPILE=g++ -std=gnu++98 -fpermissive -include cstdlib -include cstring' \
-    LINK=g++ 'OBJS=$(SCIDOBJS)' OPTIMIZE=-O2 WARNINGS= PROFILE= DEBUG= SCIDFLAGS= TCL_INCLUDE= ZLIB=-lz
+    LINK=g++ 'OBJS=$(SCIDOBJS)' OPTIMIZE=-O2 WARNINGS= PROFILE= DEBUG= SCIDFLAGS=-DTCL_ONLY "TCL_INCLUDE=$(pkg-config --cflags tcl)" "ZLIB=-lz $(pkg-config --libs tcl)"
 cmake -S "$work/current" -B "$work/build" -DCMAKE_BUILD_TYPE=Release -DCMAKE_INTERPROCEDURAL_OPTIMIZATION_RELEASE=OFF
 cmake --build "$work/build" --target scid --parallel 2
 cargo build --release --locked --example native_conformance --example driver_conformance

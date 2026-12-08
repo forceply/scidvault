@@ -34,6 +34,7 @@ pub(crate) struct Ranked<'a, T> {
     heap: BinaryHeap<Item<T>>,
     total: u64,
     more: bool,
+    worst: Option<SortKey>,
 }
 impl<'a, T> Ranked<'a, T> {
     pub fn new(
@@ -55,28 +56,35 @@ impl<'a, T> Ranked<'a, T> {
             heap,
             total: 0,
             more: false,
+            worst: None,
         })
     }
     pub fn count(&mut self) -> Result<()> {
         self.total = self.total.checked_add(1).ok_or(QueryError::ResourceLimit)?;
         Ok(())
     }
+    #[inline(always)]
     pub fn push(&mut self, key: SortKey, value: T) -> Result<()> {
-        self.count()?;
+        if self.request.wants_total() {
+            self.count()?;
+        }
         let limit = self.request.limit();
         if limit == 0 || self.after.is_some_and(|a| key <= a) {
             return Ok(());
         }
-        if self.heap.len() < limit {
-            self.heap.push(Item { key, value });
-        } else {
+        if let Some(worst) = self.worst {
             self.more = true;
-            if let Some(mut top) = self.heap.peek_mut()
-                && key < top.key
-            {
-                *top = Item { key, value };
+            if key >= worst {
+                return Ok(());
+            }
+            *self.heap.peek_mut().expect("full heap") = Item { key, value };
+        } else {
+            self.heap.push(Item { key, value });
+            if self.heap.len() < limit {
+                return Ok(());
             }
         }
+        self.worst = self.heap.peek().map(|x| x.key);
         Ok(())
     }
     pub fn finish(self) -> Result<(Page, Vec<T>)> {
