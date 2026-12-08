@@ -20,3 +20,8 @@ __pycache__/
 /qualification/metadata/target/
 
 /qualification/logical-writer/target/
+
+/qualification/fuzz/target/
+/qualification/fuzz/corpus/
+/qualification/fuzz/artifacts/
+/qualification/fuzz/coverage/

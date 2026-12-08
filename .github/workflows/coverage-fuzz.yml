@@ -1,0 +1,35 @@
+name: Coverage-guided native parser qualification
+on:
+  push:
+    paths: ['qualification/fuzz/**', '.github/workflows/coverage-fuzz.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  CARGO_BUILD_JOBS: 2
+  CARGO_INCREMENTAL: 0
+jobs:
+  fuzz:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install nightly-2026-12-01 --profile minimal
+      - run: cargo +nightly-2026-12-01 install cargo-fuzz --version 0.13.2 --locked
+      - name: Run bounded coverage-guided parser checks with ASan
+        run: |
+          set -o pipefail
+          mkdir -p evidence
+          git rev-parse HEAD > evidence/revision.txt
+          rustc +nightly-2026-12-01 -vV > evidence/compiler.txt
+          cargo +nightly-2026-12-01 fuzz --version > evidence/fuzzer.txt
+          python3 qualification/fuzz/seed.py qualification/fuzz/corpus/native_parsers
+          cargo +nightly-2026-12-01 fuzz run --fuzz-dir qualification/fuzz native_parsers -- -runs=200000 -max_total_time=180 -max_len=131072 -rss_limit_mb=2048 -timeout=5 -seed=20261208 2>&1 | tee evidence/fuzz.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: coverage-guided-parser-evidence
+          path: evidence/
+          retention-days: 30

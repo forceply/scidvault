@@ -106,3 +106,11 @@ limits, available runner resources or import failures block acceptance.
 The 5-pair control is not a replacement for the 30-pair regression gate.
 Local two-record projection and five-round window-only harness smoke
 passed; hosted large tiers not yet completed.
+
+Coverage-guided parser target now has its own locked development package.
+Eleven synthetic seeds cover four decoder modes. Stable harness smoke
+1000 inputs and locked check passed; not instrumented coverage evidence.
+Hosted pinned nightly/cargo-fuzz ASan run capped at 200000 iterations or
+180 seconds, input length 131072, 2048 MiB RSS limit, 5 s input timeout.
+No new production dependency. Inspect hosted result before qualification;
+coverage-guided tests are bounded diagnostics, not exhaustive proof.
