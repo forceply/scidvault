@@ -1,9 +1,9 @@
 # Third-party notices and acknowledgments
-No external implementation code has been imported at this planning checkpoint.
+This development branch contains attributed MIT-licensed SCID format adaptations and benchmark tooling.
 
-## Brett — intended reuse
+## Brett — selected reuse
 https://github.com/Lakis01/Brett at 61cf21fa7f9a05f7031df5287e20b04741d9a7be.
-Upstream LICENSE identifies Copyright (c) 2026 Markus Hinterreiter; source MIT, subject to per-file provenance. Candidate paths: src/scid.rs, src/scid/writer.rs, src/scid/accelerator.rs, tests/scid.rs and applicable examples. Retain full original license and contributor notices before copying; record source paths, authors, exact revision and modifications. Credit Brett prominently in README, package documentation and release notes. No upstream ICCF data, artwork or unrelated assets imported.
+Upstream LICENSE identifies Copyright (c) 2026 Markus Hinterreiter; source MIT, subject to per-file provenance. Selected paths: src/scid.rs and src/scid/writer.rs. Other Brett components are comparison references, not runtime dependencies. Retain full original license and contributor notices before copying; record source paths, authors, exact revision and modifications. Credit Brett prominently in README, package documentation and release notes. No upstream ICCF data, artwork or unrelated assets imported.
 
 ## Other implementations
 https://github.com/intermezzo-chess/scidtopgn currently declares GPL-3.0-or-later: external oracle only unless a specific compatible historical revision is independently proven. SCID and SCID vs. PC are independent reference tools; no GPL code linked or copied.

@@ -1,0 +1,33 @@
+{
+  "license": "CC0-1.0",
+  "license_url": "https://database.lichess.org/",
+  "checksum_url": "https://database.lichess.org/standard/sha256sums.txt",
+  "source_order": [
+    {
+      "month": "2015-11",
+      "sha256": "ae64086175cb8b041743572c3694fd9fdd7410a54251b3b112f865ca53279141",
+      "published_records": 3595776
+    },
+    {
+      "month": "2015-12",
+      "sha256": "83c6a8583e618d1321cb655e579010ccb1531593fbcf44622da5e8a5d2e99c4f",
+      "published_records": 4161162
+    },
+    {
+      "month": "2016-01",
+      "sha256": "faad7775d5da5c579eb7e5243bedd9a2c8c377362a7465988cd036238a3258d1",
+      "published_records": 4770357
+    },
+    {
+      "month": "2016-02",
+      "sha256": "ea4eb457bbbb39e5287a197c4109c6efaf90ca6b8cb9e1cd264d164a22f9681e",
+      "published_records": 5015361
+    }
+  ],
+  "tiers": {
+    "5000000": 2,
+    "10000000": 3
+  },
+  "projection": "Only Site normalized to https://lichess.org; identical prefix across drivers; original and projected prefix digests retained",
+  "count_url": "https://database.lichess.org/standard/counts.txt"
+}

@@ -1,0 +1,38 @@
+name: Large native SCID capacity qualification
+on:
+  push:
+    paths: ['.github/workflows/large-native.yml', 'scripts/scale/large-tier.sh', 'scripts/scale/large-corpus-sources.json']
+  workflow_dispatch:
+    inputs:
+      tier:
+        description: 'Real-game corpus tier (5M or 10M)'
+        type: choice
+        options: ['5000000', '10000000']
+        default: '5000000'
+permissions:
+  contents: read
+jobs:
+  capacity:
+    strategy:
+      fail-fast: false
+      matrix:
+        tier: ['5000000', '10000000']
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install 1.97.1 --profile minimal && rustup default 1.97.1
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends zstd
+      - if: github.event_name == 'push' || inputs.tier == matrix.tier
+        run: bash scripts/scale/large-tier.sh "$TIER"
+        env:
+          TIER: ${{ matrix.tier }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always() && (github.event_name == 'push' || inputs.tier == matrix.tier)
+        with:
+          name: large-native-evidence-${{ matrix.tier }}
+          path: evidence/
+          retention-days: 30

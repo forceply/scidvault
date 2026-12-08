@@ -80,3 +80,29 @@ header-page and unprepared-session controls now exercise the path.
 The threshold is an experimental conservative heuristic, not proven
 optimal on every name distribution. No blanket waiver of metadata
 regressions or claim about other query shapes.
+
+## Large capacity and provenance follow-up
+Brett complete reachable selected-path commit history reviewed and
+license/third-party notices reconciled; see docs/provenance/brett-scid.md.
+Locked dependency declarations captured from cargo metadata. All 12
+workspace packages including ScidVault have permissive declared licenses
+(MIT, Apache-2.0, Zlib and Unicode-3.0 alternatives/conditions).
+Final dependency inventory and binary notice packaging must be regenerated
+after coordinated repin. No legal or full transitive source audit claim.
+
+Large 5M/10M capacity jobs use consecutive checksum-pinned Lichess
+standard rated archives: Nov/Dec 2015 for 5M; add Jan 2016 for 10M.
+Published counts 3,595,776 / 4,161,162 / 4,770,357 are sufficient;
+source archive checksums verified against official list, CC0 source.
+Explicit Site-only projection with exact prefix hashes retained; no
+production normalization or repeated games. Independently pinned strict
+scidtopgn writer, native count checked, file-backed scan fingerprint
+parity with independently compiled baseline, five A/A2/B rounds and
+parallel preparation diagnostics. Bounded single-archive download,
+no decompressed full archive copies; projected PGN is removed after import.
+Only aggregate evidence is retained. These capacity runs are deliberately
+focused, not exhaustive large-scale cross-driver qualification; native
+limits, available runner resources or import failures block acceptance.
+The 5-pair control is not a replacement for the 30-pair regression gate.
+Local two-record projection and five-round window-only harness smoke
+passed; hosted large tiers not yet completed.
