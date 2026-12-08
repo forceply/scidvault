@@ -56,6 +56,7 @@ pub(crate) struct Database {
     prepare_lock: Mutex<()>,
     reachability: OnceLock<crate::codec::reachability::Certified>,
     reachability_lock: Mutex<()>,
+    parallel_lock: Mutex<()>,
 }
 impl Database {
     pub fn open(path: &Path, limits: source::Limits) -> Result<Self> {
@@ -84,6 +85,7 @@ impl Database {
             prepare_lock: Mutex::new(()),
             reachability: OnceLock::new(),
             reachability_lock: Mutex::new(()),
+            parallel_lock: Mutex::new(()),
             snapshot: Snapshot {
                 source: bytes,
                 generation: 0,
@@ -100,6 +102,7 @@ pub(crate) struct Session<'a> {
     prepare_lock: &'a Mutex<()>,
     reachability: &'a OnceLock<crate::codec::reachability::Certified>,
     reachability_lock: &'a Mutex<()>,
+    parallel_lock: &'a Mutex<()>,
 }
 #[derive(Default)]
 pub(crate) struct Scratch {
@@ -126,6 +129,7 @@ impl ReadDatabase for Database {
                     prepare_lock: &self.prepare_lock,
                     reachability: &self.reachability,
                     reachability_lock: &self.reachability_lock,
+                    parallel_lock: &self.parallel_lock,
                 };
                 // The callback may intentionally observe and handle cancellation.
                 // Source still checks its stamps after the callback returns.
@@ -254,6 +258,94 @@ impl Session<'_> {
     }
     pub fn reachability_info(&self) -> Option<(usize, usize)> {
         self.reachability.get().map(|a| (a.count(), a.bytes()))
+    }
+    /// Experimental exact-count parallelism only. No automatic worker
+    /// selection, no parallel count-free pages and no independent query
+    /// evaluator. All workers borrow the same immutable scoped source.
+    /// Worker count bounds windows (1 MiB each) and thread stacks;
+    /// ordinary per-record decoder scratch remains additional.
+    pub fn query_count_parallel(&self, query: &Query, workers: usize) -> Result<u64> {
+        self.cancel.check()?;
+        if !(1..=8).contains(&workers) {
+            return Err(Error::Invalid("parallel worker count must be 1..8".into()));
+        }
+        if workers == 1 || self.source.len() < 2 {
+            return self.query_count(query);
+        }
+        let query = query.clone().with_sort(Sort::Id);
+        query::validate_capabilities(&query, &self.capabilities())?;
+        PageRequest::count_only().validated_boundary(self.snapshot, &query, None)?;
+        let plan = search::compile(&query)?;
+        // Cheap metadata paths and prepared exact searches already have
+        // dedicated serial accelerators. Do not bypass those fast paths.
+        if !plan.needs_body() || self.reachability.get().is_some() && plan.exact_target().is_some()
+        {
+            return self.query_count(&query);
+        }
+        let _guard = self.parallel_lock.try_lock().map_err(|e| match e {
+            TryLockError::WouldBlock => Error::Busy,
+            TryLockError::Poisoned(_) => Error::Internal("parallel admission lock".into()),
+        })?;
+        let workers = workers.min(self.source.len());
+        let chunk = self.source.len().div_ceil(workers);
+        let stopped = || self.cancel.check().is_err();
+        let cancel = Cancellation(Some(&stopped));
+        let plan = &plan;
+        std::thread::scope(|scope| -> Result<u64> {
+            let mut handles = Vec::new();
+            handles
+                .try_reserve_exact(workers)
+                .map_err(|_| Error::ResourceLimit)?;
+            let mut spawn_error = None;
+            for start in (0..self.source.len()).step_by(chunk) {
+                let end = start.saturating_add(chunk).min(self.source.len());
+                match std::thread::Builder::new()
+                    .stack_size(2 << 20)
+                    .spawn_scoped(scope, move || -> Result<u64> {
+                        let mut reader = self.source.sequential(1 << 20).map_err(source_error)?;
+                        let mut executor = search::Executor::new(plan);
+                        let mut count = 0u64;
+                        for i in start..end {
+                            cancel.check()?;
+                            let h = self.source.header(i).ok_or(Error::NotFound)?;
+                            count += u64::from(native_membership(
+                                i,
+                                h,
+                                self.source.names(),
+                                &mut reader,
+                                &mut executor,
+                                cancel,
+                            )?);
+                        }
+                        cancel.check()?;
+                        Ok(count)
+                    }) {
+                    Ok(handle) => handles.push(handle),
+                    Err(e) => {
+                        spawn_error = Some(Error::Unavailable(e.to_string()));
+                        break;
+                    }
+                }
+            }
+            // Always join every worker. Ordered range results preserve the
+            // first data error in record order, not whichever worker wins.
+            let mut total = Ok(0u64);
+            for handle in handles {
+                let result = handle.join().unwrap_or_else(|_| {
+                    Err(Error::Internal("parallel replay worker panicked".into()))
+                });
+                if total.is_ok() {
+                    total = total.and_then(|n| {
+                        result.and_then(|m| n.checked_add(m).ok_or(Error::ResourceLimit))
+                    });
+                }
+            }
+            self.cancel.check()?;
+            if let Some(e) = spawn_error {
+                return Err(e);
+            }
+            total
+        })
     }
     fn ordered(
         &self,
@@ -557,27 +649,46 @@ impl QueryPages for Session<'_> {
                     cancel,
                 )?);
             }
-            let mut io_error = None;
-            let r = executor.matches(
-                GameId(i as u64),
+            native_membership(
+                i,
                 h,
                 self.source.names(),
-                || match reader.record_bytes(i) {
-                    Ok(body) => Ok(body),
-                    Err(e) => {
-                        io_error = Some(e);
-                        Err(QueryError::Backend("SCID body read"))
-                    }
-                },
+                &mut reader,
+                &mut executor,
                 cancel,
-            );
-            if let Some(e) = io_error {
-                return Err(source_error(e));
-            }
-            Ok(r?)
+            )
         })
     }
 }
+#[inline]
+fn native_membership(
+    i: usize,
+    h: crate::codec::IndexRecord<'_>,
+    names: &crate::codec::Names,
+    reader: &mut source::Sequential<'_, '_>,
+    executor: &mut search::Executor<'_>,
+    cancel: Cancellation<'_>,
+) -> Result<bool> {
+    let mut io_error = None;
+    let r = executor.matches(
+        GameId(i as u64),
+        h,
+        names,
+        || match reader.record_bytes(i) {
+            Ok(body) => Ok(body),
+            Err(e) => {
+                io_error = Some(e);
+                Err(QueryError::Backend("SCID body read"))
+            }
+        },
+        cancel,
+    );
+    if let Some(e) = io_error {
+        return Err(source_error(e));
+    }
+    Ok(r?)
+}
+
 impl QueryWitnesses for Session<'_> {
     fn witness_capabilities(&self) -> impl Capabilities + '_ {
         SessionCaps { witnesses: true }
@@ -917,6 +1028,56 @@ mod tests {
             records::{PlayableRecord, RecordAttributes},
         },
     };
+    #[test]
+    fn parallel_count_preserves_errors_and_cancellation() {
+        let tmp = Temp(std::env::temp_dir().join(format!(
+            "scidvault-parallel-error-{}-{}",
+            std::process::id(),
+            NEXT.fetch_add(1, Ordering::Relaxed)
+        )));
+        let g = game();
+        let cancel = Cancel::default();
+        crate::codec::logical_writer::create4(&tmp.0, [Ok(&g), Ok(&g), Ok(&g)], &cancel).unwrap();
+        let p = tmp.0.join("database.si4");
+        let limits = source::Limits {
+            index_bytes: 1 << 20,
+            name_bytes: 1 << 20,
+        };
+        let q = Query::new(Expr::atom(RecordAtom::Exists(
+            PositionSearch::new(
+                Expr::atom(BoardAtom::Exact(ExactPosition::from_board(
+                    &gigachess::Board::startpos(),
+                ))),
+                Window::new(
+                    1,
+                    u16::MAX,
+                    1,
+                    MoveNumbering::Relative,
+                    VariationScope::Mainline,
+                )
+                .unwrap(),
+            )
+            .unwrap(),
+        )));
+        let mut raw = std::fs::read(&p).unwrap();
+        // First body truncation and later invalid offset are distinct
+        // failures; ordered joining must return the earlier serial error.
+        raw[182 + 4..182 + 6].copy_from_slice(&1u16.to_be_bytes());
+        raw[182 + 47..182 + 47 + 4].copy_from_slice(&u32::MAX.to_be_bytes());
+        std::fs::write(&p, raw).unwrap();
+        let db = Database::open(&p, limits).unwrap();
+        db.read(&cancel, |s| {
+            let expected = s.query_count(&q);
+            assert!(expected.is_err());
+            for w in [2, 4, 8] {
+                assert_eq!(s.query_count_parallel(&q, w), expected);
+            }
+            cancel.cancel();
+            assert_eq!(s.query_count_parallel(&q, 4), Err(Error::Cancelled));
+            Ok(())
+        })
+        .unwrap();
+    }
     fn game() -> PlayableRecord {
         let line = Line {
             initial_comments: vec!["root".into()],
@@ -1270,6 +1431,22 @@ mod tests {
                     ))))
                 };
                 let initial_query = exact(start.clone())?;
+                for workers in [1, 2, 4, 8] {
+                    assert_eq!(s.query_count_parallel(&initial_query, workers)?, 2);
+                }
+                assert!(matches!(
+                    s.query_count_parallel(&initial_query, 0),
+                    Err(Error::Invalid(_))
+                ));
+                assert!(matches!(
+                    s.query_count_parallel(&initial_query, 9),
+                    Err(Error::Invalid(_))
+                ));
+                {
+                    let _guard = db.parallel_lock.lock().unwrap();
+                    assert_eq!(s.query_count_parallel(&initial_query, 2), Err(Error::Busy));
+                }
+
                 let before = s.page(
                     &initial_query,
                     &PageRequest::new(10)?.with_total(),
@@ -1285,6 +1462,7 @@ mod tests {
                 }
                 s.prepare_reachability(8)?;
                 assert_eq!(s.reachability_info(), Some((2, 8)));
+                assert_eq!(s.query_count_parallel(&initial_query, 4)?, 2);
                 assert_eq!(
                     s.page(
                         &initial_query,

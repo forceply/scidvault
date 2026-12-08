@@ -226,6 +226,9 @@ pub(crate) fn compile(query: &Query) -> chessdb::query::Result<Plan> {
     })
 }
 impl Plan {
+    pub fn needs_body(&self) -> bool {
+        self.shared.needs_replay() || !self.shared.annotation_predicates().is_empty()
+    }
     pub fn exact_target(&self) -> Option<&ExactPosition> {
         match &self.specialization {
             Some(Specialization::Exact(target)) => Some(target),

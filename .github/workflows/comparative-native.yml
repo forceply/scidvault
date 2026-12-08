@@ -21,6 +21,7 @@ on:
       - 'examples/opening_prefix_bench.rs'
       - 'examples/opening_filter_bench.rs'
       - 'examples/unprepared_query_bench.rs'
+      - 'examples/parallel_count_bench.rs'
       - 'scripts/scale/paired_sessions.py'
       - 'src/opening.rs'
       - 'src/codec.rs'

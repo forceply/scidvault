@@ -309,3 +309,52 @@ Prefix candidate independent conformance 48025555796 passed.
 F12/F13 local test and lint gates pass, larger performance qualification
 pending. Transfer candidate-selection reuse and separate count proof
 to CBVault/PlyByte/ChessDB WIP, evaluate existing equivalents first.
+
+## F14: bounded parallel exact-count replay (experimental, explicit)
+
+Recovered prefix qualification 48025555550 at d3fc979: all 100k
+records certified, preparation 416.647 ms, bitmap 12,504 B.
+Real file-backed exact counts initial 390.337->0.726 ms,
+e4 416.230->29.295, d4 413.289->11.758, c4 403.062->6.686;
+exact parity. Opening count e4 447.523->35.415 ms.
+Independent SCID3/4 and six-platform runtime at d3fc979 passed.
+Latest filtered-opening candidate 1a57d70 independent conformance
+and six-platform runtime passed; its larger comparative and scale
+runs remain pending.
+
+Parallel count experiment: share compiled ChessDB plan and immutable
+source; contiguous ID partitions, independent executor scratch and
+1 MiB positional read windows, scoped threads, 2 MiB stack reservation
+per worker, explicit 1..8 worker ceiling, at most one parallel count
+admitted per handle. No whole-corpus body load, no intermediate ID
+vector, no shared mutable matcher. Native membership helper reused
+by ordinary and parallel count, no duplicate evaluator. Counts
+reduced in source-range order, first data error in serial order,
+all workers joined on failure, cancellation checked across workers.
+Cheap metadata and prepared exact counts retain serial fast paths.
+No automatic activation, no parallel first-page/ranked/witness
+claim. Per-handle admission is not a process-wide resource limit;
+window and stack bounds exclude decoder/plan scratch, actual RSS
+qualification still required. Windows serialized positional read
+lock may reduce parallel scaling; qualify before enabling by default.
+
+Local 1339-game file-backed sessions, host reports 8 available logical
+CPUs, 21 rotated pairs at each of 1/2/4/8 workers. All counts equal:
+exact 267, 13.048/6.683/5.390/4.298 ms;
+all variations 267, 18.900/9.802/7.875/6.311;
+material 651, 15.504/7.953/6.889/5.236;
+persistence 634, 19.504/9.693/7.702/6.430;
+annotation 4, 17.347/9.160/6.853/6.138;
+annotation OR position 269, 36.591/19.234/14.796/11.792.
+Worker creation and session checks included. This is count parity,
+not a new witness/row qualification. Local error-order test compares
+distinct malformed bodies with invalid offsets and serial result;
+invalid worker bounds, Busy admission, already-cancelled request
+and prepared exact serial fallback covered. 54 tests, strict Clippy.
+Raw evidence retained. Hosted 1k/25k/100k and independent rich
+fixtures added. Future: measure RSS/CPU, cancellation during active
+work, platform-specific file-read behavior, worker startup vs pool,
+and independent unprepared-path regressions. Do not equate eight
+logical CPUs with eight-fold speedup. Transfer experiment principles
+to ChessDB, CBVault, PlyByte; inspect existing bounded worker
+execution before adding anything.
