@@ -33,3 +33,4 @@ for label in plain rich; do
   test "$(tail -1 "evidence/$label-import.txt")" = "$count"
   "$py" scripts/comparison/writer_regression.py --source "$work/$label.si4" --count "$count" --baseline "$work/base-target/release/examples/native_copy_bench" --candidate "$work/candidate-target/release/examples/native_copy_bench" --output "evidence/$label-paired.json"
 done
+"$py" scripts/comparison/writer_regression_gate.py evidence
