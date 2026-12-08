@@ -11,6 +11,7 @@ use chessdb::{
         Cancellation, ExactPosition, Expr, Projection, Query, QueryError, RecordAtom, Result, Truth,
     },
 };
+use chessdb_exec::query::CompiledMetadata;
 pub(crate) enum Selection {
     All,
     None,
@@ -184,5 +185,3 @@ mod tests {
         );
     }
 }
-
-use chessdb_exec::query::CompiledMetadata;

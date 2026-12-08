@@ -13,6 +13,7 @@ use chessdb::{
     GameId,
     query::{Expr, Page, PageRequest, Query, Snapshot, Sort},
 };
+use chessdb_exec::query::PageCollector;
 use std::{hint::black_box, path::PathBuf, time::Instant};
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let p = PathBuf::from(std::env::args_os().nth(1).ok_or("index")?);
@@ -123,5 +124,3 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("]}}");
     Ok(())
 }
-
-use chessdb_exec::query::PageCollector;

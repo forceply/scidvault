@@ -1,5 +1,7 @@
 //! Shared ChessDB query execution over native Board96/moves2 replay.
 //! This is internal until the complete capability matrix is qualified.
+use chessdb_exec::query::ReplayPlan;
+
 use crate::{
     codec::{self, Event, IndexRecord, Names},
     metadata_projection::HeaderView,
@@ -15,6 +17,7 @@ use chessdb::{
         MoveLabels, Projection, Query, QueryError, RecordAtom, Sort, Truth, VariationScope,
     },
 };
+use chessdb_exec::query::ReplayState;
 #[cfg(test)]
 use gigachess::Board;
 
@@ -1278,7 +1281,3 @@ mod rating_capability_tests {
         }
     }
 }
-
-use chessdb_exec::query::ReplayPlan;
-
-use chessdb_exec::query::ReplayState;

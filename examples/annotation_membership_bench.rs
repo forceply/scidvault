@@ -17,6 +17,7 @@ use chessdb::{
     query::{Cancellation, Truth},
     text::TextMatch,
 };
+use chessdb_exec::annotation::Compiled;
 use std::{hint::black_box, path::PathBuf, time::Instant};
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let path = PathBuf::from(std::env::args_os().nth(1).ok_or("index")?);
@@ -129,5 +130,3 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("]}}");
     Ok(())
 }
-
-use chessdb_exec::annotation::Compiled;

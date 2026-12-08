@@ -9,6 +9,7 @@ use chessdb::{
     annotation::{AnnotationRef, Attachment, Criterion, Kind, Placement, Scope, Value},
     query::{Cancellation, QueryError, Result, Truth},
 };
+use chessdb_exec::annotation::{Compiled, Scan};
 
 pub(crate) fn supports(p: &chessdb::annotation::Predicate) -> bool {
     matches!(
@@ -208,5 +209,3 @@ fn observe(
     }
     Ok(())
 }
-
-use chessdb_exec::annotation::{Compiled, Scan};

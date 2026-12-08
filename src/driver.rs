@@ -1475,6 +1475,16 @@ mod tests {
                     ),
                     Fact::Value(2400)
                 );
+                for side in [
+                    chessdb::metadata::PlayerSide::White,
+                    chessdb::metadata::PlayerSide::Black,
+                ] {
+                    for kind in chessdb::metadata::RatingKind::all() {
+                        use chessdb::metadata::MetadataView;
+                        let native = HeaderView::new(s.header(GameId(0))?, s.source.names());
+                        assert_eq!(r.record.rating(side, kind), native.rating(side, kind));
+                    }
+                }
                 // Native-to-native logical export without stripping attributes
                 // or cloning the move tree. The destination receives a new ID;
                 // source provenance loss is explicitly authorized and counted.
@@ -1718,6 +1728,53 @@ mod tests {
                     VisitError::Driver(e) | VisitError::Request(e) | VisitError::Visitor(e) => e,
                 })?;
                 assert_eq!(visitor.0, [GameId(2), GameId(0), GameId(2)]);
+                // Visitor failures remain distinct from source errors, and
+                // an invalid request is rejected before any delivery.
+                struct Reject(usize);
+                impl header::Visitor for Reject {
+                    type Error = &'static str;
+                    fn header<V: chessdb::metadata::MetadataView>(
+                        &mut self,
+                        _: GameId,
+                        _: header::Projection<'_, V>,
+                    ) -> std::result::Result<(), Self::Error> {
+                        self.0 += 1;
+                        Err("caller stopped")
+                    }
+                }
+                let mut reject = Reject(0);
+                assert!(matches!(
+                    s.visit_headers(
+                        header::Request::indexed(
+                            &[GameId(0), GameId(2)],
+                            &[Field::Text(TextField::White)]
+                        ),
+                        &mut reject
+                    ),
+                    Err(VisitError::Visitor("caller stopped"))
+                ));
+                assert_eq!(reject.0, 1);
+                assert!(matches!(
+                    s.visit_headers(
+                        header::Request::indexed(
+                            &[GameId(0)],
+                            &[Field::Number(chessdb::metadata::NumberField::MainlinePlies)]
+                        ),
+                        &mut reject
+                    ),
+                    Err(VisitError::Request(Error::Unsupported(_)))
+                ));
+                assert_eq!(reject.0, 1);
+                let mut delivered = 0;
+                assert!(matches!(
+                    s.stream_records(Eligibility::Games, |_| {
+                        delivered += 1;
+                        Err("destination refused")
+                    }),
+                    Err(VisitError::Visitor("destination refused"))
+                ));
+                assert_eq!(delivered, 1);
+
                 Ok(p)
             })
             .unwrap();
