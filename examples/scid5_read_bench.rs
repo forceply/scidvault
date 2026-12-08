@@ -17,7 +17,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let start = Instant::now();
     let mut db = source5::Source::open(
         &path,
-        source5::Limits::default(),
+        if std::env::var_os("SCID5_LARGE_CORPUS").as_deref() == Some(std::ffi::OsStr::new("1")) {
+            source5::Limits::capacity()
+        } else {
+            source5::Limits::default()
+        },
         codec::TextEncoding::Utf8,
         None,
     )?;

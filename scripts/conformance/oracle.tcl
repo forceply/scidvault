@@ -5,9 +5,13 @@ proc run {} {
     lassign $argv mode input output format
     if {$format eq ""} {set format SCID4}
     if {$format ni {SCID4 SCID5}} {error "unsupported oracle format"}
-    if {$mode eq "create"} {
+    if {$mode in {"create" "append"}} {
         set src [sc_base open PGN $input]
-        set dst [sc_base create $format $output]
+        if {$mode eq "create"} {
+            set dst [sc_base create $format $output]
+        } else {
+            set dst [sc_base open $format $output]
+        }
         if {[catch {sc_base copygames $src dbfilter $dst} err opts]} {
             puts stderr "SCID copygames failed: $err; source games=[sc_base numGames $src]; destination games=[sc_base numGames $dst]"
             puts stderr "errorCode=[dict get $opts -errorcode]"

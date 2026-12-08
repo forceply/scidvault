@@ -28,6 +28,19 @@ impl Default for Limits {
         }
     }
 }
+impl Limits {
+    /// Explicit large-corpus diagnostic policy; not a default resource
+    /// promise. All three retained directories remain separately bounded.
+    pub fn capacity() -> Self {
+        Self {
+            index_bytes: 1 << 30,
+            raw_name_bytes: 1 << 30,
+            name_spans: 32_000_000,
+            span_bytes: 1 << 30,
+            body_bytes: MAX_BODY,
+        }
+    }
+}
 fn physical_error(e: si5::Error) -> Error {
     match e {
         si5::Error::Limit => Error::ResourceLimit,
