@@ -16,7 +16,7 @@ export CARGO_BUILD_JOBS=2 CARGO_INCREMENTAL=0 CARGO_PROFILE_RELEASE_LTO=false CA
 cmake -S "$work/scid" -B "$work/build" -DCMAKE_BUILD_TYPE=Release -DCMAKE_INTERPROCEDURAL_OPTIMIZATION_RELEASE=OFF
 cmake --build "$work/build" --target scid --parallel 2
 CARGO_TARGET_DIR="$work/baseline-target" cargo build --release --locked --manifest-path "$work/baseline/Cargo.toml" --example physical_bench --example file_backed_bench
-CARGO_TARGET_DIR="$work/candidate-target" cargo build --release --locked --example physical_bench --example file_backed_bench --example ranked_page_bench --example header_page_bench --example shared_search_bench --example reachability_session_bench
+CARGO_TARGET_DIR="$work/candidate-target" cargo build --release --locked --example physical_bench --example file_backed_bench --example ranked_page_bench --example header_page_bench --example shared_search_bench --example reachability_session_bench --example opening_prefix_bench
 # Exact same source archive used by CBVault's pinned corpus manifest.
 curl --fail --location --retry 3 https://database.lichess.org/standard/lichess_db_standard_rated_2015-11.pgn.zst -o "$work/source.zst"
 printf '%s  %s\n' ae64086175cb8b041743572c3694fd9fdd7410a54251b3b112f865ca53279141 "$work/source.zst" | sha256sum -c -
@@ -33,5 +33,6 @@ python3 scripts/scale/paired.py --database "$work/million.si4" --baseline "$work
 "$work/candidate-target/release/examples/header_page_bench" "$work/million.si4" > evidence/header-million.json
 "$work/candidate-target/release/examples/shared_search_bench" "$work/million.si4" > evidence/exact-million.json
 "$work/candidate-target/release/examples/reachability_session_bench" "$work/million.si4" > evidence/reachability-session-million.json
+"$work/candidate-target/release/examples/opening_prefix_bench" "$work/million.si4" > evidence/opening-prefix-million.json
 sha256sum -c "$work/before.sha256"
 sed "s|$work/||" "$work/before.sha256" > evidence/source.sha256

@@ -68,49 +68,71 @@ pub(crate) fn first(
     scratch: &mut codec::Scratch,
     cancel: Cancellation<'_>,
 ) -> Result<Option<chessdb::query::ExplorerRow>> {
+    first_impl::<false>(id, body, target, scratch, cancel)
+}
+pub(crate) fn first_certified(
+    id: GameId,
+    body: &[u8],
+    target: &ExactPosition,
+    scratch: &mut codec::Scratch,
+    cancel: Cancellation<'_>,
+) -> Result<Option<chessdb::query::ExplorerRow>> {
+    first_impl::<true>(id, body, target, scratch, cancel)
+}
+fn first_impl<const CERTIFIED: bool>(
+    id: GameId,
+    body: &[u8],
+    target: &ExactPosition,
+    scratch: &mut codec::Scratch,
+    cancel: Cancellation<'_>,
+) -> Result<Option<chessdb::query::ExplorerRow>> {
     let mut hit = None;
     let mut cancelled = false;
-    codec::scan_cancelable(
-        body,
-        scratch,
-        cancel.0.map(|f| f as &dyn Fn() -> bool),
-        |event| {
-            if cancelled {
-                return;
+    let mut observe = |event: Event<'_, '_>| {
+        if cancelled {
+            return false;
+        }
+        if cancel.check().is_err() {
+            cancelled = true;
+            return false;
+        }
+        if hit.is_some() {
+            return true;
+        }
+        match event {
+            Event::Move {
+                depth: 0,
+                before,
+                word,
+                ply,
+                ..
+            } if target.holds(before) => {
+                hit = Some(chessdb::query::ExplorerRow {
+                    id,
+                    ply: ply - 1,
+                    next: Some(word.word()),
+                })
             }
-            if cancel.check().is_err() {
-                cancelled = true;
-                return;
-            }
-            if hit.is_some() {
-                return;
-            }
-            match event {
-                Event::Move {
-                    depth: 0,
-                    before,
-                    word,
+            Event::CommentBytes { board, ply, .. } if target.holds(board) => {
+                hit = Some(chessdb::query::ExplorerRow {
+                    id,
                     ply,
-                    ..
-                } if target.holds(before) => {
-                    hit = Some(chessdb::query::ExplorerRow {
-                        id,
-                        ply: ply - 1,
-                        next: Some(word.word()),
-                    })
-                }
-                Event::CommentBytes { board, ply, .. } if target.holds(board) => {
-                    hit = Some(chessdb::query::ExplorerRow {
-                        id,
-                        ply,
-                        next: None,
-                    })
-                }
-                _ => {}
+                    next: None,
+                })
             }
-        },
-    )
-    .map_err(|e| match e {
+            _ => {}
+        }
+        hit.is_some()
+    };
+    let stop = cancel.0.map(|f| f as &dyn Fn() -> bool);
+    let decoded = if CERTIFIED {
+        codec::scan_validated_prefix(body, scratch, stop, observe)
+    } else {
+        codec::scan_cancelable(body, scratch, stop, |event| {
+            observe(event);
+        })
+    };
+    decoded.map_err(|e| match e {
         codec::Error::ResourceLimit => QueryError::ResourceLimit,
         codec::Error::Cancelled => QueryError::Cancelled,
         codec::Error::UnsupportedVariant => QueryError::Unsupported("SCID variant"),
@@ -121,4 +143,45 @@ pub(crate) fn first(
         return Err(QueryError::Cancelled);
     }
     Ok(hit)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn validated_prefix_preserves_rows_and_full_path_rejects_corruption() {
+        let target = ExactPosition::from_board(&gigachess::Board::startpos());
+        let mut scratch = codec::Scratch::default();
+        let cancel = Cancellation::default();
+        for body in [
+            &[0, 0, 15][..],
+            &[0, 0, 0xcf, 0xcf, 15],
+            &[0, 0, 0xcf, 13, 0xbf, 14, 0xcf, 15],
+        ] {
+            let full = first(GameId(0), body, &target, &mut scratch, cancel).unwrap();
+            assert_eq!(
+                first_certified(GameId(0), body, &target, &mut scratch, cancel).unwrap(),
+                full
+            );
+        }
+        // Uncertified callers still validate the entire body even if the
+        // desired first occurrence has already been observed.
+        assert!(first(GameId(0), &[0, 0, 0xcf], &target, &mut scratch, cancel).is_err());
+        let stopped = || true;
+        assert_eq!(
+            first_certified(
+                GameId(0),
+                &[0, 0, 0xcf, 15],
+                &target,
+                &mut scratch,
+                Cancellation(Some(&stopped))
+            ),
+            Err(QueryError::Cancelled)
+        );
+        assert!(
+            first(GameId(0), &[0, 0, 15], &target, &mut scratch, cancel)
+                .unwrap()
+                .is_some()
+        );
+    }
 }

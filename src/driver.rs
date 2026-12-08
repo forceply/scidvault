@@ -707,8 +707,18 @@ impl Session<'_> {
                 continue;
             }
             let body = reader.record_bytes(i).map_err(source_error)?;
-            if let Some(row) =
+            let row = if certified.is_some_and(|(bits, _)| bits.contains(i)) {
+                crate::opening::first_certified(
+                    GameId(i as u64),
+                    body,
+                    target,
+                    &mut scratch,
+                    cancel,
+                )?
+            } else {
                 crate::opening::first(GameId(i as u64), body, target, &mut scratch, cancel)?
+            };
+            if let Some(row) = row
                 && !visit(row, HeaderView::new(h, self.source.names()))?
             {
                 break;

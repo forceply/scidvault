@@ -203,3 +203,38 @@ c4 15.115->1.311. Actual scoped operations, preparation separate.
 Opening initial still decodes continuations. Larger independent,
 100k, million and unprepared baseline regression gates pending;
 do not mark release-qualified.
+
+## F11: certificate-gated prefix traversal for opening explorer
+
+After complete immutable-source physical validation, only a prefix is
+needed to obtain an exact first mainline occurrence and actual next move.
+New codec scan specialization permits successful callback-directed stop
+only in the verified path. The ordinary full-scan path is const-specialized
+with no early-stop branch; it continues validating even after matching.
+Cancellation is distinct from successful stop and scratch is reset on
+reuse. Prepared opening traversal uses existing per-record certification;
+uncertified, custom and mismatched records use the original complete
+scan. No fabricated row, no annotation or witness shortcut. The
+certificate remains immutable-by-contract and cannot survive reopen.
+This is not an assertion that native body bytes may be trusted without
+prior validation. The native prefix still decodes and legally applies
+the actual continuation move before returning the row.
+
+Local official 1339 fixture, all records certified; exact per-record
+opening row parity (ID, ply, next including terminal) between pruned
+full traversal and pruned prefix traversal; 21 rotated pairs:
+initial 11.060->0.223 ms, e4 2.200->0.133, d4 7.520->0.388,
+c4 1.115->0.463. Both arms use the same exclusion bitmap.
+Real scoped file-backed opening count, prepared vs unprepared:
+initial 11.838->0.339 ms, e4 12.173->0.196, d4 12.106->0.502,
+c4 12.191->0.552; same exact counts and separate row/statistics
+parity checks. Preparation measured separately 12.446 ms, 168 B.
+Different local runs are not paired revision comparisons. Local 53
+tests passed, including empty game, variation, unprepared corrupt-tail
+error and cancellation. Strict Clippy passed. Larger benchmarks and
+independently compiled unprepared-path regression checks pending.
+Evaluate for CBVault/PlyByte where validated immutable/snapshot-bound
+evidence permits actual prefix delivery. Preserve transactional
+generation, errors, cancellation and witness semantics; do not require
+common callback orchestration in ChessDB. Consider independently useful
+first-occurrence primitives only if zero-cost.

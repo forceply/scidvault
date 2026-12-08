@@ -848,9 +848,9 @@ fn scan_annotated_control<'a, const SI5: bool, const CHECK: bool>(
     let mut variation = false;
     let mut tail = &[][..];
     let mut failure = None;
-    scan_control::<SI5, CHECK>(bytes, &mut scratch.moves, chess960, stop, |event| {
+    scan_control::<SI5, CHECK, false>(bytes, &mut scratch.moves, chess960, stop, |event| {
         if failure.is_some() {
-            return;
+            return false;
         }
         let updated = (|| -> Result<()> {
             match &event {
@@ -888,9 +888,10 @@ fn scan_annotated_control<'a, const SI5: bool, const CHECK: bool>(
         })();
         if let Err(e) = updated {
             failure = Some(e);
-            return;
+            return false;
         }
         visit(AnnotatedEvent::Physical { target, event });
+        false
     })?;
     if let Some(e) = failure {
         return Err(e);
@@ -954,9 +955,12 @@ pub(crate) fn scan_with_variant<'a, const SI5: bool>(
     bytes: &'a [u8],
     scratch: &mut Scratch,
     chess960: bool,
-    visit: impl for<'b> FnMut(Event<'a, 'b>),
+    mut visit: impl for<'b> FnMut(Event<'a, 'b>),
 ) -> Result<()> {
-    scan_control::<SI5, false>(bytes, scratch, chess960, &|| false, visit)
+    scan_control::<SI5, false, false>(bytes, scratch, chess960, &|| false, |event| {
+        visit(event);
+        false
+    })
 }
 /// Cancellation-aware traversal without adding polling to uncancelled hot paths.
 /// On cancellation provisional events must be discarded, as on decode errors.
@@ -964,20 +968,50 @@ pub(crate) fn scan_cancelable<'a>(
     bytes: &'a [u8],
     scratch: &mut Scratch,
     stop: Option<&dyn Fn() -> bool>,
-    visit: impl for<'b> FnMut(Event<'a, 'b>),
+    mut visit: impl for<'b> FnMut(Event<'a, 'b>),
 ) -> Result<()> {
     match stop {
-        Some(stop) => scan_control::<false, true>(bytes, scratch, false, stop, visit),
+        Some(stop) => scan_control::<false, true, false>(bytes, scratch, false, stop, |event| {
+            visit(event);
+            false
+        }),
         None => scan(bytes, scratch, visit),
     }
 }
-fn scan_control<'a, const SI5: bool, const CHECK: bool>(
+/// Prefix traversal for a body already fully validated under an immutable
+/// source certificate. A true callback stops successfully, not cancellation.
+/// Do not use for unverified bodies or annotation/witness inventory.
+pub(crate) fn scan_validated_prefix<'a>(
+    bytes: &'a [u8],
+    scratch: &mut Scratch,
+    stop: Option<&dyn Fn() -> bool>,
+    visit: impl for<'b> FnMut(Event<'a, 'b>) -> bool,
+) -> Result<()> {
+    match stop {
+        Some(stop) => scan_control::<false, true, true>(bytes, scratch, false, stop, visit),
+        None => scan_control::<false, false, true>(bytes, scratch, false, &|| false, visit),
+    }
+}
+fn scan_control<'a, const SI5: bool, const CHECK: bool, const PREFIX: bool>(
     bytes: &'a [u8],
     scratch: &mut Scratch,
     chess960: bool,
     stop: &dyn Fn() -> bool,
-    mut visit: impl for<'b> FnMut(Event<'a, 'b>),
+    mut visit: impl for<'b> FnMut(Event<'a, 'b>) -> bool,
 ) -> Result<()> {
+    // In full traversal PREFIX is false at compile time. Always deliver
+    // events; only the certified prefix path can stop successfully.
+    macro_rules! emit {
+        ($event:expr) => {{
+            let done = visit($event);
+            if PREFIX && done {
+                if CHECK && stop() {
+                    return Err(Error::Cancelled);
+                }
+                return Ok(());
+            }
+        }};
+    }
     scratch.stack.clear();
     let mut c = Cursor { bytes, pos: 0 };
     let mut tag_fen = None;
@@ -1018,7 +1052,7 @@ fn scan_control<'a, const SI5: bool, const CHECK: bool>(
         if name.is_some_and(|n| n.eq_ignore_ascii_case(b"FEN")) {
             tag_fen = Some(value);
         }
-        visit(Event::Tag { code, name, value });
+        emit!(Event::Tag { code, name, value });
     }
     let flags = c.byte()?;
     let fen = if flags & 1 != 0 {
@@ -1062,7 +1096,7 @@ fn scan_control<'a, const SI5: bool, const CHECK: bool>(
         ply: 0,
     };
     let mut parent = None;
-    visit(Event::Start {
+    emit!(Event::Start {
         flags,
         board: &current.board,
     });
@@ -1075,8 +1109,8 @@ fn scan_control<'a, const SI5: bool, const CHECK: bool>(
         }
         let byte = c.byte().map_err(|_| Error::MissingEnd)?;
         match byte {
-            11 => visit(Event::Nag(c.byte()?)),
-            12 => visit(Event::CommentMark),
+            11 => emit!(Event::Nag(c.byte()?)),
+            12 => emit!(Event::CommentMark),
             13 => {
                 let p = parent.ok_or(Error::InvalidVariation)?;
                 if scratch.stack.len() >= 1024 {
@@ -1090,14 +1124,14 @@ fn scan_control<'a, const SI5: bool, const CHECK: bool>(
                 current = p;
                 // No alternative of a nonexistent first move in this line.
                 parent = None;
-                visit(Event::VariationStart {
+                emit!(Event::VariationStart {
                     board: &current.board,
                     ply: current.ply,
                 });
             }
             14 => {
                 let frame = scratch.stack.pop().ok_or(Error::InvalidVariation)?;
-                visit(Event::VariationEnd {
+                emit!(Event::VariationEnd {
                     board: &current.board,
                     ply: current.ply,
                 });
@@ -1108,7 +1142,7 @@ fn scan_control<'a, const SI5: bool, const CHECK: bool>(
                 if !scratch.stack.is_empty() {
                     return Err(Error::InvalidVariation);
                 }
-                visit(Event::CommentBytes {
+                emit!(Event::CommentBytes {
                     bytes: c.take(c.remaining())?,
                     board: &current.board,
                     ply: current.ply,
@@ -1127,7 +1161,7 @@ fn scan_control<'a, const SI5: bool, const CHECK: bool>(
                 current.lists.apply(event)?;
                 current.ply = current.ply.checked_add(1).ok_or(Error::ResourceLimit)?;
                 parent = Some(before);
-                visit(Event::Move {
+                emit!(Event::Move {
                     word,
                     ply: current.ply,
                     depth: scratch.stack.len(),
