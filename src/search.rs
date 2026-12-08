@@ -239,6 +239,7 @@ pub(crate) struct Executor<'a> {
     codec: codec::Scratch,
     text: String,
     force_shared: bool,
+    fused_experiment: bool,
     tree: crate::tree::TreeCursor,
     prefixes: Vec<Vec<chessdb::query::Persistence>>,
     annotation_scratch: crate::annotations::Scratch,
@@ -309,6 +310,7 @@ impl<'a> Executor<'a> {
             codec: codec::Scratch::default(),
             text: String::new(),
             force_shared: false,
+            fused_experiment: false,
             tree: crate::tree::TreeCursor::default(),
             prefixes: Vec::new(),
             annotation_scratch: Default::default(),
@@ -320,6 +322,13 @@ impl<'a> Executor<'a> {
     pub fn shared(plan: &'a Plan) -> Self {
         let mut e = Self::new(plan);
         e.force_shared = true;
+        e
+    }
+    /// Research-only: compare one-pass mainline membership against existing
+    /// two-pass execution. Do not enable automatically before qualification.
+    pub fn fused(plan: &'a Plan) -> Self {
+        let mut e = Self::new(plan);
+        e.fused_experiment = true;
         e
     }
     /// Borrow body lazily: header-only decisions never request game data.
@@ -422,6 +431,94 @@ impl<'a> Executor<'a> {
         let needs_body = self.plan.shared.needs_replay() || !self.annotation_predicates.is_empty();
         let bytes = if needs_body { body()? } else { &[] };
         self.annotation_results.clear();
+        if self.fused_experiment
+            && self.plan.projection == Projection::Ids
+            && self.plan.shared.needs_replay()
+            && !self.plan.shared.needs_variations()
+            && !self.annotation_predicates.is_empty()
+        {
+            self.state.reset();
+            let mut labels = None;
+            let mut done = false;
+            let mut replay_error = None;
+            let state = &mut self.state;
+            let result = self.annotation_scratch.scan_with_physical(
+                bytes,
+                names.encoding(),
+                &self.annotation_predicates,
+                &mut self.annotation_scans,
+                &mut self.annotation_results,
+                cancel,
+                |event| {
+                    if done || replay_error.is_some() {
+                        return;
+                    }
+                    let r = (|| -> chessdb::query::Result<()> {
+                        cancel.check()?;
+                        match *event {
+                            Event::Start { board, .. } => labels = Some(MoveLabels::new(board)),
+                            Event::Move {
+                                word,
+                                ply,
+                                depth: 0,
+                                before,
+                                ..
+                            } => {
+                                let labels = labels.ok_or(QueryError::Undecodable("SCID start"))?;
+                                state.observe_native(
+                                    before,
+                                    labels,
+                                    OccurrenceRef {
+                                        game: id,
+                                        variation: &[],
+                                        ply: ply - 1,
+                                        next: Some(word.word()),
+                                    },
+                                )?;
+                                done = state.line_exhausted(labels, ply, false);
+                            }
+                            Event::CommentBytes { board, ply, .. } => {
+                                state.observe_native(
+                                    board,
+                                    labels.ok_or(QueryError::Undecodable("SCID start"))?,
+                                    OccurrenceRef {
+                                        game: id,
+                                        variation: &[],
+                                        ply,
+                                        next: None,
+                                    },
+                                )?;
+                            }
+                            _ => {}
+                        }
+                        Ok(())
+                    })();
+                    if let Err(e) = r {
+                        replay_error = Some(e);
+                    }
+                },
+            );
+            cancel.check()?;
+            // On any physical/annotation/replay error, fall back to the
+            // original two-pass route, preserving short-circuit/error order.
+            if result.is_ok() && replay_error.is_none() {
+                let annotated = AnnotationView {
+                    header: &view,
+                    predicates: &self.annotation_predicates,
+                    results: &self.annotation_results,
+                };
+                if let Some(result) =
+                    self.plan
+                        .shared
+                        .annotation_decision(&annotated, &mut self.text, 0)
+                {
+                    return Ok((result, &[]));
+                }
+                let (truth, witnesses) = self.state.finish(&annotated, &mut self.text)?;
+                return Ok((truth == Truth::Yes, witnesses));
+            }
+            self.annotation_results.clear();
+        }
         if !self.annotation_predicates.is_empty() {
             if let Err(e) = self.annotation_scratch.scan(
                 bytes,
@@ -802,6 +899,44 @@ mod tests {
                     .unwrap(),
                 yes
             );
+        }
+    }
+    #[test]
+    fn fused_membership_preserves_short_circuit_and_error_order() {
+        use chessdb::annotation::{Criterion, Kind, Predicate, Scope};
+        let hdr = header();
+        let idx = Index::parse(&hdr).unwrap();
+        let h = idx.view(0).unwrap();
+        let names = Names::default();
+        let ann = Expr::atom(RecordAtom::Annotation(Predicate::new(
+            Scope::Any,
+            Criterion::Kind(Kind::Text),
+        )));
+        let pos = exact(&Board::startpos(), VariationScope::Mainline, 1, u16::MAX, 1)
+            .expression()
+            .clone();
+        for expression in [
+            ann.clone().and(pos.clone()),
+            ann.clone().or(pos.clone()),
+            ann.clone().negate().and(pos.clone()),
+            pos.clone().or(ann.clone()),
+            pos.clone().and(ann.clone()),
+        ] {
+            let plan = compile(&Query::new(expression)).unwrap();
+            let mut a = Executor::new(&plan);
+            let mut b = Executor::fused(&plan);
+            for bytes in [
+                &[0, 0, 15][..],
+                &[0, 0, 0xcf, 12, 15, b'x', 0],
+                &[0, 0, 0xcf, 12, 15, b'x'],
+                &[0, 0, 0xcf, 13, 0xbf, 14, 15, b'x', 0],
+                &[0, 0, 0xcf],
+                &[0, 0, 0xcf, 15],
+            ] {
+                let x = a.matches(GameId(0), h, &names, || Ok(bytes), Cancellation::default());
+                let y = b.matches(GameId(0), h, &names, || Ok(bytes), Cancellation::default());
+                assert_eq!(x, y, "{bytes:?}");
+            }
         }
     }
     #[test]

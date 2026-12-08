@@ -73,3 +73,48 @@ all five exact remote proposal branches fetched and strictly validated.
 GigaChess remains F05/replay-focused. New future evidence must update
 these same changes and ledger; do not alter reviewed implementation
 branches. No implementation approval implied.
+
+## 2026-12-08 follow-up experiments (not enabled)
+F07 real 100k comparison 48017187337 at 38fd0b9: both-player
+one match, first 10.707 ms -> 4.375 us, count 10.660 ms -> 4.328 us;
+player/event 143 matches, first 1.955 ms -> 2.876 us,
+count 10.652 ms -> 17.749 us, resumed 1.353 ms -> 2.807 us.
+Exact enumeration and count; prepared accelerator, selectivity-specific.
+Raw evidence retained.
+
+F09 fused annotation/mainline membership: forward physical events into
+existing ChessDB ReplayState while the native annotation decoder
+collects its tail. Reuse shared matcher, no new query semantics.
+Research-only mode; normal Executor remains two-pass. Preserve
+header/annotation short circuit and fall back to separate on errors;
+restrict experiment to IDs, mainline, and mixed replay/annotation.
+Local official 1339 fixture, 21 alternating pairs, exact result/error
+parity: any-text AND position 16.390 -> 16.790 ms; absent text AND
+16.606 -> 16.885; symbol AND 15.849 -> 16.296; absent text OR
+31.671 -> 16.662; negated absent text AND 30.077 -> 16.886.
+Do not fuse universally: the old annotation-first short-circuit wins
+on selective conjunctions, even when full replay is cheaper if needed.
+Future planner must account for selectivity, actual cost and error
+precedence. Rich annotations and 100k hosted evidence pending.
+Applicable to ChessDB, CBVault, PlyByte only if duplicate replay exists.
+
+F10 replay-verified home-pawn sequence: 9 bytes per standard-start game,
+16 departure nibbles plus count. Prefix masks monotonically lose
+home-rank pawns; a requested exact mainline position needs its home
+mask to be reachable. Unknown/custom starts remain candidates; no
+raw index summary trusted, no variation or witness claim. All 1339
+official local games agreed with the native stored meaningful sequence.
+Build 14.190 ms, retained 12,051 B. Initial 0 excluded, 11.463 ->
+11.770 ms (regression); e4 1070 excluded, 11.793 -> 2.218 ms;
+d4 443 excluded, 12.407 -> 7.744 ms; c4 1216 excluded,
+12.363 -> 1.103 ms; e4-e5 1240 excluded, 11.640 -> 0.827 ms.
+No false negatives on those targets, exact results. Research example
+only: in-memory body bytes, full prior physical validation, no public
+cache. Native handle integration needs immutable source identity,
+budget, cancellation, malformed/unknown handling, selective activation,
+build amortization, custom starts, historical and independent large
+corpora; production must never infer trust from raw index bits.
+CBVault/PlyByte should compare with existing reachability summaries,
+not assume this layout improves them. ChessDB should evaluate a
+small reusable monotonic predicate primitive only if needed and
+qualified; no mandatory shared cache or query planner.

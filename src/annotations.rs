@@ -66,6 +66,21 @@ impl Scratch {
         results: &mut Vec<Result<Truth>>,
         cancel: Cancellation<'_>,
     ) -> Result<()> {
+        self.scan_with_physical(body, encoding, predicates, scans, results, cancel, |_| {})
+    }
+    /// Forward borrowed physical events during the same validated annotation
+    /// scan. The consumer's provisional state must be discarded on failure.
+    #[allow(clippy::too_many_arguments)]
+    pub fn scan_with_physical<'p>(
+        &mut self,
+        body: &[u8],
+        encoding: codec::TextEncoding,
+        predicates: &[&'p Compiled],
+        scans: &mut Vec<Scan<'p>>,
+        results: &mut Vec<Result<Truth>>,
+        cancel: Cancellation<'_>,
+        mut physical: impl for<'a, 'b> FnMut(&Event<'a, 'b>),
+    ) -> Result<()> {
         self.targets.clear();
         scans.clear();
         results.clear();
@@ -90,6 +105,7 @@ impl Scratch {
                     cancel.check()?;
                     match item {
                         AnnotatedEvent::Physical { target, event } => {
+                            physical(&event);
                             let scope = match event {
                                 Event::Start { .. } | Event::VariationStart { .. } => {
                                     Some(Target::Initial)
