@@ -146,6 +146,38 @@ fn rating(word: u16, kind: RatingKind) -> Fact<u32> {
         _ => Fact::Missing,
     }
 }
+/// The six supplemental SCID rating types share a fixed coverage domain.
+/// Reuse immutable sparse templates (no present rating entries) and set
+/// only the one native value, if present. A malformed word makes every
+/// supported rating undecodable, as in the borrowed projection.
+pub(crate) fn supplemental_ratings(
+    word: u16,
+) -> chessdb::record::Result<chessdb::metadata::SparseRatings> {
+    use chessdb::metadata::SparseRatings;
+    use std::sync::OnceLock;
+    static MISSING: OnceLock<SparseRatings> = OnceLock::new();
+    static UNDECODABLE: OnceLock<SparseRatings> = OnceLock::new();
+    fn template(fact: Fact<u32>) -> SparseRatings {
+        let mut r = SparseRatings::default();
+        for code in 1..=6 {
+            r.set(rating_kind(code).expect("known SCID rating code"), fact)
+                .expect("valid constant supplemental rating");
+        }
+        r
+    }
+    let v = word & 0xfff;
+    let Some(kind) = rating_kind((word >> 12) as u8).filter(|_| v <= 4000) else {
+        return Ok(UNDECODABLE
+            .get_or_init(|| template(Fact::Undecodable))
+            .clone());
+    };
+    let mut r = MISSING.get_or_init(|| template(Fact::Missing)).clone();
+    if kind != RatingKind::ELO && v != 0 {
+        r.set(kind, Fact::Value(u32::from(v)))?;
+    }
+    Ok(r)
+}
+
 static SI3: ProvenanceSchema = ProvenanceSchema::new("forceply.scidvault", "si3-index", 1);
 static SI4: ProvenanceSchema = ProvenanceSchema::new("forceply.scidvault", "si4-index", 1);
 impl BorrowedProvenance for HeaderView<'_> {
@@ -250,6 +282,20 @@ impl MetadataView for HeaderView<'_> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn sparse_owned_rating_projection_matches_every_native_word() {
+        for word in 0..=u16::MAX {
+            let ratings = supplemental_ratings(word).unwrap();
+            for kind in RatingKind::all().filter(|k| *k != RatingKind::ELO) {
+                assert_eq!(
+                    ratings.get(kind),
+                    rating(word, kind),
+                    "word {word} kind {kind:?}"
+                );
+            }
+        }
+    }
+
     use super::*;
     use crate::codec::Index;
     fn index_bytes() -> Vec<u8> {

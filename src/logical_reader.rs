@@ -3,7 +3,7 @@
 //! silently replaced by guessed text or a fabricated record.
 use crate::{
     codec::{self, AnnotatedEvent, Event, IndexRecord, Names},
-    metadata_projection::{HeaderView, supports_rating},
+    metadata_projection::{HeaderView, supplemental_ratings},
 };
 use chessdb::{
     GameId,
@@ -387,15 +387,8 @@ pub(crate) fn project(
         counts: [view.reported_count(CountUnit::Plies), Fact::Unsupported],
         ..Default::default()
     };
-    // Preserve supported missing and undecodable facts, not just values.
-    for (slot, side) in [PlayerSide::White, PlayerSide::Black]
-        .into_iter()
-        .enumerate()
-    {
-        for kind in RatingKind::all().filter(|k| *k != RatingKind::ELO && supports_rating(*k)) {
-            extra.details_mut().ratings[slot].set(kind, view.rating(side, kind))?;
-        }
-    }
+    let (white, black) = h.rating_words();
+    extra.details_mut().ratings = [supplemental_ratings(white)?, supplemental_ratings(black)?];
     attributes.provenance = Some(
         SourceProvenance::from_static(
             if h.bytes().len() == 47 { &SI4 } else { &SI3 },
