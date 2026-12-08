@@ -15,7 +15,7 @@ cmake -S "$work/scid" -B "$work/build" -DCMAKE_BUILD_TYPE=Release -DCMAKE_INTERP
 cmake --build "$work/build" --target scid --parallel 2
 oracle="$work/build/scid"
 tool="$root/target/release/examples/native_conformance"
-cargo build --release --locked --example native_conformance --example search_conformance --example shared_search_bench --example witness_conformance --example calendar_bench --example header_page_bench --example driver_conformance
+cargo build --release --locked --example native_conformance --example search_conformance --example shared_search_bench --example witness_conformance --example calendar_bench --example header_page_bench --example driver_conformance --example annotation_membership_bench
 cargo build --release --locked --manifest-path qualification/logical-writer/Cargo.toml
 writer="$root/qualification/logical-writer/target/release/scidvault-logical-writer-qualification"
 python3 -m venv "$work/venv"
@@ -52,6 +52,7 @@ check() {
         "$py" scripts/conformance/compare_witnesses.py "$work/$label-witness.tsv" "$work/$label.oracle.pgn" --count "$count" --output "evidence/$label-witness-parity.json"
         "$root/target/release/examples/calendar_bench" "$base.si4" > "evidence/$label-calendar-modes.json"
         "$root/target/release/examples/header_page_bench" "$base.si4" > "evidence/$label-header-pages.json"
+        "$root/target/release/examples/annotation_membership_bench" "$base.si4" > "evidence/$label-annotation-membership.json"
     fi
     sha256sum -c <(sed "s|  |  $work/|" "evidence/$label-source.sha256")
 }

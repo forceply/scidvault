@@ -1,10 +1,8 @@
 //! Shared annotation predicates over the original SCID comment/NAG inventory.
-//! SCID stores comment strings after the moves. Reusable target/path buffers
-//! resolve those delayed strings without allocating an owned game or text.
-use crate::{
-    codec::{self, AnnotatedEvent, Event},
-    tree::TreeCursor,
-};
+//! SCID stores comment strings after moves. Membership only needs an
+//! attachment category, not a portable witness path or ply. The shared
+//! matcher remains authoritative; never expose these scope-only attachments.
+use crate::codec::{self, AnnotatedEvent, Event};
 use chessdb::{
     annotation::{
         AnnotationRef, Attachment, Compiled, Criterion, Kind, Placement, Scan, Scope, Value,
@@ -25,35 +23,37 @@ pub(crate) fn supports(p: &chessdb::annotation::Predicate) -> bool {
             | Criterion::Symbol(_)
     )
 }
-#[derive(Clone, Copy, Default)]
-struct Target {
-    path_start: usize,
-    path_len: usize,
-    ply: u32,
-    initial: bool,
+#[derive(Clone, Copy)]
+#[repr(u8)]
+enum Target {
+    Initial,
+    Mainline,
+    Variation,
 }
 impl Target {
-    fn attachment(self, paths: &[u32]) -> Attachment<'_> {
-        let path = &paths[self.path_start..self.path_start + self.path_len];
-        if self.initial {
-            Attachment::Initial { path }
-        } else {
-            Attachment::Move {
-                path,
-                ply: self.ply,
+    // Internal membership-only adapter to the pinned shared matcher.
+    // Scan observes only initial vs move and empty vs nonempty path.
+    // These values must NEVER be returned as occurrence locations.
+    fn attachment(self) -> Attachment<'static> {
+        match self {
+            Self::Initial => Attachment::Initial { path: &[] },
+            Self::Mainline => Attachment::Move {
+                path: &[],
+                ply: 0,
                 placement: Placement::After,
-            }
+            },
+            Self::Variation => Attachment::Move {
+                path: &[0, 0],
+                ply: 0,
+                placement: Placement::After,
+            },
         }
     }
 }
 #[derive(Default)]
 pub(crate) struct Scratch {
     decoder: codec::AnnotationScratch,
-    tree: TreeCursor,
     targets: Vec<Target>,
-    paths: Vec<u32>,
-    // A path is copied only when entering a physical variation, not per move.
-    path_stack: Vec<(usize, usize)>,
     text: String,
 }
 impl Scratch {
@@ -66,10 +66,7 @@ impl Scratch {
         results: &mut Vec<Result<Truth>>,
         cancel: Cancellation<'_>,
     ) -> Result<()> {
-        self.tree.reset();
         self.targets.clear();
-        self.paths.clear();
-        self.path_stack.clear();
         scans.clear();
         results.clear();
         scans
@@ -79,7 +76,7 @@ impl Scratch {
             .try_reserve(predicates.len())
             .map_err(|_| QueryError::ResourceLimit)?;
         scans.extend(predicates.iter().map(|p| p.scan()));
-        let mut path = (0usize, 0usize);
+        let needs_text = predicates.iter().any(|p| p.demand().text);
         let mut failure = None;
         let decoded = codec::scan_annotated_cancelable(
             body,
@@ -93,34 +90,15 @@ impl Scratch {
                     cancel.check()?;
                     match item {
                         AnnotatedEvent::Physical { target, event } => {
-                            let initial = match event {
-                                Event::Start { .. } => Some(true),
-                                Event::Move { ply, .. } => {
-                                    self.tree.played(ply)?;
-                                    Some(false)
+                            let scope = match event {
+                                Event::Start { .. } | Event::VariationStart { .. } => {
+                                    Some(Target::Initial)
                                 }
-                                Event::VariationStart { ply, .. } => {
-                                    self.tree.enter(ply)?;
-                                    self.path_stack
-                                        .try_reserve(1)
-                                        .map_err(|_| QueryError::ResourceLimit)?;
-                                    self.path_stack.push(path);
-                                    let p = self.tree.path();
-                                    self.paths
-                                        .try_reserve(p.len())
-                                        .map_err(|_| QueryError::ResourceLimit)?;
-                                    path = (self.paths.len(), p.len());
-                                    self.paths.extend_from_slice(p);
-                                    Some(true)
-                                }
-                                Event::VariationEnd { ply, .. } => {
-                                    self.tree.leave(ply)?;
-                                    path = self
-                                        .path_stack
-                                        .pop()
-                                        .ok_or(QueryError::Undecodable("annotation branch"))?;
-                                    None
-                                }
+                                Event::Move { depth, .. } => Some(if depth == 0 {
+                                    Target::Mainline
+                                } else {
+                                    Target::Variation
+                                }),
                                 Event::Nag(n) => {
                                     let t = self
                                         .targets
@@ -131,7 +109,7 @@ impl Scratch {
                                             scans,
                                             &mut self.text,
                                             cancel,
-                                            t.attachment(&self.paths),
+                                            t.attachment(),
                                             Value::Symbol(u16::from(n)),
                                         )?;
                                     }
@@ -139,19 +117,14 @@ impl Scratch {
                                 }
                                 _ => None,
                             };
-                            if let Some(initial) = initial {
+                            if let Some(scope) = scope {
                                 if self.targets.len() != target.0 as usize {
                                     return Err(QueryError::Undecodable("annotation ordinal"));
                                 }
                                 self.targets
                                     .try_reserve(1)
                                     .map_err(|_| QueryError::ResourceLimit)?;
-                                self.targets.push(Target {
-                                    path_start: path.0,
-                                    path_len: path.1,
-                                    ply: self.tree.ply(),
-                                    initial,
-                                });
+                                self.targets.push(scope);
                             }
                         }
                         AnnotatedEvent::Comment { target, bytes } => {
@@ -160,17 +133,15 @@ impl Scratch {
                                 .get(target.0 as usize)
                                 .ok_or(QueryError::Undecodable("comment target"))?;
                             if !bytes.is_empty() {
-                                let decoded = encoding.decode(bytes);
+                                let decoded = if needs_text {
+                                    encoding.decode(bytes)
+                                } else {
+                                    None
+                                };
                                 let value = decoded
                                     .as_deref()
                                     .map_or(Value::Kind(Kind::Text), Value::Text);
-                                observe(
-                                    scans,
-                                    &mut self.text,
-                                    cancel,
-                                    t.attachment(&self.paths),
-                                    value,
-                                )?;
+                                observe(scans, &mut self.text, cancel, t.attachment(), value)?;
                             }
                         }
                     }

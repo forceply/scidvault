@@ -8,6 +8,10 @@ on:
       - 'examples/header_page_bench.rs'
       - 'examples/ranked_page_bench.rs'
       - 'src/ranking.rs'
+      - 'src/annotations.rs'
+      - 'src/metadata_projection.rs'
+      - 'examples/annotation_membership_bench.rs'
+      - 'examples/support/**'
       - 'src/native_pages.rs'
       - 'src/postings.rs'
   workflow_dispatch:

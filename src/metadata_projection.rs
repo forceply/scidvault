@@ -95,8 +95,18 @@ fn date(raw: u32) -> Fact<PartialDate> {
         (d != 0).then_some(d),
     )
 }
-fn elo(value: u16, kind: u8) -> Fact<u32> {
-    rating(value | (u16::from(kind) << 12), RatingKind::ELO)
+#[inline]
+fn elo(word: u16) -> Fact<u32> {
+    // Physical rating code 0 is Elo; codes 1..6 are other known
+    // systems. Retain exact malformed-value and unknown-code semantics.
+    let value = word & 0xfff;
+    if value > 4000 || word >> 12 > 6 {
+        Fact::Undecodable
+    } else if word >> 12 == 0 && value != 0 {
+        Fact::Value(u32::from(value))
+    } else {
+        Fact::Missing
+    }
 }
 pub(crate) fn rating_kind(kind: u8) -> Option<RatingKind> {
     use RatingCategory::{Rapid, Unspecified};
@@ -159,11 +169,11 @@ impl MetadataView for HeaderView<'_> {
         match field {
             NumberField::WhiteElo => {
                 let w = self.entry.rating_words().0;
-                elo(w & 0xfff, (w >> 12) as u8)
+                elo(w)
             }
             NumberField::BlackElo => {
                 let w = self.entry.rating_words().1;
-                elo(w & 0xfff, (w >> 12) as u8)
+                elo(w)
             }
             NumberField::Year => match self.date() {
                 Fact::Value(d) => Fact::Value(u32::from(d.year)),
@@ -175,7 +185,7 @@ impl MetadataView for HeaderView<'_> {
         }
     }
     fn date(&self) -> Fact<PartialDate> {
-        date(self.entry.dates().0)
+        date(self.entry.game_date())
     }
     fn event_date(&self) -> Fact<PartialDate> {
         date(self.entry.dates().1)
@@ -238,12 +248,12 @@ mod tests {
     }
     #[test]
     fn no_rating_system_conflation() {
-        assert_eq!(elo(2400, 0), Fact::Value(2400));
-        for t in 1..=6 {
-            assert_eq!(elo(2400, t), Fact::Missing);
+        assert_eq!(elo(2400), Fact::Value(2400));
+        for t in 1u8..=6 {
+            assert_eq!(elo(2400 | (u16::from(t) << 12)), Fact::Missing);
         }
-        assert_eq!(elo(2400, 7), Fact::Undecodable);
-        assert_eq!(elo(0, 0), Fact::Missing);
+        assert_eq!(elo(2400 | (7 << 12)), Fact::Undecodable);
+        assert_eq!(elo(0), Fact::Missing);
     }
     #[test]
     fn complete_native_eco_text_and_scheme() {
@@ -305,5 +315,16 @@ mod tests {
             Fact::Unsupported
         );
         assert_eq!(view.score(), Fact::Missing);
+    }
+}
+
+#[cfg(test)]
+mod optimized_elo_tests {
+    use super::*;
+    #[test]
+    fn every_packed_rating_word_matches_typed_projection() {
+        for word in 0..=u16::MAX {
+            assert_eq!(elo(word), rating(word, RatingKind::ELO), "{word:04x}");
+        }
     }
 }

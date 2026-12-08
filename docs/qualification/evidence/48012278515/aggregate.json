@@ -1,0 +1,176 @@
+{
+  "results": {
+    "historical": {
+      "authored": {
+        "logical": {
+          "opening": "48b3dc813cb9b0ec0f15ab4d9208b72bf9782e5e69e7ac7be8fca3e19a92fc45",
+          "records": "327e0148d372bdff8b22e3f6f71b9657c2360198d95373948fd73c92b7b76349"
+        },
+        "physical": {
+          ".sg3": "596aa8ebf8d353dedef3e8c4d16b44a9ef2f06eef094f2045038bed1a165811c",
+          ".si3": "bea56d5e79d7af898ee4f8781905b08649a7ee5962a507ee7e88a442eaff1bd0",
+          ".sn3": "7d74142f60344f18d6e6f7bf75085ce03bf1bbf4d11f829ee224295aec40dfc6"
+        }
+      },
+      "generated": {
+        "logical": {
+          "opening": "916195ef001b28c29f9dd71966915e1cbf9554c77dbc7ea933e884d7f48be2b2",
+          "records": "e2f477c4b2283e38f91135b8e3f57e7b22de925e0271a5dd2dabd1f5065ab037"
+        },
+        "physical": {
+          ".sg3": "b401cc4ad20a87f92d920e366e1e50e8823dd8d973e8f6814f55791927d6a421",
+          ".si3": "03b6e6eee31edbbd916c95e689a64ec2821f9b20908ab78aa8b139c8e62d4466",
+          ".sn3": "e47d1dcd96e66e23e6e9a404e0f12ac800a6dc5a4624399e3c6529bea2839de3"
+        }
+      }
+    },
+    "macos-15": {
+      "authored": {
+        "logical": {
+          "opening": "48b3dc813cb9b0ec0f15ab4d9208b72bf9782e5e69e7ac7be8fca3e19a92fc45",
+          "records": "327e0148d372bdff8b22e3f6f71b9657c2360198d95373948fd73c92b7b76349"
+        },
+        "physical": {
+          ".sg4": "f560dc1e7e3adc5631f2a7cf22b0219a163bedc993ab26e5ef656451f4fbc347",
+          ".si4": "a7fb5e2af013a721f9838f4c23d6c44540e73d184fceac7d4baac7d41a8bf18a",
+          ".sn4": "7d74142f60344f18d6e6f7bf75085ce03bf1bbf4d11f829ee224295aec40dfc6"
+        }
+      },
+      "generated": {
+        "logical": {
+          "opening": "916195ef001b28c29f9dd71966915e1cbf9554c77dbc7ea933e884d7f48be2b2",
+          "records": "e2f477c4b2283e38f91135b8e3f57e7b22de925e0271a5dd2dabd1f5065ab037"
+        },
+        "physical": {
+          ".sg4": "4cbb60434f766d3edfc039f76e27c8eccb19b4aeed8c9b652a60d22b6816565e",
+          ".si4": "055d108eb47016498301de5e3fb013363239068de78c8c8c4cbc1d2ba204f33a",
+          ".sn4": "e47d1dcd96e66e23e6e9a404e0f12ac800a6dc5a4624399e3c6529bea2839de3"
+        }
+      }
+    },
+    "macos-15-intel": {
+      "authored": {
+        "logical": {
+          "opening": "48b3dc813cb9b0ec0f15ab4d9208b72bf9782e5e69e7ac7be8fca3e19a92fc45",
+          "records": "327e0148d372bdff8b22e3f6f71b9657c2360198d95373948fd73c92b7b76349"
+        },
+        "physical": {
+          ".sg4": "f560dc1e7e3adc5631f2a7cf22b0219a163bedc993ab26e5ef656451f4fbc347",
+          ".si4": "a7fb5e2af013a721f9838f4c23d6c44540e73d184fceac7d4baac7d41a8bf18a",
+          ".sn4": "7d74142f60344f18d6e6f7bf75085ce03bf1bbf4d11f829ee224295aec40dfc6"
+        }
+      },
+      "generated": {
+        "logical": {
+          "opening": "916195ef001b28c29f9dd71966915e1cbf9554c77dbc7ea933e884d7f48be2b2",
+          "records": "e2f477c4b2283e38f91135b8e3f57e7b22de925e0271a5dd2dabd1f5065ab037"
+        },
+        "physical": {
+          ".sg4": "4cbb60434f766d3edfc039f76e27c8eccb19b4aeed8c9b652a60d22b6816565e",
+          ".si4": "055d108eb47016498301de5e3fb013363239068de78c8c8c4cbc1d2ba204f33a",
+          ".sn4": "e47d1dcd96e66e23e6e9a404e0f12ac800a6dc5a4624399e3c6529bea2839de3"
+        }
+      }
+    },
+    "ubuntu-24.04": {
+      "authored": {
+        "logical": {
+          "opening": "48b3dc813cb9b0ec0f15ab4d9208b72bf9782e5e69e7ac7be8fca3e19a92fc45",
+          "records": "327e0148d372bdff8b22e3f6f71b9657c2360198d95373948fd73c92b7b76349"
+        },
+        "physical": {
+          ".sg4": "f560dc1e7e3adc5631f2a7cf22b0219a163bedc993ab26e5ef656451f4fbc347",
+          ".si4": "a7fb5e2af013a721f9838f4c23d6c44540e73d184fceac7d4baac7d41a8bf18a",
+          ".sn4": "7d74142f60344f18d6e6f7bf75085ce03bf1bbf4d11f829ee224295aec40dfc6"
+        }
+      },
+      "generated": {
+        "logical": {
+          "opening": "916195ef001b28c29f9dd71966915e1cbf9554c77dbc7ea933e884d7f48be2b2",
+          "records": "e2f477c4b2283e38f91135b8e3f57e7b22de925e0271a5dd2dabd1f5065ab037"
+        },
+        "physical": {
+          ".sg4": "4cbb60434f766d3edfc039f76e27c8eccb19b4aeed8c9b652a60d22b6816565e",
+          ".si4": "055d108eb47016498301de5e3fb013363239068de78c8c8c4cbc1d2ba204f33a",
+          ".sn4": "e47d1dcd96e66e23e6e9a404e0f12ac800a6dc5a4624399e3c6529bea2839de3"
+        }
+      }
+    },
+    "ubuntu-24.04-arm": {
+      "authored": {
+        "logical": {
+          "opening": "48b3dc813cb9b0ec0f15ab4d9208b72bf9782e5e69e7ac7be8fca3e19a92fc45",
+          "records": "327e0148d372bdff8b22e3f6f71b9657c2360198d95373948fd73c92b7b76349"
+        },
+        "physical": {
+          ".sg4": "f560dc1e7e3adc5631f2a7cf22b0219a163bedc993ab26e5ef656451f4fbc347",
+          ".si4": "a7fb5e2af013a721f9838f4c23d6c44540e73d184fceac7d4baac7d41a8bf18a",
+          ".sn4": "7d74142f60344f18d6e6f7bf75085ce03bf1bbf4d11f829ee224295aec40dfc6"
+        }
+      },
+      "generated": {
+        "logical": {
+          "opening": "916195ef001b28c29f9dd71966915e1cbf9554c77dbc7ea933e884d7f48be2b2",
+          "records": "e2f477c4b2283e38f91135b8e3f57e7b22de925e0271a5dd2dabd1f5065ab037"
+        },
+        "physical": {
+          ".sg4": "4cbb60434f766d3edfc039f76e27c8eccb19b4aeed8c9b652a60d22b6816565e",
+          ".si4": "055d108eb47016498301de5e3fb013363239068de78c8c8c4cbc1d2ba204f33a",
+          ".sn4": "e47d1dcd96e66e23e6e9a404e0f12ac800a6dc5a4624399e3c6529bea2839de3"
+        }
+      }
+    },
+    "windows-11-arm": {
+      "authored": {
+        "logical": {
+          "opening": "48b3dc813cb9b0ec0f15ab4d9208b72bf9782e5e69e7ac7be8fca3e19a92fc45",
+          "records": "327e0148d372bdff8b22e3f6f71b9657c2360198d95373948fd73c92b7b76349"
+        },
+        "physical": {
+          ".sg4": "f560dc1e7e3adc5631f2a7cf22b0219a163bedc993ab26e5ef656451f4fbc347",
+          ".si4": "a7fb5e2af013a721f9838f4c23d6c44540e73d184fceac7d4baac7d41a8bf18a",
+          ".sn4": "7d74142f60344f18d6e6f7bf75085ce03bf1bbf4d11f829ee224295aec40dfc6"
+        }
+      },
+      "generated": {
+        "logical": {
+          "opening": "916195ef001b28c29f9dd71966915e1cbf9554c77dbc7ea933e884d7f48be2b2",
+          "records": "e2f477c4b2283e38f91135b8e3f57e7b22de925e0271a5dd2dabd1f5065ab037"
+        },
+        "physical": {
+          ".sg4": "4cbb60434f766d3edfc039f76e27c8eccb19b4aeed8c9b652a60d22b6816565e",
+          ".si4": "055d108eb47016498301de5e3fb013363239068de78c8c8c4cbc1d2ba204f33a",
+          ".sn4": "e47d1dcd96e66e23e6e9a404e0f12ac800a6dc5a4624399e3c6529bea2839de3"
+        }
+      }
+    },
+    "windows-2025": {
+      "authored": {
+        "logical": {
+          "opening": "48b3dc813cb9b0ec0f15ab4d9208b72bf9782e5e69e7ac7be8fca3e19a92fc45",
+          "records": "327e0148d372bdff8b22e3f6f71b9657c2360198d95373948fd73c92b7b76349"
+        },
+        "physical": {
+          ".sg4": "f560dc1e7e3adc5631f2a7cf22b0219a163bedc993ab26e5ef656451f4fbc347",
+          ".si4": "a7fb5e2af013a721f9838f4c23d6c44540e73d184fceac7d4baac7d41a8bf18a",
+          ".sn4": "7d74142f60344f18d6e6f7bf75085ce03bf1bbf4d11f829ee224295aec40dfc6"
+        }
+      },
+      "generated": {
+        "logical": {
+          "opening": "916195ef001b28c29f9dd71966915e1cbf9554c77dbc7ea933e884d7f48be2b2",
+          "records": "e2f477c4b2283e38f91135b8e3f57e7b22de925e0271a5dd2dabd1f5065ab037"
+        },
+        "physical": {
+          ".sg4": "4cbb60434f766d3edfc039f76e27c8eccb19b4aeed8c9b652a60d22b6816565e",
+          ".si4": "055d108eb47016498301de5e3fb013363239068de78c8c8c4cbc1d2ba204f33a",
+          ".sn4": "e47d1dcd96e66e23e6e9a404e0f12ac800a6dc5a4624399e3c6529bea2839de3"
+        }
+      }
+    }
+  },
+  "scid3_database_checks": 12,
+  "scid4_database_checks": 72,
+  "scid4_producer_consumer_pairs": 36,
+  "status": "exact-cross-producer-and-consumer-parity"
+}
