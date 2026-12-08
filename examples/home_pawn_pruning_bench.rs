@@ -92,6 +92,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let index = codec::Index::parse(&raw)?;
     let games = std::fs::read(p.with_extension("sg4"))?;
     let mut summaries = Vec::with_capacity(index.len());
+    let mut verified = vec![0u64; index.len().div_ceil(64)];
     let mut scratch = codec::Scratch::default();
     let mut known = 0;
     let mut native_agreement = 0;
@@ -106,7 +107,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         };
         if s.0[0] != 255 {
             known += 1;
-            let raw = h.decode().home_pawn_data;
+            let raw = h.home_pawn_data();
+            assert_eq!(raw, h.decode().home_pawn_data);
             // Compare meaningful nibbles only, not unused padding.
             if s.0[0] == raw[0]
                 && (0..usize::from(raw[0])).all(|i| {
@@ -115,6 +117,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 })
             {
                 native_agreement += 1;
+                verified[id / 64] |= 1u64 << (id % 64);
             }
         }
         summaries.push(s);
@@ -149,9 +152,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         ),
     ];
     print!(
-        "{{\"records\":{},\"known\":{known},\"native_summary_agreement\":{native_agreement},\"build_ns\":{build},\"retained_bytes\":{},\"workloads\":[",
+        "{{\"records\":{},\"known\":{known},\"native_summary_agreement\":{native_agreement},\"build_ns\":{build},\"retained_bytes\":{},\"bitmap_bytes\":{},\"workloads\":[",
         index.len(),
-        summaries.capacity() * std::mem::size_of::<Summary>()
+        summaries.capacity() * std::mem::size_of::<Summary>(),
+        verified.capacity() * 8
     );
     for (i, (label, b)) in targets.into_iter().enumerate() {
         let target = ExactPosition::from_board(&b);
@@ -176,16 +180,33 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             "{{\"workload\":\"{label}\",\"matches\":{matches},\"excluded\":{excluded},\"samples\":["
         );
         for pair in 0..21 {
-            for j in 0..2 {
-                let pruning = (pair + j) % 2 == 0;
+            for j in 0..4 {
+                let mode = (pair + j) % 4;
                 let t = Instant::now();
                 let mut checksum = 0u64;
                 for (id, &s) in summaries.iter().enumerate() {
                     let h = index.view(id).ok_or("header")?;
-                    let got = if pruning && !s.permits(target_mask) {
-                        false
-                    } else {
-                        search::native_exact(h, index.record(id, &games)?, &target, &mut scratch)?
+                    let certified = (verified[id / 64] >> (id % 64)) & 1 != 0;
+                    let got = match mode {
+                        0 => search::native_exact(
+                            h,
+                            index.record(id, &games)?,
+                            &target,
+                            &mut scratch,
+                        )?,
+                        1 if !s.permits(target_mask) => false,
+                        2 | 3 if certified && !Summary(h.home_pawn_data()).permits(target_mask) => {
+                            false
+                        }
+                        // Exact start position and a verified standard initial
+                        // board establish existence without another replay.
+                        3 if certified && label == "initial" => true,
+                        _ => search::native_exact(
+                            h,
+                            index.record(id, &games)?,
+                            &target,
+                            &mut scratch,
+                        )?,
                     };
                     assert_eq!(got, expected[id]);
                     if got {
@@ -199,11 +220,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 }
                 print!(
                     "{{\"pair\":{pair},\"mode\":\"{}\",\"ns\":{ns}}}",
-                    if pruning {
-                        "verified-pruning"
-                    } else {
-                        "unpruned"
-                    }
+                    [
+                        "unpruned",
+                        "verified-pruning",
+                        "verified-bitmap",
+                        "bitmap-with-initial"
+                    ][mode]
                 );
             }
         }

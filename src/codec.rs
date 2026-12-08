@@ -199,6 +199,15 @@ impl<'a> IndexRecord<'a> {
         let p = self.base() + 28;
         u16::from(self.bytes[p]) | (u16::from(self.bytes[p + 1] & 0xc0) << 2)
     }
+    /// Borrow only the native home-pawn signature bytes, masking the
+    /// reported-ply high bits. This is raw evidence, not a trusted bound.
+    #[inline]
+    pub fn home_pawn_data(self) -> [u8; 9] {
+        let p = self.base() + 29;
+        let mut bytes: [u8; 9] = self.bytes[p..p + 9].try_into().unwrap();
+        bytes[0] &= 0x3f;
+        bytes
+    }
     #[inline]
     pub fn name_ids(self) -> [u32; 5] {
         let p = self.base();

@@ -15,9 +15,9 @@ arrives; do not create duplicate changes for each finding.
 
 | Repository | Proposal commit | Base |
 | --- | --- | --- |
-| [ChessDB](https://github.com/itshak/chessdb/tree/openspec/share-native-performance-findings/openspec/changes/share-native-performance-findings) | b3a49b3fc266440005b666672a8aaca38af5b14f | 42d3ff7 |
-| [CBVault](https://github.com/itshak/cbvault/tree/openspec/share-native-performance-findings/openspec/changes/share-native-performance-findings) | 7fcdf641a141c0d333fdca25c1cd2b2a6f042db7 | fa7e011 |
-| [PlyByte](https://github.com/forceply/plybyte/tree/openspec/share-native-performance-findings/openspec/changes/share-native-performance-findings) | b0e3f8eb240f672aa9b3c78596253275b0fe9124 | de40562 (review consolidation; main is initial commit) |
+| [ChessDB](https://github.com/itshak/chessdb/tree/openspec/share-native-performance-findings/openspec/changes/share-native-performance-findings) | 79d08efff17c03b4123682e0b12c414e1163bd1a | 42d3ff7 |
+| [CBVault](https://github.com/itshak/cbvault/tree/openspec/share-native-performance-findings/openspec/changes/share-native-performance-findings) | 0fd737411f1bb3f2d3f04ca9b193c603e0c3d540 | fa7e011 |
+| [PlyByte](https://github.com/forceply/plybyte/tree/openspec/share-native-performance-findings/openspec/changes/share-native-performance-findings) | 68188603a4dda47b579adeb8db8fdacc5ee1b3d1 | de40562 (review consolidation; main is initial commit) |
 | [GigaChess Rust](https://github.com/itshak/gigachess-rs/tree/openspec/share-native-performance-findings/openspec/changes/share-native-performance-findings) | 84128a60558598eaa4000167e845f5ab9aa0ce48 | ece6670 |
 | [PlyBridge](https://github.com/itshak/plybridge/tree/openspec/share-native-performance-findings/openspec/changes/share-native-performance-findings) | 8d16ed2a4faa15df5773d2ac49001670372a60bb | 5c0a724 |
 
@@ -118,3 +118,28 @@ CBVault/PlyByte should compare with existing reachability summaries,
 not assume this layout improves them. ChessDB should evaluate a
 small reusable monotonic predicate primitive only if needed and
 qualified; no mandatory shared cache or query planner.
+
+
+F10 extension: certify the existing native signature rather than retain
+a copied nine-byte summary. Validate meaningful native sequence nibbles
+against replay and retain a bit per verified, active, standard-start
+record; unknown, corrupt, custom, mismatched and deleted rows never gain
+a certificate. The experimental harness aborts if prior physical replay
+fails. Use selected-field accessor, not full header decode. At 1339
+records, bitmap 168 B versus 12,051 B (98.6% less retained payload);
+build 13.552 ms (derivation plus comparison for both experiments).
+Four-way rotated paired diagnostics, exact per-record parity:
+e4 unpruned 12.495 ms vs bitmap 2.259; d4 12.552 vs 8.591;
+c4 12.084 vs 1.088; e4-e5 12.324 vs 0.828.
+Ordinary bitmap pruning of initial position still regresses
+11.531 -> 11.910 ms; direct initial existence from verified standard
+start plus full physical validation 0.018807 ms. This is restricted
+to exact unbounded mainline membership, including initial position;
+does not prove continuations, witnesses, annotations, or arbitrary
+windows. Research only, no public cache. At million scale one bit per
+row is ~125 kB, not a measured end-to-end memory claim. Need actual
+source-bound immutable admission and full validation, failed/mismatched
+record handling, independent oracle and paired cost/selectivity tests
+before automatic adoption. The generic principle applies to existing
+native metadata or summaries in other drivers where available: validate
+once, retain a compact trust inventory, reuse immutable evidence.
