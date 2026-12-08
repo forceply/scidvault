@@ -55,6 +55,10 @@ PY
     sha256sum -c "$work/$label.sha256"
     sha256sum -c "$work/$label.alias.sha256"
     sed "s|$work/||" "$work/$label.sha256" > "evidence/$label-source.sha256"
+    if [[ -n "${SCID3_INTERCHANGE_DIR:-}" ]]; then
+        mkdir -p "$SCID3_INTERCHANGE_DIR"
+        cp "$work/$label".{si3,sn3,sg3} "$SCID3_INTERCHANGE_DIR/"
+    fi
 }
 # Old parsers have their own PGN limitations. Compare to an independent
 # reader of the actual produced triple, then separately check input fidelity.

@@ -122,3 +122,46 @@ target reuse produced identical binaries. Fresh target candidate rebuild
 verified distinct binaries. Full data in
 docs/benchmarks/evidence/legacy-revision-paired-1339.json.
 Ranked larger-corpus workflow 48011190082 was still pending at recording.
+
+## Completed independent gates at 9353151
+
+- Historical SCID3 48011189999: actual 3.6.27-produced version-300
+  databases; 5 authored and 1,000 rich records; independent physical,
+  logical-tree and opening statistics comparisons passed. 241,448 moves,
+  51,888 variations, 177,240 comments and 184,205 NAGs across both fixtures.
+- SCID4 48011190069: authored, rich and held-out 3,005 records passed
+  fresh logical creation, independent reopen, index-summary and header
+  parity. Missing-name spelling differs in 2,000 records and is explicitly
+  accounted for; raw physical read remains exact. Separate upstream
+  1,339-game physical reconstruction, search/annotation membership,
+  occurrence and opening comparisons passed.
+- Storage exhaustion 48011190245: actual 1 MiB tmpfs, 32 requested
+  records, failed with ENOSPC, original input unchanged, no new
+  destination, unrelated existing directory preserved.
+- Six platform runtime 48011190004: Linux, macOS and Windows on x64/ARM64
+  passed. Evidence for prior gates retained in evidence/<run-id>.
+
+## Resource and cancellation corrections
+
+Budget expanded front-coded name storage and actual span/arena capacity;
+legacy decoded text cache shares the retained-name budget. The compressed
+file input has a separate cap. A small high-prefix corpus tests expansion
+beyond that cap. Bounded cancellation now interrupts physical traversal
+after at most a short opcode/byte interval, even when an exact-position
+match has already been found or reference replay no longer observes
+positions. Annotation tails poll separately. Uncancelled scans use a
+const-specialized path with polling removed. Cancellation is returned as
+a cancellation error, not corruption; scratch is reusable afterward.
+48 local tests pass, 2 external fixture tests remain opt-in. Clippy passes.
+
+## Cross-platform interchange
+
+New workflow builds a lawful shared authored/rich logical input, creates
+SI4 triples independently on all six native targets and reads each
+producer's artifacts on every target. It also transfers two actual
+historical SI3 triples produced and independently qualified by the 2008
+oracle. The aggregate gate compares exact physical fingerprints and
+logical-record/opening diagnostics across readers and producers, with
+pre/post source fingerprints. 36 SCID4 producer/consumer pairs (72
+database checks) and 12 SCID3 checks are required. This is a new workflow,
+not a passed gate until receipts are inspected.

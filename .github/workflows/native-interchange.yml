@@ -1,0 +1,124 @@
+name: Six-platform native database interchange
+on:
+  push:
+    paths: ['.github/workflows/native-interchange.yml','scripts/interchange/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  CARGO_BUILD_JOBS: 2
+  CARGO_INCREMENTAL: 0
+jobs:
+  fixtures:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install 1.97.1 --profile minimal && rustup default 1.97.1
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends cmake tcl-dev zlib1g-dev python3-venv
+      - run: |
+          python3 -m venv "$RUNNER_TEMP/fixture-env"
+          py="$RUNNER_TEMP/fixture-env/bin/python"
+          "$py" -m pip install --disable-pip-version-check chess==1.11.2
+          mkdir -p fixture-inputs
+          "$py" scripts/conformance/generate_rich.py "$RUNNER_TEMP/generated.pgn" --count 1000
+          "$py" scripts/conformance/logical_input.py scripts/conformance/fixtures/annotated.pgn fixture-inputs/authored.jsonl
+          "$py" scripts/conformance/logical_input.py "$RUNNER_TEMP/generated.pgn" fixture-inputs/generated.jsonl
+          SCID3_INTERCHANGE_DIR="$PWD/native-historical" bash scripts/legacy/hosted.sh
+          "$py" scripts/interchange/check.py history --inputs native-historical
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: interchange-inputs
+          path: fixture-inputs/
+          retention-days: 7
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: native-historical
+          path: native-historical/
+          retention-days: 7
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: interchange-historical-oracle
+          path: evidence/
+          retention-days: 30
+  produce:
+    needs: fixtures
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-24.04-arm, windows-2025, windows-11-arm, macos-15, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: interchange-inputs
+          path: fixture-inputs
+      - run: rustup toolchain install 1.97.1 --profile minimal && rustup default 1.97.1
+      - run: cargo build --release --locked --manifest-path qualification/logical-writer/Cargo.toml
+      - run: |
+          py=python3
+          if [[ "$RUNNER_OS" == Windows ]]; then py=python; fi
+          "$py" scripts/interchange/check.py produce --platform "${{ matrix.os }}" --inputs fixture-inputs --output native-produced
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: native-${{ matrix.os }}
+          path: native-produced/
+          retention-days: 7
+  consume:
+    needs: produce
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-24.04-arm, windows-2025, windows-11-arm, macos-15, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: native-*
+          path: imported
+      - run: rustup toolchain install 1.97.1 --profile minimal && rustup default 1.97.1
+      - run: cargo build --release --locked --example driver_conformance
+      - run: |
+          py=python3
+          if [[ "$RUNNER_OS" == Windows ]]; then py=python; fi
+          "$py" scripts/interchange/check.py consume --platform "${{ matrix.os }}" --inputs imported --output evidence
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: interchange-${{ matrix.os }}
+          path: evidence/
+          retention-days: 30
+  aggregate:
+    needs: consume
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: interchange-*
+          path: receipts
+      - run: python3 scripts/interchange/check.py aggregate --inputs receipts --output evidence
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: native-interchange-aggregate
+          path: evidence/
+          retention-days: 30
