@@ -1,0 +1,55 @@
+name: SCID5 local receipt harness qualification
+on:
+  push:
+    branches: ['main', 'openspec/add-scid5-read-support']
+    paths: ['.github/workflows/scid5-private-harness.yml', 'examples/private_qualification.rs', 'scripts/local/qualify.py']
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  CARGO_BUILD_JOBS: 2
+  CARGO_INCREMENTAL: 0
+jobs:
+  receipt:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install 1.97.1 --profile minimal && rustup default 1.97.1
+      - name: Test private workflow on original public synthetic fixture
+        run: |
+          set -euo pipefail
+          work="$(mktemp -d "${RUNNER_TEMP}/scid5-receipt.XXXXXX")"
+          trap 'rm -rf "$work"' EXIT
+          fixture=scripts/scid5/fixtures/geometry-48130628491
+          cp "$fixture"/geometry.{si5,sn5,sg5} "$work/"
+          python3 scripts/local/qualify.py "$work/geometry.si5" --encoding utf8 --receipt "$work/first.json"
+          python3 scripts/local/qualify.py "$work/geometry.si5" --encoding utf8 --receipt "$work/retry.json" --expected "$work/first.json"
+          test "$(stat -c %a "$work/first.json")" = 600
+          python3 - "$work/first.json" <<'PY'
+          import json,sys
+          r=json.load(open(sys.argv[1]))
+          assert r["unchanged"] is True
+          assert r["stable"]["records"]==r["stable"]["chess960"]==112
+          assert r["stable"]["all_moves"]==336
+          assert r["stable"]["comments"]==336
+          assert r["stable"]["nags"]==112
+          assert r["stable"]["undecodable_text_observations"]==0
+          assert "path" not in json.dumps(r)
+          PY
+          printf '\x80' > "$work/geometry.sn5"
+          if python3 scripts/local/qualify.py "$work/geometry.si5" --encoding utf8 --receipt "$work/invalid.json"; then
+            echo "invalid input accepted" >&2
+            exit 1
+          fi
+          test ! -e "$work/invalid.json"
+          mkdir -p evidence
+          git rev-parse HEAD > evidence/revision.txt
+          printf '%s\n' 'synthetic fixture only; receipt repeat, owner-only permission, unchanged source, malformed rejection passed' > evidence/status.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: scid5-sanitized-receipt-status
+          path: evidence/

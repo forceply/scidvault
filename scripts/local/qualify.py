@@ -17,8 +17,8 @@ a = p.parse_args()
 root = Path(__file__).resolve().parents[2]
 index = a.index.resolve(strict=True)
 suffix = index.suffix.lower()
-if suffix not in (".si3", ".si4") or a.memory_mib <= 0:
-    p.error("requires SI3/SI4 and positive memory limit")
+if suffix not in (".si3", ".si4", ".si5") or a.memory_mib <= 0:
+    p.error("requires SI3/SI4/SI5 and positive memory limit")
 receipt = a.receipt.resolve()
 members = [index, index.with_suffix(".sn" + suffix[-1]), index.with_suffix(".sg" + suffix[-1])]
 if receipt.is_relative_to(root) or receipt in members or receipt.exists():

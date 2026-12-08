@@ -6,6 +6,9 @@ mod codec;
 #[allow(dead_code)]
 #[path = "../src/source.rs"]
 mod source;
+#[allow(dead_code)]
+#[path = "../src/source5.rs"]
+mod source5;
 use codec::{AnnotatedEvent, AnnotationScratch, Event, TextEncoding};
 use source::{Limits, Source};
 use std::{path::PathBuf, time::Instant};
@@ -28,6 +31,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .ok_or("memory limit overflow")?;
     if args.next().is_some() {
         return Err("unexpected arguments".into());
+    }
+    if path
+        .extension()
+        .and_then(|s| s.to_str())
+        .is_some_and(|s| s.eq_ignore_ascii_case("si5"))
+    {
+        return qualify5(&path, max, encoding);
     }
     let t = Instant::now();
     let source = Source::open_encoded(
@@ -115,5 +125,77 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         "{{\"version\":{version},\"records\":{records},\"active\":{active},\"deleted\":{deleted},\"mainline_moves\":{mainline},\"all_moves\":{moves},\"variations\":{variations},\"comments\":{comments},\"nags\":{nags},\"undecodable_text_observations\":{invalid_text},\"open_ns\":{open_ns},\"scan_ns\":{}}}",
         t.elapsed().as_nanos()
     );
+    Ok(())
+}
+
+fn qualify5(
+    path: &std::path::Path,
+    max: usize,
+    encoding: TextEncoding,
+) -> Result<(), Box<dyn std::error::Error>> {
+    let t = Instant::now();
+    let mut db = source5::Source::open(
+        path,
+        source5::Limits {
+            index_bytes: max,
+            raw_name_bytes: max,
+            name_spans: max / 8,
+            span_bytes: max,
+            body_bytes: 131071,
+        },
+        encoding,
+        None,
+    )?;
+    let open_ns = t.elapsed().as_nanos();
+    let t = Instant::now();
+    let (
+        mut active,
+        mut deleted,
+        mut mainline,
+        mut moves,
+        mut variations,
+        mut comments,
+        mut nags,
+        mut invalid_text,
+        mut chess960,
+    ) = (0u64, 0u64, 0u64, 0u64, 0u64, 0u64, 0u64, 0u64, 0u64);
+    let (records, info) = db.read(None, |s| {
+        let mut raw = source5::Scratch::default();
+        let mut scratch = AnnotationScratch::default();
+        for i in 0..s.len() {
+            let record = s.record(i, &mut raw, None)?;
+            if record.row_view().flags() & 8 != 0 {
+                deleted += 1;
+            } else {
+                active += 1;
+            }
+            for raw in record.names() {
+                invalid_text += u64::from(encoding.decode(raw).is_none());
+            }
+            record.scan(&mut scratch, None, |event| match event {
+                AnnotatedEvent::Physical { event, .. } => match event {
+                    Event::Start { board, .. } => chess960 += u64::from(board.is_chess960()),
+                    Event::Move { depth, .. } => {
+                        moves += 1;
+                        mainline += u64::from(depth == 0);
+                    }
+                    Event::VariationStart { .. } => variations += 1,
+                    Event::Nag(_) => nags += 1,
+                    Event::Tag { name, value, .. } => {
+                        invalid_text +=
+                            u64::from(name.is_some_and(|n| encoding.decode(n).is_none()));
+                        invalid_text += u64::from(encoding.decode(value).is_none());
+                    }
+                    _ => {}
+                },
+                AnnotatedEvent::Comment { bytes, .. } => {
+                    comments += 1;
+                    invalid_text += u64::from(encoding.decode(bytes).is_none());
+                }
+            })?;
+        }
+        Ok((s.len(), s.names().info().count()))
+    })?;
+    println!("{{"version":500,"records":{records},"active":{active},"deleted":{deleted},"mainline_moves":{mainline},"all_moves":{moves},"variations":{variations},"comments":{comments},"nags":{nags},"undecodable_text_observations":{invalid_text},"chess960":{chess960},"database_info_items":{info},"open_ns":{open_ns},"scan_ns":{}}}", t.elapsed().as_nanos());
     Ok(())
 }
