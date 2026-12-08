@@ -18,3 +18,5 @@ __pycache__/
 
 # Independent qualification package build outputs
 /qualification/metadata/target/
+
+/qualification/logical-writer/target/

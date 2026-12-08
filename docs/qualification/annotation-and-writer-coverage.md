@@ -97,3 +97,30 @@ against both the original independently generated PGN and official
 SCID's export, as well as independently reading the rebuilt triplet.
 This is a new qualification tier, not yet a completed result at this
 checkpoint. It tests preservation, not semantic marker evaluation.
+
+## Fresh logical creation candidate
+Native SI4 creation now consumes a streaming iterator of ChessDB
+PlayableRecord (owned or borrowed). It derives index rows, namebase,
+moves2 opcodes, variation and comment markers, home-pawn and material
+summaries, mainline promotion flags and counts. No source index or PGN
+is needed by the production codec. Stored-line code is conservatively 0.
+The writer uses bounded per-game scratch, 128 KiB game-file block
+placement, strict format limits, staged and synced companions and
+destination no-clobber installation. It is not an existing-database
+mutation or a crash-atomic three-file transaction. Installation currently
+requires a filesystem supporting hard links. Ordinary failure cleans
+owned output; abrupt interruption may leave staging or partial destination.
+
+Strict rejection currently covers unsupported record kinds/variants,
+unrepresentable score/metadata, multiple comments at one attachment,
+non-branch before-move comments, malformed or over-limit names/tags,
+rating multiplicity, non-SCID ECO subdivisions and provenance. No implicit
+loss approval or public write capability is advertised.
+
+Independent qualification uses Python-chess in hosted CI to create
+test-only canonical ChessDB records from source PGN; ScidVault creates
+its own triple with no native source rows. Official SCID opens and exports
+that triple. The gate compares original trees, independently re-opened
+trees, headers, derived native summaries and block boundaries against
+official SCID. A failed comparison must be investigated; no acceptance
+until evidence is inspected.

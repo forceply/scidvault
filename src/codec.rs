@@ -7,6 +7,8 @@ use gigachess::{
     move_event::{MoveAction, MoveEvent},
 };
 use std::fmt;
+#[path = "codec/logical_writer.rs"]
+pub(crate) mod logical_writer;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Error {
@@ -1157,6 +1159,17 @@ pub(crate) fn rebuild_names4(names: &Names, index: &Index<'_>, out: &mut Vec<u8>
                 .checked_add(1)
                 .filter(|v| *v <= 0xffffff)
                 .ok_or(Error::ResourceLimit)?;
+        }
+    }
+    encode_names4(names, &freq, out)
+}
+fn encode_names4(names: &Names, freq: &[Vec<u32>; 4], out: &mut Vec<u8>) -> Result<()> {
+    for (kind, table) in names.tables.iter().enumerate() {
+        if table.spans.len() != freq[kind].len()
+            || table.spans.len() >= [1 << 20, 1 << 19, 1 << 19, 1 << 18][kind]
+            || freq[kind].iter().any(|&v| v > 0xffffff)
+        {
+            return Err(Error::ResourceLimit);
         }
     }
     fn put(out: &mut Vec<u8>, n: u32, width: usize) {

@@ -16,6 +16,8 @@ cmake --build "$work/build" --target scid --parallel 2
 oracle="$work/build/scid"
 tool="$root/target/release/examples/native_conformance"
 cargo build --release --locked --example native_conformance --example search_conformance --example shared_search_bench --example witness_conformance --example calendar_bench --example header_page_bench
+cargo build --release --locked --manifest-path qualification/logical-writer/Cargo.toml
+writer="$root/qualification/logical-writer/target/release/scidvault-logical-writer-qualification"
 python3 -m venv "$work/venv"
 "$work/venv/bin/pip" install --disable-pip-version-check 'chess==1.11.2'
 py="$work/venv/bin/python"
@@ -49,15 +51,28 @@ check() {
     fi
     sha256sum -c <(sed "s|  |  $work/|" "evidence/$label-source.sha256")
 }
+logical_export() {
+    local label="$1" input="$2" count="$3"
+    "$py" scripts/conformance/logical_input.py "$input" "$work/$label-logical.jsonl"
+    "$writer" "$work/$label-logical.jsonl" "$work/$label-created" | tee "evidence/$label-logical-create.txt"
+    "$tool" inspect "$work/$label-created/database.si4" > "$work/$label-created.tsv"
+    "$py" scripts/conformance/compare_pgn.py "$work/$label-created.tsv" "$input" --count "$count" --output "evidence/$label-logical-tree-parity.json"
+    "$oracle" "$root/scripts/conformance/oracle.tcl" export "$work/$label-created/database.si4" "$work/$label-created.pgn"
+    "$py" scripts/conformance/compare_pgn.py "$work/$label-created.tsv" "$work/$label-created.pgn" --count "$count" --output "evidence/$label-logical-independent-reopen.json"
+    "$py" scripts/conformance/compare_logical_export.py "$work/$label.si4" "$work/$label-created/database.si4" "$work/$label.oracle.pgn" "$work/$label-created.pgn" --count "$count" --output "evidence/$label-logical-header-summary.json"
+    sha256sum "$work/$label-created/database".{si4,sn4,sg4} | sed "s|$work/||" > "evidence/$label-created.sha256"
+}
 # Independently authored fixture, never used in Brett comparisons.
 "$oracle" "$root/scripts/conformance/oracle.tcl" create "$root/scripts/conformance/fixtures/annotated.pgn" "$work/authored.si4"
 check authored "$work/authored" 5 yes
+logical_export authored "$root/scripts/conformance/fixtures/annotated.pgn" 5
 # Independently generated annotation trees with stable source seed and
 # original PGN-to-native comparison; not a self-roundtrip.
 "$py" scripts/conformance/generate_rich.py "$work/generated.pgn" --count 1000
 sha256sum "$work/generated.pgn" | sed "s|$work/||" > evidence/generated-pgn.sha256
 "$oracle" "$root/scripts/conformance/oracle.tcl" create "$work/generated.pgn" "$work/generated.si4"
 check generated "$work/generated" 1000 yes
+logical_export generated "$work/generated.pgn" 1000
 "$py" scripts/conformance/compare_pgn.py "$work/generated.native.tsv" "$work/generated.pgn" --count 1000 --output evidence/generated-input-parity.json
 
 # Original upstream SCID native corpus. Retrieved in place, not redistributed.
@@ -80,3 +95,4 @@ PY
 sha256sum "$work/heldout.pgn" | sed "s|$work/||" > evidence/heldout-pgn.sha256
 "$oracle" "$root/scripts/conformance/oracle.tcl" create "$work/heldout.pgn" "$work/heldout.si4"
 check heldout "$work/heldout" 2000 yes
+logical_export heldout "$work/heldout.pgn" 2000
