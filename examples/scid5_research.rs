@@ -221,28 +221,22 @@ fn export(
                 native.reported_count(CountUnit::Plies),
                 "plies {id}"
             );
-            for field in [
-                NumberField::WhiteElo,
-                NumberField::BlackElo,
-                NumberField::Year,
-            ] {
-                assert_eq!(projected.number(field), native.number(field), "number {id}");
-            }
-            for (side, code) in [PlayerSide::White, PlayerSide::Black]
-                .into_iter()
-                .zip(row.rating_types)
-            {
-                let kind = metadata_projection::rating_kind(code).ok_or("rating type")?;
-                if let Fact::Value(value) = native.rating(side, kind) {
+            assert_eq!(
+                projected.number(NumberField::Year),
+                native.number(NumberField::Year),
+                "year {id}"
+            );
+            // The final typed contract can preserve supported missing and
+            // undecodable ratings separately from unsupported domains.
+            for side in [PlayerSide::White, PlayerSide::Black] {
+                for kind in chessdb::metadata::RatingKind::all() {
                     assert_eq!(
                         projected.rating(side, kind),
-                        Fact::Value(value),
-                        "rating {id}"
+                        native.rating(side, kind),
+                        "rating {id} {side:?} {kind:?}"
                     );
                 }
             }
-            // Missing supported non-Elo domains are not represented by the
-            // provisional owned ChessDB contract. Only present values tested.
             for (key, value) in &projected.game.header.tags {
                 write!(output, "T\t{}\t", key.len())?;
                 hex(&mut output, key.as_bytes())?;

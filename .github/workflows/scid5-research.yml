@@ -1,8 +1,10 @@
 name: SCID5 isolated physical research
 on:
   push:
-    branches: ['main', 'openspec/add-scid5-read-support']
+    branches: ['main', 'openspec/add-scid5-read-support', 'experiment/scid5-final-contract-adoption']
     paths:
+      - Cargo.toml
+      - Cargo.lock
       - 'src/source5.rs'
       - 'src/source.rs'
       - 'src/research/scid5.rs'

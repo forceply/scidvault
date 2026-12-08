@@ -81,9 +81,18 @@ PY
     # Independent binaries, identical compiler/flags, same scoped query
     # harness, A/A2/B. Do not infer absence of regression from a same-binary
     # prepared/unprepared comparison.
-    baseline=fbe9adf128bc4a8df40c65a3f04ccc67ee93f747
+    baseline=7fddfa3f5f80b352dd4bec0cade137cabcdef941
     fetch forceply/scidvault "$baseline" "$work/session-baseline"
-    cp "$root/examples/unprepared_query_bench.rs" "$work/session-baseline/examples/"
+    # The frozen preintegration harness differs only in its ChessDB trait
+    # import. Compare each revision with its own compatible harness.
+    python3 - "$work/session-baseline/examples/unprepared_query_bench.rs" "$root/examples/unprepared_query_bench.rs" <<'PYCOMPARE'
+import pathlib, sys
+a, b = [pathlib.Path(p).read_text() for p in sys.argv[1:]]
+b = b.replace("read::{
+        Database as DatabaseContract, OpeningCount, OpeningRows, OpeningStatistics, SearchCount,
+    },", "read::{OpeningCount, OpeningRows, OpeningStatistics, ReadDatabase, SearchCount},")
+assert a == b, "session benchmark workload changed"
+PYCOMPARE
     (cd "$work/session-baseline" && cargo build --release --locked --example unprepared_query_bench)
     python3 scripts/scale/paired_sessions.py --database "$work/corpus-$n.si4" \
       --baseline "$work/session-baseline/target/release/examples/unprepared_query_bench" \

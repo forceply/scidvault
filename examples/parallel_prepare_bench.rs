@@ -37,7 +37,7 @@ mod source;
 mod tree;
 use chessdb::{
     query::{ExactPosition, Expr, Query},
-    read::{OpeningCount, ReadDatabase},
+    read::{Database as DatabaseContract, OpeningCount},
     record::Cancel,
 };
 use std::{hint::black_box, path::PathBuf, time::Instant};

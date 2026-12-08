@@ -1,7 +1,7 @@
 name: SCID5 large native capacity qualification
 on:
   push:
-    branches: ['openspec/add-scid5-read-support']
+    branches: ['openspec/add-scid5-read-support', 'experiment/scid5-final-contract-adoption']
     paths: ['.github/workflows/scid5-capacity.yml', 'scripts/scid5/capacity_*']
   workflow_dispatch:
 permissions:

@@ -6,12 +6,12 @@ mod codec;
 #[path = "../../../src/metadata_projection.rs"]
 mod metadata_projection;
 use chessdb::{
-    metadata::{Fact, Field, MetadataView, NumberField},
+    metadata::{Fact, Field, MetadataView, PlayerSide, RatingKind},
     query::{
-        Capabilities, CompiledMetadata, Eligibility, Expr, MetadataAtom, Projection, Query,
-        RecordAtom, Sort, Truth,
+        Capabilities, Eligibility, Expr, MetadataAtom, Projection, Query, RecordAtom, Sort, Truth,
     },
 };
+use chessdb_exec::query::CompiledMetadata;
 use codec::{Index, Names};
 use metadata_projection::HeaderView;
 use std::{
@@ -47,10 +47,7 @@ static GLOBAL: Counting = Counting;
 struct Caps;
 impl Capabilities for Caps {
     fn field(&self, f: Field) -> bool {
-        matches!(
-            f,
-            Field::Number(NumberField::WhiteElo | NumberField::BlackElo)
-        )
+        matches!(f, Field::Rating(_, RatingKind::ELO))
     }
     fn eligibility(&self, scope: Eligibility) -> bool {
         scope == Eligibility::Games
@@ -78,8 +75,8 @@ fn raw_native(e: codec::IndexRecord<'_>) -> bool {
 }
 fn view_match(view: &HeaderView<'_>) -> bool {
     view.state() == chessdb::lifecycle::RecordState::Active
-        && matches!(view.number(NumberField::WhiteElo),Fact::Value(v) if v>=2000)
-        && matches!(view.number(NumberField::BlackElo),Fact::Value(v) if v>=2000)
+        && matches!(view.rating(PlayerSide::White, RatingKind::ELO),Fact::Value(v) if v>=2000)
+        && matches!(view.rating(PlayerSide::Black, RatingKind::ELO),Fact::Value(v) if v>=2000)
 }
 fn shared(view: &HeaderView<'_>, compiled: &CompiledMetadata, scratch: &mut String) -> bool {
     view.state() == chessdb::lifecycle::RecordState::Active
@@ -127,14 +124,15 @@ fn main() {
     let raw = std::fs::read(&path).unwrap();
     let index = Index::parse(&raw).unwrap();
     let names = Names::parse(&std::fs::read(path.with_extension("sn4")).unwrap()).unwrap();
-    let atom = |field| {
-        Expr::atom(RecordAtom::Metadata(MetadataAtom::Number {
-            field,
+    let atom = |side| {
+        Expr::atom(RecordAtom::Metadata(MetadataAtom::Rating {
+            side,
+            kind: RatingKind::ELO,
             min: Some(2000),
             max: None,
         }))
     };
-    let query = Query::new(atom(NumberField::WhiteElo).and(atom(NumberField::BlackElo)));
+    let query = Query::new(atom(PlayerSide::White).and(atom(PlayerSide::Black)));
     let compiled = CompiledMetadata::new(&query, &Caps).unwrap();
     let mut scratch = String::new();
     let mut matched = 0usize;

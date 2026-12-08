@@ -1,7 +1,7 @@
 name: SCID5 local receipt harness qualification
 on:
   push:
-    branches: ['main', 'openspec/add-scid5-read-support']
+    branches: ['main', 'openspec/add-scid5-read-support', 'experiment/scid5-final-contract-adoption']
     paths: ['.github/workflows/scid5-private-harness.yml', 'examples/private_qualification.rs', 'scripts/local/qualify.py']
   workflow_dispatch:
 permissions:

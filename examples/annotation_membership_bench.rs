@@ -13,10 +13,11 @@ mod reference;
 #[path = "../src/tree.rs"]
 mod tree;
 use chessdb::{
-    annotation::{Compiled, Criterion, Kind, Predicate, Scope},
+    annotation::{Criterion, Kind, Predicate, Scope},
     query::{Cancellation, Truth},
     text::TextMatch,
 };
+use chessdb_exec::annotation::Compiled;
 use std::{hint::black_box, path::PathBuf, time::Instant};
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let path = PathBuf::from(std::env::args_os().nth(1).ok_or("index")?);

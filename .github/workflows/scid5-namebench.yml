@@ -1,8 +1,10 @@
 name: SCID5 paired namebase diagnostics
 on:
   push:
-    branches: ['openspec/add-scid5-read-support']
+    branches: ['openspec/add-scid5-read-support', 'experiment/scid5-final-contract-adoption']
     paths:
+      - Cargo.toml
+      - Cargo.lock
       - '.github/workflows/scid5-namebench.yml'
       - 'scripts/scid5/namebench*'
       - 'src/research/scid5.rs'

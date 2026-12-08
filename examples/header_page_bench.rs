@@ -23,12 +23,10 @@ mod tree;
 use chessdb::{
     GameId,
     metadata::{DateRange, PartialDate, TextField},
-    query::{
-        Cancellation, Expr, MetadataAtom, Page, PageCollector, PageRequest, Query, RecordAtom,
-        Snapshot,
-    },
+    query::{Cancellation, Expr, MetadataAtom, Page, PageRequest, Query, RecordAtom, Snapshot},
     text::TextMatch,
 };
+use chessdb_exec::query::PageCollector;
 use std::{hint::black_box, path::PathBuf, time::Instant};
 fn reference(
     index: &codec::Index<'_>,
@@ -61,7 +59,7 @@ fn reference(
             break;
         }
     }
-    Ok(collector.finish())
+    Ok(collector.finish()?)
 }
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let path = PathBuf::from(std::env::args_os().nth(1).ok_or("index")?);

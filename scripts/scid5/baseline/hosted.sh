@@ -111,7 +111,7 @@ build_java() {
     fetch asdfjkl/jfxchess 53ae3df62f217fd67cd208cca067dc93dd9376c4 "$work/java" || return
     export PATH="$JAVA_HOME/bin:$PATH"
     java -version || return
-    (cd "$work/java" && mvn -B -DskipTests compile org.apache.maven.plugins:maven-dependency-plugin:3.8.1:build-classpath -Dmdep.outputFile="$work/java-cp.txt") || return
+    (cd "$work/java" && mvn -B -DskipTests -Dmaven.compiler.release=21 org.apache.maven.plugins:maven-compiler-plugin:3.13.0:compile org.apache.maven.plugins:maven-dependency-plugin:3.8.1:build-classpath -Dmdep.outputFile="$work/java-cp.txt") || return
     cp="$work/java/target/classes:$(cat "$work/java-cp.txt")"
     mkdir -p "$work/java-adapter"
     javac -cp "$cp" -d "$work/java-adapter" scripts/scid5/baseline/JfxBaseline.java || return

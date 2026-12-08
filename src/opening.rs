@@ -8,10 +8,10 @@ use crate::{
 use chessdb::{
     GameId,
     query::{
-        Cancellation, CompiledMetadata, ExactPosition, Expr, Projection, Query, QueryError,
-        RecordAtom, Result, Truth,
+        Cancellation, ExactPosition, Expr, Projection, Query, QueryError, RecordAtom, Result, Truth,
     },
 };
+use chessdb_exec::query::CompiledMetadata;
 pub(crate) enum Selection {
     All,
     None,

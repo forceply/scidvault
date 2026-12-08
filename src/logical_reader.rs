@@ -4,14 +4,14 @@
 use crate::{
     codec::{self, AnnotatedEvent, Event, IndexRecord, Names},
     metadata_projection::{
-        HeaderView, HeaderView5, NameFacts, NativeHeaderView, RowFacts, rating_kind,
+        HeaderView, HeaderView5, NameFacts, NativeHeaderView, RowFacts, supports_rating,
     },
 };
 use chessdb::{
     GameId,
     metadata::{
-        AdditionalMetadata, CountUnit, Fact, MetadataView, NumberField, ProvenanceSchema, Rating,
-        SourceProvenance, TextField,
+        AdditionalMetadata, CountUnit, Fact, MetadataView, PlayerSide, ProvenanceSchema,
+        RatingKind, SourceProvenance, TextField,
     },
     query::Snapshot,
     read::{CoverageSummary, ProjectionCoverage},
@@ -84,13 +84,7 @@ fn name(view: &impl MetadataView, field: TextField) -> Result<Option<String>> {
         _ => Err(Error::Unsupported("SCID header field")),
     }
 }
-fn number(view: &impl MetadataView, field: NumberField) -> Result<Option<u16>> {
-    match view.number(field) {
-        Fact::Value(v) => Ok(Some(u16::try_from(v).map_err(|_| corrupt("rating"))?)),
-        Fact::Missing => Ok(None),
-        _ => Err(corrupt("rating")),
-    }
-}
+
 fn attach(
     line: &mut Line,
     comments: &[Option<&[u8]>],
@@ -245,8 +239,8 @@ fn project_native<const SI5: bool, R: RowFacts, N: NameFacts>(
         event: entity(TextField::Event)?,
         site: entity(TextField::Site)?,
         date,
-        white_elo: number(&view, NumberField::WhiteElo)?,
-        black_elo: number(&view, NumberField::BlackElo)?,
+        white_elo: view.rating(PlayerSide::White, RatingKind::ELO),
+        black_elo: view.rating(PlayerSide::Black, RatingKind::ELO),
         result: score,
         eco,
         round: name(&view, TextField::Round)?,
@@ -448,20 +442,13 @@ fn project_native<const SI5: bool, R: RowFacts, N: NameFacts>(
         counts: [view.reported_count(CountUnit::Plies), Fact::Unsupported],
         ..Default::default()
     };
-    for (side, raw) in [h.rating_words().0, h.rating_words().1]
+    // Preserve supported missing and undecodable facts, not just values.
+    for (slot, side) in [PlayerSide::White, PlayerSide::Black]
         .into_iter()
         .enumerate()
     {
-        let kind = rating_kind((raw >> 12) as u8).ok_or_else(|| corrupt("SCID rating type"))?;
-        let value = raw & 0xfff;
-        // Header is the single authority for ordinary Elo. Retain only
-        // non-Elo values here; avoid one redundant vector allocation per
-        // rated player and prepare for ChessDB's revised invariant.
-        if value != 0 && kind != chessdb::metadata::RatingKind::ELO {
-            extra.ratings[side].push(Rating {
-                kind,
-                value: Fact::Value(u32::from(value)),
-            });
+        for kind in RatingKind::all().filter(|k| *k != RatingKind::ELO && supports_rating(*k)) {
+            extra.details_mut().ratings[slot].set(kind, view.rating(side, kind))?;
         }
     }
     attributes.provenance = Some(
@@ -470,7 +457,7 @@ fn project_native<const SI5: bool, R: RowFacts, N: NameFacts>(
     if encoding != codec::TextEncoding::Utf8 {
         static ENCODING: ProvenanceSchema =
             ProvenanceSchema::new("forceply.scidvault", "text-encoding", 1);
-        extra.provenance.push(
+        extra.details_mut().provenance.push(
             SourceProvenance::from_static(&ENCODING, Some(id), encoding.label().as_bytes())?
                 .with_origin(snapshot),
         );

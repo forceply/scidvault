@@ -11,10 +11,19 @@ checksum = "47a64a0fd06e123e9e3cf3ad01432af17dcab8185e8023edcf184fe696f9675d"
 [[package]]
 name = "chessdb"
 version = "0.2.1"
-source = "git+https://github.com/itshak/chessdb.git?rev=9412b8235a686c595d1a83fb1b1b500db6112d20#9412b8235a686c595d1a83fb1b1b500db6112d20"
+source = "git+https://github.com/itshak/chessdb.git?rev=ceba817d82c8b5b15bfef8b033f418e3141cc4a5#ceba817d82c8b5b15bfef8b033f418e3141cc4a5"
 dependencies = [
  "gigachess",
  "unicode-normalization",
+]
+
+[[package]]
+name = "chessdb-exec"
+version = "0.2.1"
+source = "git+https://github.com/itshak/chessdb.git?rev=ceba817d82c8b5b15bfef8b033f418e3141cc4a5#ceba817d82c8b5b15bfef8b033f418e3141cc4a5"
+dependencies = [
+ "chessdb",
+ "gigachess",
 ]
 
 [[package]]
@@ -83,6 +92,7 @@ name = "scidvault-metadata-qualification"
 version = "0.0.0"
 dependencies = [
  "chessdb",
+ "chessdb-exec",
  "gigachess",
 ]
 

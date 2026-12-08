@@ -38,7 +38,7 @@ mod tree;
 use chessdb::{
     metadata::TextField,
     query::{ExactPosition, Expr, MetadataAtom, PageRequest, Query, RecordAtom, Sort},
-    read::{OpeningCount, OpeningRows, OpeningStatistics, ReadDatabase},
+    read::{Database as DatabaseContract, OpeningCount, OpeningRows, OpeningStatistics},
     record::Cancel,
     text::TextMatch,
 };

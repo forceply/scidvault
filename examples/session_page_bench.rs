@@ -38,7 +38,7 @@ mod tree;
 use chessdb::{
     metadata::TextField,
     query::{Cancellation, Expr, MetadataAtom, PageRequest, Query, QueryPages, RecordAtom},
-    read::ReadDatabase,
+    read::Database as DatabaseContract,
     record::Cancel,
     text::TextMatch,
 };

@@ -41,11 +41,20 @@ fn pack_date(d: PartialDate) -> LResult<u32> {
         | u32::from(d.month.unwrap_or(0)) << 5
         | u32::from(d.day.unwrap_or(0)))
 }
-fn pack_rating(elo: Option<u16>, record: &PlayableRecord, side: usize) -> LResult<(u16, u8)> {
+fn pack_rating(elo: Fact<u32>, record: &PlayableRecord, side: usize) -> LResult<(u16, u8)> {
     use chessdb::metadata::{RatingCategory::*, RatingSystem::*};
-    let mut stored = elo.map(|v| (v, 0));
-    if let Some(a) = &record.attributes.additional {
-        for r in &a.ratings[side] {
+    let mut stored = match elo {
+        Fact::Value(v) => Some((u16::try_from(v).map_err(|_| invalid("SCID4 rating"))?, 0)),
+        Fact::Missing | Fact::Unsupported => None,
+        Fact::Undecodable => return Err(unsupported("undecodable Elo")),
+    };
+    if let Some(d) = record
+        .attributes
+        .additional
+        .as_ref()
+        .and_then(|a| a.details.as_ref())
+    {
+        for r in d.ratings[side].facts() {
             match r.value {
                 Fact::Value(v) => {
                     let kind = match (r.kind.system, r.kind.category) {
@@ -134,11 +143,22 @@ fn account_losses(
 ) -> LResult<()> {
     let a = &record.attributes;
     let extra = a.additional.as_deref();
-    if extra.is_some_and(|m| !m.undecodable_text.is_empty()) {
+    // SI4 stores the score but cannot encode how it was awarded.
+    // Neither source-evidence nor count-loss approval authorizes this loss.
+    if extra.is_some_and(|m| matches!(m.award_method, Fact::Value(_) | Fact::Undecodable)) {
+        return Err(unsupported("SCID4 award method"));
+    }
+    if extra
+        .and_then(|m| m.details.as_ref())
+        .is_some_and(|d| !d.undecodable_text.is_empty())
+    {
         // Loss of source evidence is not approval to erase undecodable semantic text.
         return Err(unsupported("SCID4 undecodable text"));
     }
-    let evidence = a.provenance.is_some() || extra.is_some_and(|m| !m.provenance.is_empty());
+    let evidence = a.provenance.is_some()
+        || extra
+            .and_then(|m| m.details.as_ref())
+            .is_some_and(|d| !d.provenance.is_empty());
     let generated_count = ReportedCount {
         value: record.game.header.mainline_plies & 1023,
         unit: CountUnit::Plies,
@@ -347,7 +367,6 @@ impl EncodeScratch {
             || a.author.is_some()
             || a.round.is_some()
             || a.subround.is_some()
-            || a.moves.is_some()
             || matches!(a.time_controls, Fact::Value(_) | Fact::Undecodable)
         {
             return Err(unsupported("SCID4 supplemental record attributes"));
@@ -848,8 +867,8 @@ mod tests {
                     month: Some(2),
                     day: Some(29),
                 },
-                white_elo: Some(2400),
-                black_elo: None,
+                white_elo: Fact::Value(2400),
+                black_elo: Fact::Missing,
                 result: Fact::Missing,
                 eco: Some("B20".into()),
                 round: None,
@@ -1076,6 +1095,7 @@ mod tests {
             .additional
             .as_mut()
             .unwrap()
+            .details_mut()
             .undecodable_text
             .push(chessdb::metadata::TextField::White);
         assert!(
@@ -1083,6 +1103,41 @@ mod tests {
                 .prepare_with_policy(&record, &Cancel::default(), both, &mut report)
                 .is_err()
         );
+    }
+    #[test]
+    fn writer_rejects_unrepresentable_award_and_rating_facts() {
+        use chessdb::metadata::{AdditionalMetadata, AwardMethod};
+        let cancel = Cancel::default();
+        let mut scratch = EncodeScratch::default();
+        let mut record = sample();
+        record.game.header.result = Fact::Value(Score::WhiteWin);
+        for award_method in [Fact::Value(AwardMethod::Forfeit), Fact::Undecodable] {
+            record.attributes.additional = Some(Box::new(AdditionalMetadata {
+                award_method,
+                ..Default::default()
+            }));
+            assert!(matches!(
+                scratch.prepare_with_policy(
+                    &record,
+                    &cancel,
+                    LossPolicy {
+                        source_evidence: true,
+                        reported_count: true
+                    },
+                    &mut ExportReport::default()
+                ),
+                Err(LogicalError::Unsupported("SCID4 award method"))
+            ));
+        }
+        record.attributes.additional = None;
+        for rating in [4001, 65536, u32::MAX] {
+            record.game.header.white_elo = Fact::Value(rating);
+            assert!(scratch.prepare(&record, &cancel).is_err());
+        }
+        record.game.header.white_elo = Fact::Undecodable;
+        assert!(scratch.prepare(&record, &cancel).is_err());
+        record.game.header.white_elo = Fact::Value(4000);
+        assert!(scratch.prepare(&record, &cancel).is_ok());
     }
     #[test]
     fn staged_writer_refuses_collisions_and_loss() {

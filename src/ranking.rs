@@ -109,8 +109,9 @@ mod tests {
     use chessdb::{
         GameId,
         metadata::{Fact, MetadataView, NumberField, PartialDate},
-        query::{Expr, PageCollector, Sort},
+        query::{Expr, Sort},
     };
+    use chessdb_exec::query::PageCollector;
     struct Header(usize);
     impl MetadataView for Header {
         fn text(&self, _: chessdb::metadata::TextField) -> Fact<&str> {
@@ -119,20 +120,6 @@ mod tests {
         fn number(&self, f: NumberField) -> Fact<u32> {
             let i = self.0;
             match f {
-                NumberField::WhiteElo => {
-                    if i.is_multiple_of(11) {
-                        Fact::Missing
-                    } else {
-                        Fact::Value(1800 + (i % 13) as u32 * 40)
-                    }
-                }
-                NumberField::BlackElo => {
-                    if i.is_multiple_of(7) {
-                        Fact::Missing
-                    } else {
-                        Fact::Value(1900 + (i % 17) as u32 * 20)
-                    }
-                }
                 NumberField::Year => {
                     if i.is_multiple_of(9) {
                         Fact::Missing
@@ -141,6 +128,32 @@ mod tests {
                     }
                 }
                 _ => Fact::Unsupported,
+            }
+        }
+        fn rating(
+            &self,
+            side: chessdb::metadata::PlayerSide,
+            kind: chessdb::metadata::RatingKind,
+        ) -> Fact<u32> {
+            if kind != chessdb::metadata::RatingKind::ELO {
+                return Fact::Unsupported;
+            }
+            let i = self.0;
+            match side {
+                chessdb::metadata::PlayerSide::White => {
+                    if i.is_multiple_of(11) {
+                        Fact::Missing
+                    } else {
+                        Fact::Value(1800 + (i % 13) as u32 * 40)
+                    }
+                }
+                chessdb::metadata::PlayerSide::Black => {
+                    if i.is_multiple_of(7) {
+                        Fact::Missing
+                    } else {
+                        Fact::Value(1900 + (i % 17) as u32 * 20)
+                    }
+                }
             }
         }
         fn date(&self) -> Fact<PartialDate> {
@@ -183,7 +196,7 @@ mod tests {
                     reference.push(id, &header).unwrap();
                 }
                 let (page, values) = native.finish().unwrap();
-                assert_eq!(page, reference.finish());
+                assert_eq!(page, reference.finish().unwrap());
                 assert_eq!(page.ids, values);
                 seen.extend(page.ids);
                 let Some(next) = page.next else {

@@ -1,8 +1,10 @@
 name: SCID5 equivalent raw-field comparative diagnostics
 on:
   push:
-    branches: ['openspec/add-scid5-read-support']
+    branches: ['openspec/add-scid5-read-support', 'experiment/scid5-final-contract-adoption']
     paths:
+      - Cargo.toml
+      - Cargo.lock
       - '.github/workflows/scid5-raw-bench.yml'
       - 'scripts/scid5/raw_bench.*'
       - 'examples/scid5_raw_bench.rs'

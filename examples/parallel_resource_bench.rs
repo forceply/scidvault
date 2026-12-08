@@ -40,7 +40,7 @@ use chessdb::{
     query::{
         BoardAtom, ExactPosition, Expr, PositionSearch, Query, RecordAtom, VariationScope, Window,
     },
-    read::ReadDatabase,
+    read::Database as DatabaseContract,
     record::{Cancel, Error},
 };
 use std::{

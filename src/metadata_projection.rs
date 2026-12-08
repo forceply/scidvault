@@ -283,18 +283,18 @@ static SI3: ProvenanceSchema = ProvenanceSchema::new("forceply.scidvault", "si3-
 static SI4: ProvenanceSchema = ProvenanceSchema::new("forceply.scidvault", "si4-index", 1);
 static SI5: ProvenanceSchema = ProvenanceSchema::new("forceply.scidvault", "si5-index", 1);
 impl<R: RowFacts, N: NameFacts> BorrowedProvenance for NativeHeaderView<R, N> {
-    fn visit_provenance(
+    type Error = chessdb::record::Error;
+    fn visit_provenance<V>(
         &self,
-        mut visit: impl FnMut(ProvenanceView<'_>) -> Result<(), chessdb::record::Error>,
-    ) -> Result<(), chessdb::record::Error> {
+        mut visit: impl FnMut(ProvenanceView<'_>) -> Result<(), V>,
+    ) -> Result<(), chessdb::read::VisitError<Self::Error, V>> {
         // This borrowed view has no snapshot or source-local identity
         // attached yet. Session-level integration must supply both.
-        visit(ProvenanceView::from_static(
-            self.schema(),
-            None,
-            None,
-            self.entry.raw(),
-        )?)
+        visit(
+            ProvenanceView::from_static(self.schema(), None, None, self.entry.raw())
+                .map_err(chessdb::read::VisitError::Driver)?,
+        )
+        .map_err(chessdb::read::VisitError::Visitor)
     }
 }
 impl<R: RowFacts, N: NameFacts> MetadataView for NativeHeaderView<R, N> {
@@ -311,14 +311,6 @@ impl<R: RowFacts, N: NameFacts> MetadataView for NativeHeaderView<R, N> {
     }
     fn number(&self, field: NumberField) -> Fact<u32> {
         match field {
-            NumberField::WhiteElo => {
-                let w = self.entry.rating_words().0;
-                elo(w)
-            }
-            NumberField::BlackElo => {
-                let w = self.entry.rating_words().1;
-                elo(w)
-            }
             NumberField::Year => match self.date() {
                 Fact::Value(d) => Fact::Value(u32::from(d.year)),
                 Fact::Missing => Fact::Missing,
@@ -336,13 +328,15 @@ impl<R: RowFacts, N: NameFacts> MetadataView for NativeHeaderView<R, N> {
     }
     fn rating(&self, side: PlayerSide, kind: RatingKind) -> Fact<u32> {
         let (w, b) = self.entry.rating_words();
-        rating(
-            match side {
-                PlayerSide::White => w,
-                PlayerSide::Black => b,
-            },
-            kind,
-        )
+        let word = match side {
+            PlayerSide::White => w,
+            PlayerSide::Black => b,
+        };
+        if kind == RatingKind::ELO {
+            elo(word)
+        } else {
+            rating(word, kind)
+        }
     }
     fn reported_count(&self, unit: CountUnit) -> Fact<ReportedCount> {
         match unit {
@@ -419,8 +413,14 @@ mod tests {
         assert_eq!(view.text(TextField::Eco), Fact::Value("B20z4"));
         assert_eq!(view.date(), date(row.dates[0]));
         assert_eq!(view.event_date(), date(row.dates[1]));
-        assert_eq!(view.number(NumberField::WhiteElo), Fact::Value(2400));
-        assert_eq!(view.number(NumberField::BlackElo), Fact::Missing);
+        assert_eq!(
+            view.rating(PlayerSide::White, RatingKind::ELO),
+            Fact::Value(2400)
+        );
+        assert_eq!(
+            view.rating(PlayerSide::Black, RatingKind::ELO),
+            Fact::Missing
+        );
         assert_eq!(
             view.rating(PlayerSide::Black, rating_kind(4).unwrap()),
             Fact::Value(2300)
@@ -520,10 +520,7 @@ mod tests {
         assert_eq!(view.state(), RecordState::MarkedDeleted);
         assert_eq!(view.reported_plies(), 1023);
         assert_eq!(view.number(NumberField::MainlinePlies), Fact::Unsupported);
-        assert_eq!(
-            view.number(NumberField::ReportedMainlineMoves),
-            Fact::Unsupported
-        );
+        assert_eq!(view.reported_count(CountUnit::FullMoves), Fact::Unsupported);
         assert_eq!(view.score(), Fact::Missing);
     }
 }

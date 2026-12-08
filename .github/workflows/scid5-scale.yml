@@ -1,8 +1,10 @@
 name: SCID5 real-corpus read qualification and diagnostics
 on:
   push:
-    branches: ['openspec/add-scid5-read-support']
+    branches: ['openspec/add-scid5-read-support', 'experiment/scid5-final-contract-adoption']
     paths:
+      - Cargo.toml
+      - Cargo.lock
       - '.github/workflows/scid5-scale.yml'
       - 'scripts/scid5/scale_*'
       - 'examples/scid5_read_bench.rs'

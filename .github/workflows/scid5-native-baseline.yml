@@ -1,11 +1,13 @@
 name: SCID5 native C++ and independent reader baseline
 on:
   push:
-    branches: ['openspec/add-scid5-read-support']
+    branches: ['openspec/add-scid5-read-support', 'experiment/scid5-final-contract-adoption']
     paths:
       - '.github/workflows/scid5-native-baseline.yml'
       - 'scripts/scid5/baseline/**'
       - 'examples/scid5_native_baseline.rs'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
   workflow_dispatch:
     inputs:
       baseline_revision:
@@ -43,7 +45,7 @@ jobs:
       - run: bash scripts/scid5/baseline/hosted.sh ${{ matrix.tier }} ${{ matrix.mode }} ${{ matrix.samples }}
         env:
           JAVA_HOME: /usr/lib/jvm/java-21-openjdk-amd64
-          SCID5_BASELINE_REVISION: ${{ inputs.baseline_revision }}
+          SCID5_BASELINE_REVISION: ${{ inputs.baseline_revision || (github.ref_name == 'experiment/scid5-final-contract-adoption' && 'f098d24320f717ac2e50bc290f86f2dd2c5c5c60') || '' }}
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:

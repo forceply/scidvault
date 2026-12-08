@@ -11,8 +11,9 @@ mod metadata_projection;
 mod ranking;
 use chessdb::{
     GameId,
-    query::{Expr, Page, PageCollector, PageRequest, Query, Snapshot, Sort},
+    query::{Expr, Page, PageRequest, Query, Snapshot, Sort},
 };
+use chessdb_exec::query::PageCollector;
 use std::{hint::black_box, path::PathBuf, time::Instant};
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let p = PathBuf::from(std::env::args_os().nth(1).ok_or("index")?);
@@ -66,7 +67,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         &metadata_projection::HeaderView::new(h, &names),
                     )?;
                 }
-                Ok(c.finish())
+                c.finish()
             }
         };
         let result = run(&req, true);
