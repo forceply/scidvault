@@ -199,3 +199,65 @@ qualification/scid5/48136609070/. Rust correctness/lint, metadata
 projection, and the independent raw-field oracle passed at f0c8352
 (runs 48136609001, 48136609012 and 48136609284). No public support
 claim or performance waiver is made.
+
+## Correctness-first scoped source checkpoint
+
+Owner direction: finish validated full SI5 reading before optimizing its
+latency. Keep all known regressions visible, but do not spend the
+correctness milestone on parser micro-optimization. Establish executable
+independent correctness and benchmark infrastructure now; comparative
+optimization follows qualification of the complete read contract.
+
+At c80b81b the independent conformance example was switched from ad hoc
+file reads to the reusable internal source5::Source/Session/Record path.
+It opens retained read-only companions, owns one bounded native
+name directory, borrows row/name data, validates all annotations and moves
+before returning a physical record, and checks source stamps before and
+after the scope. Read-only raw row/name/body evidence and explicit text
+encoding are retained. The diagnostic replays an already validated body
+a second time to export it. This is deliberate correctness-first work,
+not an accepted high-performance production path.
+
+- 48141651931: strict Rust checks passed (65 tests, 2 ignored).
+- 48141688323: all five original independent cases passed using the
+  reusable source.
+- 48142243001: six independent cases passed; the new held-out case
+  independently checks all seven rating systems on both sides, seven
+  ECO values including subdivisions, nonrelative event dates, partial
+  game dates, null moves, UTF-8 custom tags and compact known tags.
+  Seven games, 28 moves, 35 comments and 49 extra tags passed against
+  original input and official reopened output.
+- 48142883628 at 3aeaf3f: strict Rust checks passed (67 tests, 2 ignored).
+  Active source admission cancellation, cancellation/retry, distinct
+  invalid-name/index/resource errors and a complete source-backed
+  sparse read beyond 4 GiB passed. Cancellation uses bounded I/O chunks
+  and checks name-directory parsing. Source-level scope cancellation
+  also reaches each record validation.
+- 48142883882: bounded ASan coverage-guided parser qualification passed
+  200,000 iterations, including SI5 index/name/body branches and
+  independent Chess960 seeds. This is bounded robustness evidence, not
+  exhaustive safety; final coverage 2195, features 5313, peak fuzzer
+  RSS 335 MiB. Existing SI3/4 targets remain present.
+- 48142883749: independent raw-field oracle passed again.
+- 48142883933: all six producer gates passed on the cancellable source
+  checkpoint; retained per-case machine-readable evidence under
+  qualification/scid5/48142883933/.
+
+New cross-platform tests at 1b20fb7 consume the original independently
+generated geometry companions directly on each native runtime runner,
+compare 112 Chess960 starts/336 moves/336 comments/112 NAGs, check
+unchanged native bytes, and exercise malformed-record scratch reuse
+and source change during the scope. New results still need inspection.
+
+At 1f719ef, the independent comparator became record-streaming, and
+the real-corpus workflow 48143215292 was launched at 1k/25k/100k/1M.
+It uses the pinned public CC0 Lichess archive, exact unnormalized
+prefix and official SI5 producer, independently compares every reopened
+game including extended metadata and tags, then executes separate
+native source open/header/full-annotated-scan timing diagnostics (five
+fresh processes with peak RSS). No giant TSV or native corpus is
+uploaded. This is diagnostic baseline collection only, not Q5
+comparative acceptance. See the correctness-first plan and benchmark
+admission matrix. Larger tiers, full shared-contract dispatch, logical
+query/record/CLI conversion, final performance and independent review
+remain open. Neither v0.1 branch nor main has been modified.

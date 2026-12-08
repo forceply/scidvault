@@ -47,7 +47,7 @@ inspected. Proposal validation alone does not qualify a codec.
 - [ ] Update living sibling performance proposals with measured transferable findings and rejected alternatives; no unrelated main-branch changes.
 
 ## 5. Full hosted qualification (Q1–Q6)
-- [ ] Extend existing deterministic property and isolated ASan coverage-guided checks to SI5; execute and inspect results.
+- [x] Extend existing deterministic property and isolated ASan coverage-guided checks to SI5; execute and inspect results. (48142883628, 48142883882; physical scope, further regression checks retained)
 - [ ] Test active cancellation/retry, stale cursors/source change, malformed bodies/name/index, resource admission, failed preparation and worker cleanup; measure peak RSS/allocations.
 - [ ] Independently create lawful matched 1k/25k/100k/1M/5M/practical 10M+ native corpora with manifest/checksums; distinguish common projected corpora from SI5-native capacity.
 - [ ] Execute plain/rich/pathological/Chess960 conformance and all raw field checks against independent producers/expected fixtures, not derived reader alone.

@@ -1,5 +1,16 @@
 # Qualification plan — v0.2.0
 
+## Owner milestone order
+
+Complete independently validated full SI5 reading and shared-contract
+coverage first; establish automated tests and executable benchmark
+infrastructure during that milestone. The maximum-performance phase
+follows complete correctness qualification. Keep measured regressions
+open and visible rather than prematurely selecting an implementation.
+The living executable gate and competitor admission matrix is
+docs/qualification/scid5-benchmark-admission.md. A raw or partial
+reader comparison is never a full-reader ranking.
+
 ## Baselines and evidence discipline
 
 Freeze the accepted v0.1.0 commit, official ChessDB/GigaChess releases,
