@@ -13,6 +13,8 @@ on:
       - 'examples/annotation_membership_bench.rs'
       - 'examples/support/**'
       - 'src/native_pages.rs'
+      - 'src/driver.rs'
+      - 'examples/session_page_bench.rs'
       - 'src/postings.rs'
   workflow_dispatch:
 permissions:

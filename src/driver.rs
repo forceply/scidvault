@@ -1,7 +1,10 @@
 //! Experimental native ChessDB session integration. No format/profile is
 //! public until independent qualification and owner acceptance.
 use crate::{
-    logical_reader, metadata_projection::HeaderView, native_pages::HeaderEngine, search, source,
+    logical_reader,
+    metadata_projection::HeaderView,
+    native_pages::{Accelerator, HeaderEngine},
+    search, source,
 };
 use chessdb::{
     GameId, annotation,
@@ -23,10 +26,12 @@ use chessdb::{
     record::{Cancel, Error},
 };
 use std::{
-    cell::RefCell,
     num::NonZeroUsize,
     path::Path,
-    sync::atomic::{AtomicU64, Ordering},
+    sync::{
+        Mutex, OnceLock, TryLockError,
+        atomic::{AtomicU64, Ordering},
+    },
     time::{SystemTime, UNIX_EPOCH},
 };
 type Result<T> = std::result::Result<T, Error>;
@@ -47,6 +52,8 @@ fn source_error(e: source::Error) -> Error {
 pub(crate) struct Database {
     source: source::Source,
     snapshot: Snapshot,
+    accelerator: OnceLock<Accelerator>,
+    prepare_lock: Mutex<()>,
 }
 impl Database {
     pub fn open(path: &Path, limits: source::Limits) -> Result<Self> {
@@ -71,6 +78,8 @@ impl Database {
         bytes[8..].copy_from_slice(&id.to_le_bytes());
         Ok(Self {
             source,
+            accelerator: OnceLock::new(),
+            prepare_lock: Mutex::new(()),
             snapshot: Snapshot {
                 source: bytes,
                 generation: 0,
@@ -82,7 +91,9 @@ pub(crate) struct Session<'a> {
     source: &'a source::Session<'a>,
     snapshot: Snapshot,
     cancel: &'a Cancel,
-    headers: RefCell<HeaderEngine<'a, 'a>>,
+    headers: HeaderEngine<'a, 'a>,
+    accelerator: &'a OnceLock<Accelerator>,
+    prepare_lock: &'a Mutex<()>,
 }
 #[derive(Default)]
 pub(crate) struct Scratch {
@@ -104,11 +115,9 @@ impl ReadDatabase for Database {
                     source: native,
                     snapshot: self.snapshot,
                     cancel,
-                    headers: RefCell::new(HeaderEngine::new(
-                        native.index(),
-                        native.names(),
-                        self.snapshot,
-                    )),
+                    headers: HeaderEngine::new(native.index(), native.names(), self.snapshot),
+                    accelerator: &self.accelerator,
+                    prepare_lock: &self.prepare_lock,
                 };
                 // The callback may intentionally observe and handle cancellation.
                 // Source still checks its stamps after the callback returns.
@@ -150,15 +159,42 @@ impl Session<'_> {
     fn state(&self, id: GameId) -> Result<RecordState> {
         Ok(HeaderView::new(self.header(id)?, self.source.names()).state())
     }
-    /// Explicit, budgeted, session-local construction until the adaptive
-    /// build policy has been qualified at practical database sizes.
+    /// Explicit budgeted construction, retained for the immutable handle.
+    /// No accelerator lock or cache allocation on the query path; concurrent preparation
+    /// returns retryable Busy instead of duplicating a large allocation.
     pub fn prepare_postings(&self, max_bytes: usize) -> Result<()> {
+        self.cancel.check()?;
+        let fits = |a: &Accelerator| {
+            if a.bytes() <= max_bytes {
+                Ok(())
+            } else {
+                Err(Error::ResourceLimit)
+            }
+        };
+        if let Some(a) = self.accelerator.get() {
+            return fits(a);
+        }
+        let _guard = self.prepare_lock.try_lock().map_err(|e| match e {
+            TryLockError::WouldBlock => Error::Busy,
+            TryLockError::Poisoned(_) => Error::Internal("accelerator preparation lock".into()),
+        })?;
+        if let Some(a) = self.accelerator.get() {
+            return fits(a);
+        }
         let stopped = || self.cancel.check().is_err();
-        self.headers
-            .try_borrow_mut()
-            .map_err(|_| Error::Busy)?
-            .build_postings(max_bytes, Cancellation(Some(&stopped)))?;
-        Ok(())
+        let a = Accelerator::build(
+            self.source.index(),
+            self.source.names(),
+            max_bytes,
+            Cancellation(Some(&stopped)),
+        )?;
+        self.cancel.check()?;
+        self.accelerator
+            .set(a)
+            .map_err(|_| Error::Internal("accelerator already initialized".into()))
+    }
+    pub fn accelerator_bytes(&self) -> usize {
+        self.accelerator.get().map_or(0, Accelerator::bytes)
     }
     fn ordered(
         &self,
@@ -424,11 +460,9 @@ impl QueryPages for Session<'_> {
                 Ok(self.state(GameId(i as u64))? == RecordState::Active)
             });
         }
-        if let Some(page) = self
-            .headers
-            .try_borrow()
-            .map_err(|_| Error::Busy)?
-            .page(query, request, cancel)?
+        if let Some(page) =
+            self.headers
+                .page_with_accelerator(query, request, cancel, self.accelerator.get())?
         {
             return Ok(page);
         }
@@ -1014,6 +1048,16 @@ mod tests {
                 };
                 let q = Query::new(name(TextField::White).or(name(TextField::Black)));
                 let before = s.page(&q, &PageRequest::new(10)?, Cancellation::default())?;
+                assert_eq!(s.prepare_postings(0), Err(Error::ResourceLimit));
+                assert_eq!(s.accelerator_bytes(), 0);
+                {
+                    let _guard = db.prepare_lock.lock().unwrap();
+                    assert_eq!(s.prepare_postings(1 << 20), Err(Error::Busy));
+                    assert_eq!(
+                        s.page(&q, &PageRequest::new(10)?, Cancellation::default())?,
+                        before
+                    );
+                }
                 s.prepare_postings(1 << 20)?;
                 assert_eq!(
                     s.page(&q, &PageRequest::new(10)?, Cancellation::default())?,
@@ -1080,7 +1124,35 @@ mod tests {
                 .ids,
             [GameId(2)]
         );
+        let bytes = db.read(&cancel, |s| Ok(s.accelerator_bytes())).unwrap();
+        assert!(bytes > 0);
+        db.read(&cancel, |s| {
+            assert_eq!(s.accelerator_bytes(), bytes);
+            assert_eq!(s.prepare_postings(0), Err(Error::ResourceLimit));
+            s.prepare_postings(1 << 20)?;
+            let name = |field| {
+                Expr::atom(RecordAtom::Metadata(query::MetadataAtom::Text {
+                    field,
+                    mode: chessdb::text::TextMatch::Exact,
+                    value: "alpha".into(),
+                }))
+            };
+            let q = Query::new(name(TextField::White).or(name(TextField::Black)));
+            assert_eq!(
+                s.page(&q, &PageRequest::new(10)?, Cancellation::default())?
+                    .ids,
+                [GameId(0), GameId(2)]
+            );
+            Ok(())
+        })
+        .unwrap();
         let reopened = Database::open(&p, limits).unwrap();
+        assert_eq!(
+            reopened
+                .read(&cancel, |s| Ok(s.accelerator_bytes()))
+                .unwrap(),
+            0
+        );
         assert_eq!(
             reopened.read(&cancel, |s| s.browse(Eligibility::Games, &request)),
             Err(Error::StaleCursor)

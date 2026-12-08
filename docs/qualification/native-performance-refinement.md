@@ -72,3 +72,25 @@ counts, input file fingerprints, retained samples and p95.
 Separate header/page/rank/exact diagnostics at million scale.
 No large corpus copied to aiserver. No passing claim until actual
 results are inspected. A credible regression remains open.
+
+## Handle-lifetime accelerator
+The earlier accelerator was session-local, which undermines practical
+application adoption: a fresh scoped read for every page would discard
+the arrays. The immutable database handle now owns one OnceLock of
+native posting and folded-name arrays. Explicit preparation is budgeted
+and cancellable. A nonblocking admission lock prevents duplicate
+construction, returns Busy when another build is in progress, and is
+not taken by queries. Unprepared queries still work during preparation.
+No persistent sidecar or file mutations. Reopening starts with no cache
+and a new snapshot. Source-stamp checks remain at read boundaries.
+No automatic build or dynamic eviction policy has been introduced.
+
+Local 1339-game real session diagnostic, 31 interleaved pairs, exact
+IDs/count parity, includes session stamp checks and query preparation:
+event first page 217.188 us unprepared vs 13.001 us cached;
+event count 217.337 vs 12.588 us. Build 269.169 us, retained 42,272 B.
+Preparation is measured separately. A session per request is used in
+both arms; the cached handle is prepared once. Tests cover failed budget
+admission, concurrent admission, repeated prep, cross-session reuse
+and reset on reopen. This is not an end-to-end open-from-disk latency
+claim. Hosted 1k/25k/100k benchmark now includes actual scoped sessions.
