@@ -1,0 +1,24 @@
+name: Native parallel resource qualification
+on:
+  push:
+    paths: ['.github/workflows/native-resources.yml', 'scripts/comparison/resource*', 'examples/parallel_resource_bench.rs']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  resources:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install 1.97.1 --profile minimal && rustup default 1.97.1
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends zstd time
+      - run: bash scripts/comparison/resource_hosted.sh
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: native-resource-evidence
+          path: evidence/
+          retention-days: 30

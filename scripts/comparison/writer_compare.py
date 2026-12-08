@@ -6,32 +6,35 @@ from pathlib import Path
 import chess.pgn
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"conformance"))
-from compare_pgn import pgn,canonical
+from compare_pgn import pgn_game,canonical
 def sha(p):
     with p.open("rb") as f:return hashlib.file_digest(f,"sha256").hexdigest()
 def files(index):
     return {ext:sha(index.with_suffix(ext)) for ext in (".si4",".sn4",".sg4")}
-def semantic(path):
+def semantic_rows(path):
+    # One independent parse per game; preserve exactly the previous
+    # comparison fields and normalization rules.
     with path.open(encoding="utf-8-sig") as f:
         while (g:=chess.pgn.read_game(f)) is not None:
-            if g.errors:raise ValueError("PGN parse error")
+            row=canonical(pgn_game(g))
+            row["names"]=[v or "?" for v in row["names"]]
             h=dict(g.headers)
             for k in ("FEN","SetUp","ScidFlags"):h.pop(k,None)
             for k in ("White","Black","Event","Site","Round"):
                 if h.get(k) in ("","?"):h[k]="?"
-            yield h
+            row["headers"]=h
+            # JSON-compatible exact values (tuples become arrays).
+            yield json.loads(json.dumps(row,ensure_ascii=False))
+
 def compare(ref,actual):
     mismatches={};n=0
-    for a,b,h,k in itertools.zip_longest(pgn(ref),pgn(actual),semantic(ref),semantic(actual)):
-        n+=1
-        if any(x is None for x in (a,b,h,k)):
-            mismatches["record_count"]=mismatches.get("record_count",0)+1;continue
-        a,b=canonical(a),canonical(b)
-        for field in ("names","moves","start","nags","comments"):
-            if field=="names":
-                a[field]=[v or "?" for v in a[field]];b[field]=[v or "?" for v in b[field]]
-            if a[field]!=b[field]:mismatches[field]=mismatches.get(field,0)+1
-        if h!=k:mismatches["headers"]=mismatches.get("headers",0)+1
+    with ref.open(encoding="utf-8") as f:
+        for a,b in itertools.zip_longest(map(json.loads,f),semantic_rows(actual)):
+            n+=1
+            if a is None or b is None:
+                mismatches["record_count"]=mismatches.get("record_count",0)+1;continue
+            for field in ("names","moves","start","nags","comments","headers"):
+                if a[field]!=b[field]:mismatches[field]=mismatches.get(field,0)+1
     return {"records_compared":n,"mismatches":mismatches,"equal":not mismatches}
 def main():
     p=argparse.ArgumentParser()
@@ -48,7 +51,16 @@ def main():
         r=subprocess.run([a.oracle,a.tcl,"export",index,out],capture_output=True,text=True,check=True)
         assert int(r.stdout.strip().splitlines()[-1])==a.count
     with tempfile.TemporaryDirectory(prefix="writer-pair-") as t:
-        t=Path(t);ref=t/"source.pgn";export(a.source,ref)
+        t=Path(t);source_pgn=t/"source.pgn";export(a.source,source_pgn)
+        # Precompute only the independent reference, outside timing; keep
+        # it on disk to bound memory and avoid repeated reference parsing.
+        ref=t/"reference.jsonl"
+        with ref.open("w",encoding="utf-8") as f:
+            count=0
+            for row in semantic_rows(source_pgn):
+                f.write(json.dumps(row,ensure_ascii=False)+"\n");count+=1
+            assert count==a.count
+        source_pgn.unlink()
         rng=random.Random(20261208);commands={"scidvault":a.native,"brett":a.brett}
         for pair in range(a.pairs):
             order=list(commands);rng.shuffle(order)

@@ -188,3 +188,27 @@ each output; rich fails with "SCID piece list has no piece on g2".
 Do not rank performance because operations are not semantically equal.
 Retain failure evidence and investigate reproducible public fixture
 for separate upstream communication subject to owner authorization.
+
+## Extended writer and resource gates
+Extend the paired native writer comparison to 25k real games, five
+rotated pairs, still independently reopen every measured output with
+official SCID. Precompute the exact normalized reference in a temporary
+JSONL file (not a digest-only comparison); parse each output once with
+python-chess, preserving roster/start/moves/variations/NAG/comments
+and header comparison. No production PGN path. Add authored positive
+and negative oracle controls. The previous 1k parity and competitor
+failures remain the accepted evidence until hosted results arrive.
+
+Separate 100k resource workflow uses a checksum-pinned real source
+with explicit Site-only benchmark projection, 5 randomized fresh
+process rounds per open/count/prepare worker setting, GNU time RSS,
+user and system CPU, elapsed operation and retained bitmap bytes.
+Additional 10 ms deadline count/prepare cases at 1/2/4/8 workers must
+return Cancelled, publish no partial cache, and allow correct successful
+retry on the same handle. Timing and RSS for those cases include a
+separate retry measurement, not a normal operation performance sample.
+Deadline expiry does not guarantee which individual worker first
+observes cancellation. No universal latency or RSS bound asserted.
+Per-handle concurrency limits remain, not process-wide admission.
+Heavy qualification dispatched to hosted CI; only syntax/compile
+checks locally.

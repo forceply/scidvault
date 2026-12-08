@@ -1,14 +1,14 @@
 name: Native writer comparative qualification
 on:
   push:
-    paths: ['.github/workflows/native-writer-comparison.yml', 'scripts/comparison/writer*', 'scripts/comparison/brett_copy.rs', 'examples/native_copy_bench.rs']
+    paths: ['.github/workflows/native-writer-comparison.yml', 'scripts/comparison/writer*', 'scripts/comparison/brett_copy.rs', 'examples/native_copy_bench.rs', 'scripts/conformance/compare_pgn.py']
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   writers:
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:

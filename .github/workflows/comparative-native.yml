@@ -4,6 +4,9 @@ on:
     paths:
       - '.github/workflows/comparative-native.yml'
       - 'scripts/comparison/**'
+      - '!scripts/comparison/writer*'
+      - '!scripts/comparison/resource*'
+      - '!scripts/comparison/brett_copy.rs'
       - 'examples/physical_bench.rs'
       - 'examples/header_page_bench.rs'
       - 'examples/ranked_page_bench.rs'

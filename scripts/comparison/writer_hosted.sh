@@ -23,6 +23,7 @@ cargo build --release --locked --example native_copy_bench
 python3 -m venv "$work/venv"
 "$work/venv/bin/pip" install --disable-pip-version-check 'chess==1.11.2'
 py="$work/venv/bin/python"
+"$py" scripts/comparison/writer_oracle_test.py
 oracle="$work/build/scid"
 curl --fail --location --retry 3 https://database.lichess.org/standard/lichess_db_standard_rated_2013-01.pgn.zst -o "$work/source.zst"
 printf '%s  %s\n' aa40b3671fa3cf1072eb182892cd90b0e1e003a4a5943492f64b77e7f3fd1635 "$work/source.zst" | sha256sum -c -
@@ -38,8 +39,22 @@ with open(sys.argv[1],"rb") as f,open(sys.argv[2],"wb") as out:
 assert n>1000
 PY
 "$py" scripts/conformance/generate_rich.py "$work/rich.pgn" --count 1000
-for label in plain rich; do
+# The larger plain tier shares the same pinned source prefix; retain
+# the two prior 1k qualification workloads and extend with 25k.
+python3 - "$work/source.pgn" "$work/plain25k.pgn" <<'PY25'
+import sys
+n=0
+with open(sys.argv[1],"rb") as f,open(sys.argv[2],"wb") as out:
+    for line in f:
+        if line.startswith(b'[Event "'):n+=1
+        if n>25000:break
+        if n:out.write(line)
+assert n>25000
+PY25
+for label in plain rich plain25k; do
+  count=1000; pairs=7
+  if [[ "$label" == plain25k ]]; then count=25000; pairs=5; fi
   sha256sum "$work/$label.pgn" | sed "s|$work/||" > "evidence/$label-input.sha256"
   "$oracle" scripts/conformance/oracle.tcl create "$work/$label.pgn" "$work/$label.si4"
-  "$py" scripts/comparison/writer_compare.py --source "$work/$label.si4" --count 1000 --oracle "$oracle" --tcl "$root/scripts/conformance/oracle.tcl" --native "$root/target/release/examples/native_copy_bench" --brett "$work/brett/target/release/examples/scidvault_copy" --output "evidence/$label-writer.json"
+  "$py" scripts/comparison/writer_compare.py --source "$work/$label.si4" --count "$count" --pairs "$pairs" --oracle "$oracle" --tcl "$root/scripts/conformance/oracle.tcl" --native "$root/target/release/examples/native_copy_bench" --brett "$work/brett/target/release/examples/scidvault_copy" --output "evidence/$label-writer.json"
 done

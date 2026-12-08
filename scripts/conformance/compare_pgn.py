@@ -40,43 +40,47 @@ def native(path):
     if game is not None:
         yield game
 
+def pgn_game(g):
+    """Canonical event inventory of an already parsed python-chess game."""
+    if g.errors:
+        raise ValueError(f"PGN parse errors: {g.errors}")
+    out = {"names": [g.headers.get(k, "?") for k in ("White","Black","Event","Site","Round")],
+           "moves": [], "nags": [], "comments": [], "start":g.board().fen()}
+    slot = 0
+    def annotate(n, at):
+        if n.comment:
+            out["comments"].append((at, n.comment))
+        out["nags"].extend((at, int(x)) for x in sorted(n.nags))
+    annotate(g, 0)
+    def line(node, depth, siblings=True):
+        nonlocal slot
+        while node.variations:
+            children = node.variations
+            child = children[0]
+            slot += 1
+            current = slot
+            out["moves"].append(("M",current,depth,child.move.uci()))
+            annotate(child,current)
+            if siblings:
+                for alt in children[1:]:
+                    slot += 1
+                    out["moves"].append(("V",slot))
+                    if alt.starting_comment:
+                        out["comments"].append((slot,alt.starting_comment))
+                    slot += 1
+                    out["moves"].append(("M",slot,depth+1,alt.move.uci()))
+                    annotate(alt,slot)
+                    line(alt,depth+1)
+                    out["moves"].append(("E",current))
+            node = child
+            siblings = True
+    line(g,0)
+    return out
+
 def pgn(path):
     with path.open(encoding="utf-8-sig") as f:
         while (g := chess.pgn.read_game(f)) is not None:
-            if g.errors:
-                raise ValueError(f"PGN parse errors: {g.errors}")
-            out = {"names": [g.headers.get(k, "?") for k in ("White","Black","Event","Site","Round")],
-                   "moves": [], "nags": [], "comments": [], "start":g.board().fen()}
-            slot = 0
-            def annotate(n, at):
-                if n.comment:
-                    out["comments"].append((at, n.comment))
-                out["nags"].extend((at, int(x)) for x in sorted(n.nags))
-            annotate(g, 0)
-            def line(node, depth, siblings=True):
-                nonlocal slot
-                while node.variations:
-                    children = node.variations
-                    child = children[0]
-                    slot += 1
-                    current = slot
-                    out["moves"].append(("M",current,depth,child.move.uci()))
-                    annotate(child,current)
-                    if siblings:
-                        for alt in children[1:]:
-                            slot += 1
-                            out["moves"].append(("V",slot))
-                            if alt.starting_comment:
-                                out["comments"].append((slot,alt.starting_comment))
-                            slot += 1
-                            out["moves"].append(("M",slot,depth+1,alt.move.uci()))
-                            annotate(alt,slot)
-                            line(alt,depth+1)
-                            out["moves"].append(("E",current))
-                    node = child
-                    siblings = True
-            line(g,0)
-            yield out
+            yield pgn_game(g)
 
 def canonical(g):
     # PGN parser and official PGN emitter normalize surrounding whitespace
