@@ -75,3 +75,42 @@ Apache implementations, packages and related projects. Inspected HEAD
 license metadata for relevant repositories, pinned Coxswain source and
 history, official file-level MIT grants and earlier ScidVault audit.
 No claim of exhaustive coverage; refresh source registry continuously.
+
+## Discovery refresh — second physical checkpoint
+
+GitHub repository searches scid5, si5 chess, chess scid database
+language:Rust, scid chess reader, scid chess typescript; source search
+codec_scid5.h. Existing pinned Coxswain, Brett and official SCID HEADs
+were unchanged. Three additional candidates:
+
+- micaherne/scid-ts, 2d7513696a3050c78be5bfd5760c1a95ba16d2bf.
+  MIT license blob bfa55df9b8b424bae68299b9460bfa342d2f7fb6,
+  copyright Michael Aherne. src/codec5.ts blob
+  f742eb07dbe65971dcec0cea6c6c5b172f95ae17; src/types.ts blob
+  1f1bc638f75869a538fddd7ed3fa4ff891ea8fc8; both are used only
+  via the upstream isolated compiled raw-field oracle, with pinned
+  package-lock a0291a5013d1acc4942f64437d6468914a886273.
+  Path history: f581ee0b4a2328597d11a073402cdb253d35a634,
+  3079500c15284b9aca895080f82b69ee89252524,
+  2d7513696a3050c78be5bfd5760c1a95ba16d2bf (all Michael Aherne).
+  No production code, third-party fixtures, or dependency adopted.
+  Its current source includes SI4/SI5 creation, update and compaction
+  despite stale read-only README. Evaluate these for later write scope,
+  not as an admitted write solution. Read implementation rounds partial
+  indexes down, uses 32-bit JS bitwise varints, returns partial names on
+  truncation, decodes UTF-8 eagerly, repeatedly opens game file and has a
+  separate board model with directional castle decoding. Not suitable
+  as production reader. All raw index fields are exposed, including
+  47-bit offset (within exact JS integer range), making the existing
+  implementation a useful raw-field comparator for full-width rows.
+  No claim of full conformance or benchmark equivalence.
+- Dropheart/fyp ebc83856810664d9aab2781dae03fa8ac54e816f,
+  comparison/data/parse_scid5.ts blob 5e0a5b3c7d7228e021c73c6177e4439648a27481;
+  no repository license identified, not admitted.
+- SimzyGit/Trait64 bcb54db2126d33649e30e398726b46ebbb900547,
+  AGPL-3.0; tests/scid/README.md identifies SCID test material. No
+  code or fixtures imported; external oracle only if applicable.
+
+No external upstream contact or license grant requested without owner
+authorization. Registry discovery and complete function-level assessment
+remain open; no claim of exhaustive coverage.

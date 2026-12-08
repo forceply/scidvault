@@ -74,3 +74,17 @@ resource policy. All 960 starting positions, historical producer
 compatibility, independent namebase/lifecycle cases, cancellation,
 cross-platform native CI and paired regression gates remain outstanding.
 No task requiring final v0.1 integration or release is closed here.
+
+## All-start qualification at e2e9fdd
+
+Run https://github.com/forceply/scidvault/actions/runs/48133086115,
+starts960 job: all 960 starting positions passed independent input and
+official reopen parity, 21,113 moves, 22,073 comments. Both receipts
+have fingerprint f84f160dce0ee30b2c199e98db441fdf485c8ad7de75d72cea6453458c1bb1e5.
+The raw variant bit is set for 942 rows and clear for 18; all 960 logical
+variants are Chess960. Cleared physical IDs: 414, 430, 446, 454, 460,
+461, 502, 508, 509, 518, 524, 525, 532, 533, 548, 549, 692, 693.
+This independently expands the verified producer rule. Geometry job
+also passed preserved fixture and freshly generated producer parity.
+Strict Rust checks and OpenSpec passed:
+48133068311 and 48133068440. Further coverage remains pending.

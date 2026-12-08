@@ -16,7 +16,17 @@ use std::{
     path::PathBuf,
 };
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let path = PathBuf::from(std::env::args_os().nth(1).ok_or("SI5 index")?);
+    let mut args = std::env::args_os().skip(1);
+    let first = args.next().ok_or("SI5 index")?;
+    let raw_only = first == "--raw-index";
+    let path = if raw_only {
+        PathBuf::from(args.next().ok_or("SI5 index")?)
+    } else {
+        PathBuf::from(first)
+    };
+    if args.next().is_some() {
+        return Err("unexpected argument".into());
+    }
     if !path
         .extension()
         .and_then(|v| v.to_str())
@@ -25,10 +35,39 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         return Err("expected SI5 index".into());
     }
     let mut index_member = Member::open(path.clone())?;
-    let mut name_member = Member::open(path.with_extension("sn5"))?;
-    let mut game_member = Member::open(path.with_extension("sg5"))?;
     let index = index_member.read_all(512 * 1024 * 1024)?;
     let view = si5::Index::parse(&index).map_err(|e| format!("{e:?}"))?;
+    if raw_only {
+        let mut output = BufWriter::new(io::stdout().lock());
+        for id in 0..view.len() {
+            let row = view.view(id).ok_or("row")?;
+            let (offset, length) = row.location();
+            let mut fields = Vec::with_capacity(32);
+            fields.extend(row.ids().map(u64::from));
+            fields.extend(row.counts().map(u64::from));
+            fields.push(u64::from(row.chess960()));
+            fields.extend(row.dates().map(u64::from));
+            fields.extend(row.ratings().map(u64::from));
+            fields.extend(row.rating_types().map(u64::from));
+            fields.extend([
+                u64::from(row.flags()),
+                u64::from(row.reported_plies()),
+                offset,
+                u64::from(length),
+                u64::from(row.stored_line()),
+                u64::from(row.material()),
+                u64::from(row.score()),
+                u64::from(row.eco()),
+            ]);
+            fields.extend(row.home_pawn_data().map(u64::from));
+            writeln!(output, "{fields:?}")?;
+        }
+        index_member.check()?;
+        output.flush()?;
+        return Ok(());
+    }
+    let mut name_member = Member::open(path.with_extension("sn5"))?;
+    let mut game_member = Member::open(path.with_extension("sg5"))?;
     let sn = name_member.read_all(256 * 1024 * 1024)?;
     let names = si5::Names::parse_bounded(&sn, 10_000_000, 256 * 1024 * 1024)
         .map_err(|e| format!("{e:?}"))?;
