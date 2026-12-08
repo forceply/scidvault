@@ -228,6 +228,44 @@ impl<'s, 'data> HeaderEngine<'s, 'data> {
                 )
                 .map(Some);
         }
+        // Unprepared single-event exact count: fold the bounded name table
+        // once instead of repeatedly folding the same strings per record.
+        // Ambiguous/undecodable dictionaries and invalid row IDs fall back
+        // to canonical evaluation, including its record-order errors.
+        if accelerator.is_none()
+            && request.is_count_only()
+            && let Some((TextField::Event, value, TextMatch::Exact)) = text_atom(query.expression())
+            && self.names.count(1) <= self.index.len() / 8
+            && let Some(ids) =
+                postings::resolve_cancelable(self.names, 1, value, TextMatch::Exact, cancel)?
+            && ids.len() <= 1
+        {
+            let mut total = 0u64;
+            let target = ids.first().copied();
+            let mut valid = true;
+            for i in 0..self.index.len() {
+                cancel.check()?;
+                let h = self
+                    .index
+                    .view(i)
+                    .ok_or(QueryError::Undecodable("SCID header"))?;
+                if h.flags() & 8 != 0 {
+                    continue;
+                }
+                let id = h.name_ids()[2];
+                if id as usize >= self.names.count(1) {
+                    valid = false;
+                    break;
+                }
+                total += u64::from(target == Some(id));
+            }
+            if valid {
+                cancel.check()?;
+                return request
+                    .finish_ordered(self.snapshot, query, None, &[], false, Some(total))
+                    .map(Some);
+            }
+        }
         let Some(candidates) = self.candidates(query, accelerator, cancel)? else {
             return Ok(None);
         };
@@ -550,6 +588,47 @@ mod intersection_tests {
         };
         let mut engine = HeaderEngine::new(&index, &names, snapshot);
         let cancel = Cancellation::default();
+        for value in ["Event", "EVENT", "Other", "absent", "?"] {
+            let q = Query::new(Expr::atom(RecordAtom::Metadata(MetadataAtom::Text {
+                field: TextField::Event,
+                value: value.into(),
+                mode: TextMatch::Exact,
+            })));
+            let plan = search::compile_reference(&q).unwrap();
+            let mut executor = search::Executor::shared(&plan);
+            let mut count = 0u64;
+            for i in 0..index.len() {
+                count += u64::from(
+                    executor
+                        .matches(
+                            GameId(i as u64),
+                            index.view(i).unwrap(),
+                            &names,
+                            || panic!("metadata only"),
+                            cancel,
+                        )
+                        .unwrap(),
+                );
+            }
+            assert_eq!(
+                engine
+                    .page(&q, &PageRequest::count_only(), cancel)
+                    .unwrap()
+                    .unwrap()
+                    .exact_total,
+                Some(count)
+            );
+            let mut bad = raw.clone();
+            bad[182 + 47 + 16] = 255; // invalid active event ID
+            let bad_index = Index::parse(&bad).unwrap();
+            let bad_engine = HeaderEngine::new(&bad_index, &names, snapshot);
+            assert!(
+                bad_engine
+                    .page(&q, &PageRequest::count_only(), cancel)
+                    .unwrap()
+                    .is_none()
+            );
+        }
         engine.build_postings(1 << 20, cancel).unwrap();
         let text = |field, value: &str| {
             Expr::atom(RecordAtom::Metadata(MetadataAtom::Text {

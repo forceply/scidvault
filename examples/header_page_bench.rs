@@ -224,6 +224,44 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             print!("]}}");
         }
     }
+    // Compare unprepared event count with the reference; both arms
+    // include their query preparation. Only applicable for bounded
+    // dictionary cardinality and unambiguous native resolution.
+    if let Some((_, query)) = queries.iter().find(|(name, _)| *name == "event") {
+        let plain = native_pages::HeaderEngine::new(&index, &names, snapshot);
+        let req = PageRequest::count_only();
+        if let Some(expected) = plain.page(query, &req, Cancellation::default())? {
+            assert_eq!(expected, reference(&index, &names, snapshot, query, &req)?);
+            if printed {
+                println!(",");
+            }
+            print!(
+                "{{\"query\":\"event-unprepared\",\"operation\":\"count\",\"total\":{},\"samples\":[",
+                expected.exact_total.unwrap()
+            );
+            for pair in 0..31 {
+                for k in 0..2 {
+                    let native = (pair + k) % 2 == 0;
+                    let t = Instant::now();
+                    let got = if native {
+                        plain.page(query, &req, Cancellation::default())?.unwrap()
+                    } else {
+                        reference(&index, &names, snapshot, query, &req)?
+                    };
+                    let ns = t.elapsed().as_nanos();
+                    assert_eq!(black_box(got), expected);
+                    if pair != 0 || k != 0 {
+                        print!(",");
+                    }
+                    print!(
+                        "{{\"mode\":\"{}\",\"pair\":{pair},\"ns\":{ns}}}",
+                        if native { "native" } else { "reference" }
+                    );
+                }
+            }
+            print!("]}}");
+        }
+    }
     println!("]}}");
     Ok(())
 }

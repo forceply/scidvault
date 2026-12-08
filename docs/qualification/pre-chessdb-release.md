@@ -56,3 +56,27 @@ unprepared selection without weakening facts/errors. No owner waiver.
   diagnostics as appropriate, package registry-only and run downstream
   smoke examples. Rerun all correctness, benchmark and interchange gates.
 - Independent review and explicit owner authorization.
+
+## Local diagnostic verification and targeted metadata remediation
+The private receipt wrapper completed twice on the upstream 1339-record
+fixture under explicitly selected Latin1, with identical private member
+fingerprints and stable inventories: 108604 mainline moves, 108805 total
+moves, 30 variations, 62 comments and 5 NAGs. Output mode 0600 on Linux.
+Receipts were removed after checking; no source data was uploaded.
+This is public-fixture workflow qualification, not private-corpus testing.
+
+F17: unprepared single-event exact count resolves native name IDs once
+with the shared text matcher, then counts native active rows without
+per-record text normalization. Only when event name cardinality <= 1/8
+of record count and resolution is unambiguous (zero or one matching ID);
+no persistent cache, no body reads. Undecodable dictionaries, ambiguous
+folds or invalid active row IDs fall back to canonical execution.
+Case/absent/missing/deleted and invalid-ID tests use reference evaluation.
+Synthetic 100k metadata-only fixture, 35324 matches, 31 alternating
+pairs: generic reference 9.181372 ms, native 1.680098 ms. Both include
+query preparation; no persistent accelerator. This is not yet a paired
+cross-revision real-corpus regression closure. The existing hosted
+header-page and unprepared-session controls now exercise the path.
+The threshold is an experimental conservative heuristic, not proven
+optimal on every name distribution. No blanket waiver of metadata
+regressions or claim about other query shapes.

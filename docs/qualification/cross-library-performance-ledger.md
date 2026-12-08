@@ -408,3 +408,15 @@ facts during official ChessDB migration, including date, count and
 text. Generalized accessor implemented in ChessDB 6c7d7e4; retain
 current dependency until owner approves official release. Do not
 patch candidate branch or introduce compatibility aliases.
+
+## F17: bounded name resolution for unprepared exact counts
+Avoid repeatedly normalizing the same event names during a full
+unprepared count. Resolve with canonical text semantics once, scan
+native active IDs, preserve undecodable/ambiguous/invalid-ID fallback.
+No persistent acceleration. Conservative event-name cardinality <=
+records/8 gate; local synthetic 100k, 35324 matches, 31 pairs:
+reference 9.181372 ms, native 1.680098 ms. Real-corpus A/A/B pending.
+Previous 100k independent run 48027946914 reproduced the small
+metadata-count regression (B/A 1.01777); all other five cells improved.
+Do not close regression until hosted paired results. See
+pre-chessdb-release.md for integrity and robustness work.
