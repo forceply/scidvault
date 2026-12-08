@@ -1,9 +1,9 @@
 name: Rust correctness and lint
 on:
   push:
-    paths: ['src/**', 'Cargo.*', '.github/workflows/rust-checks.yml']
+    paths: ['src/**', 'examples/**', 'Cargo.*', '.github/workflows/rust-checks.yml']
   pull_request:
-    paths: ['src/**', 'Cargo.*', '.github/workflows/rust-checks.yml']
+    paths: ['src/**', 'examples/**', 'Cargo.*', '.github/workflows/rust-checks.yml']
   workflow_dispatch:
 permissions:
   contents: read

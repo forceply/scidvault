@@ -305,7 +305,7 @@ mod tests {
         let raw = b"\x08P\x09E\x0aS\x0bR".repeat(140_000);
         fs::write(p.with_extension("sn5"), raw).unwrap();
         let checks = AtomicUsize::new(0);
-        let stop = || checks.fetch_add(1, Ordering::Relaxed) >= 9;
+        let stop = || checks.fetch_add(1, Ordering::Relaxed) >= 12;
         assert!(matches!(
             Source::open(
                 &p,
@@ -360,6 +360,79 @@ mod tests {
         })
         .unwrap();
     }
+    #[test]
+    fn preserved_producer_native_interchange() {
+        let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("scripts/scid5/fixtures/geometry-48130628491/geometry.si5");
+        let before = ["si5", "sn5", "sg5"].map(|ext| fs::read(path.with_extension(ext)).unwrap());
+        let mut db = open(&path, Limits::default()).unwrap();
+        let mut scratch = Scratch::default();
+        let mut annotations = codec::AnnotationScratch::default();
+        let (mut starts, mut moves, mut comments, mut nags) = (0, 0, 0, 0);
+        db.read(None, |s| {
+            assert_eq!(s.len(), 112);
+            for id in 0..s.len() {
+                let record = s.record(id, &mut scratch, None)?;
+                record.scan(&mut annotations, None, |event| match event {
+                    codec::AnnotatedEvent::Physical { event, .. } => match event {
+                        codec::Event::Start { board, .. } => {
+                            assert!(board.is_chess960());
+                            starts += 1;
+                        }
+                        codec::Event::Move { .. } => moves += 1,
+                        codec::Event::Nag(_) => nags += 1,
+                        _ => {}
+                    },
+                    codec::AnnotatedEvent::Comment { .. } => comments += 1,
+                })?;
+            }
+            Ok(())
+        })
+        .unwrap();
+        assert_eq!((starts, moves, comments, nags), (112, 336, 336, 112));
+        let after = ["si5", "sn5", "sg5"].map(|ext| fs::read(path.with_extension(ext)).unwrap());
+        assert_eq!(before, after);
+    }
+
+    #[test]
+    fn malformed_record_scratch_reuse_and_scope_change() {
+        let temp = Temp::new();
+        let p = temp.fixture();
+        let first = si5::Row {
+            length: 5,
+            ..Default::default()
+        }
+        .encode()
+        .unwrap();
+        let second = si5::Row {
+            offset: 5,
+            length: 3,
+            ..Default::default()
+        }
+        .encode()
+        .unwrap();
+        fs::write(&p, [first, second].concat()).unwrap();
+        fs::write(p.with_extension("sg5"), [0, 0, 207, 12, 15, 0, 0, 15]).unwrap();
+        let mut db = open(&p, Limits::default()).unwrap();
+        let mut scratch = Scratch::default();
+        db.read(None, |s| {
+            assert!(matches!(
+                s.record(0, &mut scratch, None),
+                Err(Error::Codec(codec::Error::InvalidAnnotation))
+            ));
+            assert_eq!(s.record(1, &mut scratch, None)?.body(), [0, 0, 15]);
+            Ok(())
+        })
+        .unwrap();
+        assert!(matches!(
+            db.read(None, |_| {
+                fs::write(p.with_extension("sn5"), b"\x08P").unwrap();
+                Ok(())
+            }),
+            Err(Error::Changed)
+        ));
+    }
+
     #[test]
     fn malformed_and_budget_errors_do_not_return_records() {
         let temp = Temp::new();
