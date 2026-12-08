@@ -4,6 +4,8 @@ on:
     branches: ['openspec/add-scid5-read-support']
     paths:
       - '.github/workflows/historical-scid5.yml'
+      - 'scripts/scid5/compare.py'
+      - 'scripts/scid5/hosted.sh'
   workflow_dispatch:
 permissions:
   contents: read

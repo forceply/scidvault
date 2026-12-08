@@ -119,7 +119,11 @@ def extended_tags(tags, headers, m, record):
     return len(extra)
 
 def main():
-    p=argparse.ArgumentParser();p.add_argument("native",type=Path);p.add_argument("oracle",type=Path);p.add_argument("--output",type=Path,required=True);p.add_argument("--extended",action="store_true");a=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument("native",type=Path);p.add_argument("oracle",type=Path);p.add_argument("--output",type=Path,required=True);p.add_argument("--extended",action="store_true");p.add_argument("--known-502-authored-loss", action="store_true");a=p.parse_args()
+    if a.known_502_authored_loss:
+        assert a.extended
+        assert hashlib.sha256(a.oracle.read_bytes()).hexdigest()=="2793e131abe2fbe59717d668b70bb9c2c45d80f1d1a5f70b3a0e5f01e5a7916f"
+    producer_losses=[]
     counts={"records":0,"chess960":0,"moves":0,"mainline":0,"comments":0,"nags":0}
     if a.extended:counts["extra_tags"]=0
     h=hashlib.sha256()
@@ -131,6 +135,18 @@ def main():
         got["moves"]=[(*x[:3],"0000") if x[0]=="M" and x[3] in ("--","0000") else x for x in got["moves"]]
         semantic_variant=got.pop("variant")
         raw_tags=got.pop("tags")
+        if a.known_502_authored_loss and i == 0:
+            # Precisely reproduce the historical writer's overlapping rating
+            # bits. Never repair the decoded record, only classify input loss.
+            assert g.headers["WhiteElo"]=="2400" and g.headers["BlackUSCF"]=="2300"
+            assert m[3:7]==[2400,2300,1,0], (i,"unexpected historical raw rating tuple",m)
+            producer_losses.append({"record":0,"input":{"WhiteElo":2400,"BlackUSCF":2300},
+                                    "stored":{"WhiteRating":2400,"BlackElo":2300},
+                                    "raw_rating_tuple":m[3:7]})
+            del g.headers["WhiteElo"]
+            del g.headers["BlackUSCF"]
+            g.headers["WhiteRating"]="2400"
+            g.headers["BlackElo"]="2300"
         if a.extended:counts["extra_tags"]+=extended_tags(raw_tags,g.headers,m,i)
         got=compare_pgn.canonical(got);game=compare_pgn.canonical(game)
         for k in game:assert game[k]==got[k],(i,k,str(game[k])[:300],str(got[k])[:300])
@@ -148,5 +164,9 @@ def main():
         counts["comments"]+=len(got["comments"]);counts["nags"]+=len(got["nags"])
         h.update(json.dumps([got,m,semantic_variant,[(c,n.hex(),v.hex()) for c,n,v in raw_tags]],sort_keys=True).encode())
     result={"status":"physical-read-diagnostic-parity","counts":counts,"sha256":h.hexdigest()}
+    if a.known_502_authored_loss:
+        assert len(producer_losses)==1 and counts["records"]==5
+        result["status"]="reader-parity-with-exact-historical-producer-loss"
+        result["producer_losses"]=producer_losses
     a.output.write_text(json.dumps(result,indent=2)+"\n");print(result)
 if __name__=="__main__":main()

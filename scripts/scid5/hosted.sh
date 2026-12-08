@@ -45,15 +45,33 @@ casecheck(){
     sed "s|$work/||" "$work/$label.source.sha256" > "evidence/$label-source.sha256"
     if (( status != 0 )); then return "$status"; fi
     local extra=()
-    if [[ "$label" == heldout ]]; then extra+=(--extended); fi
+    if [[ "$label" == heldout || "$label" == authored || "$label" == edge960 ]]; then extra+=(--extended); fi
     "$py" scripts/scid5/compare.py "evidence/$label.tsv" "$work/$label.oracle.pgn" "${extra[@]}" --output "evidence/$label-reopen-parity.json"
-    "$py" scripts/scid5/compare.py "evidence/$label.tsv" "$pgn" "${extra[@]}" --output "evidence/$label-input-parity.json"
+    local producer_loss=0
+    if [[ "$revision" == ab013bd078d7a4d1afb1460f5111f366dc5679a4 && "$label" == authored ]]; then
+        producer_loss=1
+        # Keep the actual failed original-input gate and exact producer
+        # members. A separately classified receipt is NOT lossless parity.
+        cp "$pgn" "evidence/$label-input.pgn"
+        cp "$work/$label.oracle.pgn" "evidence/$label-oracle.pgn"
+        cp "$work/$label".{si5,sn5,sg5} evidence/
+        "$py" scripts/scid5/diagnose_geometry.py "$work/$label.si5" > "evidence/$label-raw.json"
+        if "$py" scripts/scid5/compare.py "evidence/$label.tsv" "$pgn" "${extra[@]}" --output "evidence/$label-input-parity.json" > "evidence/$label-original-input-failure.log" 2>&1; then
+            echo "Historical defect not reproduced: re-evaluate exact classification" >&2
+            return 1
+        fi
+        "$py" scripts/scid5/compare.py "evidence/$label.tsv" "$pgn" "${extra[@]}" --known-502-authored-loss --output "evidence/$label-classified-producer-loss.json"
+    else
+        "$py" scripts/scid5/compare.py "evidence/$label.tsv" "$pgn" "${extra[@]}" --output "evidence/$label-input-parity.json"
+    fi
     # Owned portable projection must independently match the same export.
     # The raw physical reader remains separately qualified.
-    if [[ "$revision" == 4a0d935680980ef135db089d7292bac18f76b1ca ]]; then
     "$tool" --owned "$work/$label.si5" > "evidence/$label-owned.tsv"
     "$py" scripts/scid5/compare.py "evidence/$label-owned.tsv" "$work/$label.oracle.pgn" "${extra[@]}" --output "evidence/$label-owned-reopen-parity.json"
-    "$py" scripts/scid5/compare.py "evidence/$label-owned.tsv" "$pgn" "${extra[@]}" --output "evidence/$label-owned-input-parity.json"
+    if (( producer_loss )); then
+        "$py" scripts/scid5/compare.py "evidence/$label-owned.tsv" "$pgn" "${extra[@]}" --known-502-authored-loss --output "evidence/$label-owned-classified-producer-loss.json"
+    else
+        "$py" scripts/scid5/compare.py "evidence/$label-owned.tsv" "$pgn" "${extra[@]}" --output "evidence/$label-owned-input-parity.json"
     fi
 
     sha256sum -c "$work/$label.source.sha256"
