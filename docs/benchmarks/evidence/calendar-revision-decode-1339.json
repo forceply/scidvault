@@ -1,0 +1,1117 @@
+{
+  "baseline": "734dc1240b3d1fe1b4de22936d119717c327a995",
+  "candidate_chessdb": "9412b8235a686c595d1a83fb1b1b500db6112d20",
+  "fixture": {
+    "si4": "df902490a4591e05317e4c496518501c0ec5b15a45db711d53815c4afa4c55c1",
+    "sn4": "d9af949ff0b0b46224ba82da941ce1cd4f14fb5e33718088f281cfcd8c116f19",
+    "sg4": "1f57b7122309d3c9a65b557032757a50a90f892173649c1fdd67cd677a6fe0bd"
+  },
+  "workloads": {
+    "physical_bench": {
+      "digests": {
+        "baseline": "ad9d82c8dc4684f86d4f1992abb8a0dadc99b51bf2b442ce40fccb430b683fa2",
+        "candidate": "ad9d82c8dc4684f86d4f1992abb8a0dadc99b51bf2b442ce40fccb430b683fa2"
+      },
+      "samples": [
+        {
+          "pair": 0,
+          "mode": "candidate",
+          "games": 1339,
+          "mainline": 108604,
+          "all_moves": 108805,
+          "open_ns": 221799,
+          "scan_ns": 11628375
+        },
+        {
+          "pair": 0,
+          "mode": "baseline",
+          "games": 1339,
+          "mainline": 108604,
+          "all_moves": 108805,
+          "open_ns": 298198,
+          "scan_ns": 14881932
+        },
+        {
+          "pair": 1,
+          "mode": "candidate",
+          "games": 1339,
+          "mainline": 108604,
+          "all_moves": 108805,
+          "open_ns": 217669,
+          "scan_ns": 11695895
+        },
+        {
+          "pair": 1,
+          "mode": "baseline",
+          "games": 1339,
+          "mainline": 108604,
+          "all_moves": 108805,
+          "open_ns": 205155,
+          "scan_ns": 10839443
+        },
+        {
+          "pair": 2,
+          "mode": "baseline",
+          "games": 1339,
+          "mainline": 108604,
+          "all_moves": 108805,
+          "open_ns": 216594,
+          "scan_ns": 11560660
+        },
+        {
+          "pair": 2,
+          "mode": "candidate",
+          "games": 1339,
+          "mainline": 108604,
+          "all_moves": 108805,
+          "open_ns": 199145,
+          "scan_ns": 10607563
+        },
+        {
+          "pair": 3,
+          "mode": "baseline",
+          "games": 1339,
+          "mainline": 108604,
+          "all_moves": 108805,
+          "open_ns": 217942,
+          "scan_ns": 11563809
+        },
+        {
+          "pair": 3,
+          "mode": "candidate",
+          "games": 1339,
+          "mainline": 108604,
+          "all_moves": 108805,
+          "open_ns": 624118,
+          "scan_ns": 14385837
+        },
+        {
+          "pair": 4,
+          "mode": "candidate",
+          "games": 1339,
+          "mainline": 108604,
+          "all_moves": 108805,
+          "open_ns": 219116,
+          "scan_ns": 11475996
+        },
+        {
+          "pair": 4,
+          "mode": "baseline",
+          "games": 1339,
+          "mainline": 108604,
+          "all_moves": 108805,
+          "open_ns": 201310,
+          "scan_ns": 10556421
+        },
+        {
+          "pair": 5,
+          "mode": "baseline",
+          "games": 1339,
+          "mainline": 108604,
+          "all_moves": 108805,
+          "open_ns": 349819,
+          "scan_ns": 14482461
+        },
+        {
+          "pair": 5,
+          "mode": "candidate",
+          "games": 1339,
+          "mainline": 108604,
+          "all_moves": 108805,
+          "open_ns": 201786,
+          "scan_ns": 10729335
+        },
+        {
+          "pair": 6,
+          "mode": "candidate",
+          "games": 1339,
+          "mainline": 108604,
+          "all_moves": 108805,
+          "open_ns": 223176,
+          "scan_ns": 11945232
+        },
+        {
+          "pair": 6,
+          "mode": "baseline",
+          "games": 1339,
+          "mainline": 108604,
+          "all_moves": 108805,
+          "open_ns": 221389,
+          "scan_ns": 12825724
+        },
+        {
+          "pair": 7,
+          "mode": "baseline",
+          "games": 1339,
+          "mainline": 108604,
+          "all_moves": 108805,
+          "open_ns": 248612,
+          "scan_ns": 13153234
+        },
+        {
+          "pair": 7,
+          "mode": "candidate",
+          "games": 1339,
+          "mainline": 108604,
+          "all_moves": 108805,
+          "open_ns": 249299,
+          "scan_ns": 13017128
+        },
+        {
+          "pair": 8,
+          "mode": "baseline",
+          "games": 1339,
+          "mainline": 108604,
+          "all_moves": 108805,
+          "open_ns": 247027,
+          "scan_ns": 15496940
+        },
+        {
+          "pair": 8,
+          "mode": "candidate",
+          "games": 1339,
+          "mainline": 108604,
+          "all_moves": 108805,
+          "open_ns": 325358,
+          "scan_ns": 14774046
+        },
+        {
+          "pair": 9,
+          "mode": "baseline",
+          "games": 1339,
+          "mainline": 108604,
+          "all_moves": 108805,
+          "open_ns": 316314,
+          "scan_ns": 14482558
+        },
+        {
+          "pair": 9,
+          "mode": "candidate",
+          "games": 1339,
+          "mainline": 108604,
+          "all_moves": 108805,
+          "open_ns": 246264,
+          "scan_ns": 12932315
+        },
+        {
+          "pair": 10,
+          "mode": "baseline",
+          "games": 1339,
+          "mainline": 108604,
+          "all_moves": 108805,
+          "open_ns": 636168,
+          "scan_ns": 15146134
+        },
+        {
+          "pair": 10,
+          "mode": "candidate",
+          "games": 1339,
+          "mainline": 108604,
+          "all_moves": 108805,
+          "open_ns": 319907,
+          "scan_ns": 11509880
+        },
+        {
+          "pair": 11,
+          "mode": "candidate",
+          "games": 1339,
+          "mainline": 108604,
+          "all_moves": 108805,
+          "open_ns": 240722,
+          "scan_ns": 11157338
+        },
+        {
+          "pair": 11,
+          "mode": "baseline",
+          "games": 1339,
+          "mainline": 108604,
+          "all_moves": 108805,
+          "open_ns": 223420,
+          "scan_ns": 11751620
+        },
+        {
+          "pair": 12,
+          "mode": "candidate",
+          "games": 1339,
+          "mainline": 108604,
+          "all_moves": 108805,
+          "open_ns": 240794,
+          "scan_ns": 11125128
+        },
+        {
+          "pair": 12,
+          "mode": "baseline",
+          "games": 1339,
+          "mainline": 108604,
+          "all_moves": 108805,
+          "open_ns": 217423,
+          "scan_ns": 10790903
+        },
+        {
+          "pair": 13,
+          "mode": "candidate",
+          "games": 1339,
+          "mainline": 108604,
+          "all_moves": 108805,
+          "open_ns": 197291,
+          "scan_ns": 10698288
+        },
+        {
+          "pair": 13,
+          "mode": "baseline",
+          "games": 1339,
+          "mainline": 108604,
+          "all_moves": 108805,
+          "open_ns": 196677,
+          "scan_ns": 10509199
+        },
+        {
+          "pair": 14,
+          "mode": "baseline",
+          "games": 1339,
+          "mainline": 108604,
+          "all_moves": 108805,
+          "open_ns": 216386,
+          "scan_ns": 10561866
+        },
+        {
+          "pair": 14,
+          "mode": "candidate",
+          "games": 1339,
+          "mainline": 108604,
+          "all_moves": 108805,
+          "open_ns": 197884,
+          "scan_ns": 10679186
+        },
+        {
+          "pair": 15,
+          "mode": "candidate",
+          "games": 1339,
+          "mainline": 108604,
+          "all_moves": 108805,
+          "open_ns": 266597,
+          "scan_ns": 12984515
+        },
+        {
+          "pair": 15,
+          "mode": "baseline",
+          "games": 1339,
+          "mainline": 108604,
+          "all_moves": 108805,
+          "open_ns": 646842,
+          "scan_ns": 14620969
+        },
+        {
+          "pair": 16,
+          "mode": "baseline",
+          "games": 1339,
+          "mainline": 108604,
+          "all_moves": 108805,
+          "open_ns": 216616,
+          "scan_ns": 10613450
+        },
+        {
+          "pair": 16,
+          "mode": "candidate",
+          "games": 1339,
+          "mainline": 108604,
+          "all_moves": 108805,
+          "open_ns": 245204,
+          "scan_ns": 13249538
+        },
+        {
+          "pair": 17,
+          "mode": "candidate",
+          "games": 1339,
+          "mainline": 108604,
+          "all_moves": 108805,
+          "open_ns": 200424,
+          "scan_ns": 10653536
+        },
+        {
+          "pair": 17,
+          "mode": "baseline",
+          "games": 1339,
+          "mainline": 108604,
+          "all_moves": 108805,
+          "open_ns": 654108,
+          "scan_ns": 15216770
+        },
+        {
+          "pair": 18,
+          "mode": "candidate",
+          "games": 1339,
+          "mainline": 108604,
+          "all_moves": 108805,
+          "open_ns": 203939,
+          "scan_ns": 10605966
+        },
+        {
+          "pair": 18,
+          "mode": "baseline",
+          "games": 1339,
+          "mainline": 108604,
+          "all_moves": 108805,
+          "open_ns": 646834,
+          "scan_ns": 14895425
+        },
+        {
+          "pair": 19,
+          "mode": "baseline",
+          "games": 1339,
+          "mainline": 108604,
+          "all_moves": 108805,
+          "open_ns": 200844,
+          "scan_ns": 10530919
+        },
+        {
+          "pair": 19,
+          "mode": "candidate",
+          "games": 1339,
+          "mainline": 108604,
+          "all_moves": 108805,
+          "open_ns": 627788,
+          "scan_ns": 14435566
+        },
+        {
+          "pair": 20,
+          "mode": "baseline",
+          "games": 1339,
+          "mainline": 108604,
+          "all_moves": 108805,
+          "open_ns": 318504,
+          "scan_ns": 14450138
+        },
+        {
+          "pair": 20,
+          "mode": "candidate",
+          "games": 1339,
+          "mainline": 108604,
+          "all_moves": 108805,
+          "open_ns": 242999,
+          "scan_ns": 12915737
+        },
+        {
+          "pair": 21,
+          "mode": "candidate",
+          "games": 1339,
+          "mainline": 108604,
+          "all_moves": 108805,
+          "open_ns": 616335,
+          "scan_ns": 14878941
+        },
+        {
+          "pair": 21,
+          "mode": "baseline",
+          "games": 1339,
+          "mainline": 108604,
+          "all_moves": 108805,
+          "open_ns": 247215,
+          "scan_ns": 13059847
+        },
+        {
+          "pair": 22,
+          "mode": "candidate",
+          "games": 1339,
+          "mainline": 108604,
+          "all_moves": 108805,
+          "open_ns": 246841,
+          "scan_ns": 13075942
+        },
+        {
+          "pair": 22,
+          "mode": "baseline",
+          "games": 1339,
+          "mainline": 108604,
+          "all_moves": 108805,
+          "open_ns": 245850,
+          "scan_ns": 13049867
+        },
+        {
+          "pair": 23,
+          "mode": "candidate",
+          "games": 1339,
+          "mainline": 108604,
+          "all_moves": 108805,
+          "open_ns": 248035,
+          "scan_ns": 13981286
+        },
+        {
+          "pair": 23,
+          "mode": "baseline",
+          "games": 1339,
+          "mainline": 108604,
+          "all_moves": 108805,
+          "open_ns": 244032,
+          "scan_ns": 16130405
+        },
+        {
+          "pair": 24,
+          "mode": "candidate",
+          "games": 1339,
+          "mainline": 108604,
+          "all_moves": 108805,
+          "open_ns": 245620,
+          "scan_ns": 13074083
+        },
+        {
+          "pair": 24,
+          "mode": "baseline",
+          "games": 1339,
+          "mainline": 108604,
+          "all_moves": 108805,
+          "open_ns": 264046,
+          "scan_ns": 13044448
+        },
+        {
+          "pair": 25,
+          "mode": "candidate",
+          "games": 1339,
+          "mainline": 108604,
+          "all_moves": 108805,
+          "open_ns": 246380,
+          "scan_ns": 13096178
+        },
+        {
+          "pair": 25,
+          "mode": "baseline",
+          "games": 1339,
+          "mainline": 108604,
+          "all_moves": 108805,
+          "open_ns": 246597,
+          "scan_ns": 13161633
+        },
+        {
+          "pair": 26,
+          "mode": "baseline",
+          "games": 1339,
+          "mainline": 108604,
+          "all_moves": 108805,
+          "open_ns": 246730,
+          "scan_ns": 12829891
+        },
+        {
+          "pair": 26,
+          "mode": "candidate",
+          "games": 1339,
+          "mainline": 108604,
+          "all_moves": 108805,
+          "open_ns": 243335,
+          "scan_ns": 13443722
+        },
+        {
+          "pair": 27,
+          "mode": "candidate",
+          "games": 1339,
+          "mainline": 108604,
+          "all_moves": 108805,
+          "open_ns": 222655,
+          "scan_ns": 11818862
+        },
+        {
+          "pair": 27,
+          "mode": "baseline",
+          "games": 1339,
+          "mainline": 108604,
+          "all_moves": 108805,
+          "open_ns": 272301,
+          "scan_ns": 13032640
+        },
+        {
+          "pair": 28,
+          "mode": "candidate",
+          "games": 1339,
+          "mainline": 108604,
+          "all_moves": 108805,
+          "open_ns": 609405,
+          "scan_ns": 14869144
+        },
+        {
+          "pair": 28,
+          "mode": "baseline",
+          "games": 1339,
+          "mainline": 108604,
+          "all_moves": 108805,
+          "open_ns": 222877,
+          "scan_ns": 12028474
+        },
+        {
+          "pair": 29,
+          "mode": "candidate",
+          "games": 1339,
+          "mainline": 108604,
+          "all_moves": 108805,
+          "open_ns": 298174,
+          "scan_ns": 14545618
+        },
+        {
+          "pair": 29,
+          "mode": "baseline",
+          "games": 1339,
+          "mainline": 108604,
+          "all_moves": 108805,
+          "open_ns": 313216,
+          "scan_ns": 14557396
+        }
+      ],
+      "median_ns": {
+        "baseline": 13047157.5,
+        "candidate": 12924026.0
+      },
+      "median_paired_ratio": 0.9923395557940478
+    },
+    "file_backed_bench": {
+      "digests": {
+        "baseline": "ad9d82c8dc4684f86d4f1992abb8a0dadc99b51bf2b442ce40fccb430b683fa2",
+        "candidate": "ad9d82c8dc4684f86d4f1992abb8a0dadc99b51bf2b442ce40fccb430b683fa2"
+      },
+      "samples": [
+        {
+          "pair": 0,
+          "mode": "candidate",
+          "games": 1339,
+          "mainline": 108604,
+          "all_moves": 108805,
+          "open_ns": 172319,
+          "scan_ns": 11573839
+        },
+        {
+          "pair": 0,
+          "mode": "baseline",
+          "games": 1339,
+          "mainline": 108604,
+          "all_moves": 108805,
+          "open_ns": 247975,
+          "scan_ns": 14146933
+        },
+        {
+          "pair": 1,
+          "mode": "candidate",
+          "games": 1339,
+          "mainline": 108604,
+          "all_moves": 108805,
+          "open_ns": 181822,
+          "scan_ns": 11320797
+        },
+        {
+          "pair": 1,
+          "mode": "baseline",
+          "games": 1339,
+          "mainline": 108604,
+          "all_moves": 108805,
+          "open_ns": 166023,
+          "scan_ns": 11363832
+        },
+        {
+          "pair": 2,
+          "mode": "baseline",
+          "games": 1339,
+          "mainline": 108604,
+          "all_moves": 108805,
+          "open_ns": 167739,
+          "scan_ns": 11764008
+        },
+        {
+          "pair": 2,
+          "mode": "candidate",
+          "games": 1339,
+          "mainline": 108604,
+          "all_moves": 108805,
+          "open_ns": 190018,
+          "scan_ns": 11291490
+        },
+        {
+          "pair": 3,
+          "mode": "baseline",
+          "games": 1339,
+          "mainline": 108604,
+          "all_moves": 108805,
+          "open_ns": 175271,
+          "scan_ns": 11040846
+        },
+        {
+          "pair": 3,
+          "mode": "candidate",
+          "games": 1339,
+          "mainline": 108604,
+          "all_moves": 108805,
+          "open_ns": 167114,
+          "scan_ns": 10687254
+        },
+        {
+          "pair": 4,
+          "mode": "candidate",
+          "games": 1339,
+          "mainline": 108604,
+          "all_moves": 108805,
+          "open_ns": 170048,
+          "scan_ns": 10705715
+        },
+        {
+          "pair": 4,
+          "mode": "baseline",
+          "games": 1339,
+          "mainline": 108604,
+          "all_moves": 108805,
+          "open_ns": 158650,
+          "scan_ns": 10852646
+        },
+        {
+          "pair": 5,
+          "mode": "baseline",
+          "games": 1339,
+          "mainline": 108604,
+          "all_moves": 108805,
+          "open_ns": 162733,
+          "scan_ns": 10610157
+        },
+        {
+          "pair": 5,
+          "mode": "candidate",
+          "games": 1339,
+          "mainline": 108604,
+          "all_moves": 108805,
+          "open_ns": 490731,
+          "scan_ns": 14894177
+        },
+        {
+          "pair": 6,
+          "mode": "candidate",
+          "games": 1339,
+          "mainline": 108604,
+          "all_moves": 108805,
+          "open_ns": 157242,
+          "scan_ns": 10544086
+        },
+        {
+          "pair": 6,
+          "mode": "baseline",
+          "games": 1339,
+          "mainline": 108604,
+          "all_moves": 108805,
+          "open_ns": 159141,
+          "scan_ns": 11041067
+        },
+        {
+          "pair": 7,
+          "mode": "baseline",
+          "games": 1339,
+          "mainline": 108604,
+          "all_moves": 108805,
+          "open_ns": 161295,
+          "scan_ns": 10662306
+        },
+        {
+          "pair": 7,
+          "mode": "candidate",
+          "games": 1339,
+          "mainline": 108604,
+          "all_moves": 108805,
+          "open_ns": 159291,
+          "scan_ns": 10825669
+        },
+        {
+          "pair": 8,
+          "mode": "baseline",
+          "games": 1339,
+          "mainline": 108604,
+          "all_moves": 108805,
+          "open_ns": 504518,
+          "scan_ns": 15621268
+        },
+        {
+          "pair": 8,
+          "mode": "candidate",
+          "games": 1339,
+          "mainline": 108604,
+          "all_moves": 108805,
+          "open_ns": 162420,
+          "scan_ns": 14522998
+        },
+        {
+          "pair": 9,
+          "mode": "baseline",
+          "games": 1339,
+          "mainline": 108604,
+          "all_moves": 108805,
+          "open_ns": 163082,
+          "scan_ns": 12566189
+        },
+        {
+          "pair": 9,
+          "mode": "candidate",
+          "games": 1339,
+          "mainline": 108604,
+          "all_moves": 108805,
+          "open_ns": 162154,
+          "scan_ns": 10882750
+        },
+        {
+          "pair": 10,
+          "mode": "baseline",
+          "games": 1339,
+          "mainline": 108604,
+          "all_moves": 108805,
+          "open_ns": 170883,
+          "scan_ns": 11392040
+        },
+        {
+          "pair": 10,
+          "mode": "candidate",
+          "games": 1339,
+          "mainline": 108604,
+          "all_moves": 108805,
+          "open_ns": 226215,
+          "scan_ns": 12968209
+        },
+        {
+          "pair": 11,
+          "mode": "candidate",
+          "games": 1339,
+          "mainline": 108604,
+          "all_moves": 108805,
+          "open_ns": 188082,
+          "scan_ns": 12866351
+        },
+        {
+          "pair": 11,
+          "mode": "baseline",
+          "games": 1339,
+          "mainline": 108604,
+          "all_moves": 108805,
+          "open_ns": 337243,
+          "scan_ns": 19539915
+        },
+        {
+          "pair": 12,
+          "mode": "candidate",
+          "games": 1339,
+          "mainline": 108604,
+          "all_moves": 108805,
+          "open_ns": 507211,
+          "scan_ns": 15491000
+        },
+        {
+          "pair": 12,
+          "mode": "baseline",
+          "games": 1339,
+          "mainline": 108604,
+          "all_moves": 108805,
+          "open_ns": 248358,
+          "scan_ns": 16225970
+        },
+        {
+          "pair": 13,
+          "mode": "candidate",
+          "games": 1339,
+          "mainline": 108604,
+          "all_moves": 108805,
+          "open_ns": 182270,
+          "scan_ns": 11379635
+        },
+        {
+          "pair": 13,
+          "mode": "baseline",
+          "games": 1339,
+          "mainline": 108604,
+          "all_moves": 108805,
+          "open_ns": 176887,
+          "scan_ns": 14414297
+        },
+        {
+          "pair": 14,
+          "mode": "baseline",
+          "games": 1339,
+          "mainline": 108604,
+          "all_moves": 108805,
+          "open_ns": 253648,
+          "scan_ns": 13124083
+        },
+        {
+          "pair": 14,
+          "mode": "candidate",
+          "games": 1339,
+          "mainline": 108604,
+          "all_moves": 108805,
+          "open_ns": 180452,
+          "scan_ns": 11703932
+        },
+        {
+          "pair": 15,
+          "mode": "candidate",
+          "games": 1339,
+          "mainline": 108604,
+          "all_moves": 108805,
+          "open_ns": 180014,
+          "scan_ns": 10822827
+        },
+        {
+          "pair": 15,
+          "mode": "baseline",
+          "games": 1339,
+          "mainline": 108604,
+          "all_moves": 108805,
+          "open_ns": 182867,
+          "scan_ns": 11489230
+        },
+        {
+          "pair": 16,
+          "mode": "baseline",
+          "games": 1339,
+          "mainline": 108604,
+          "all_moves": 108805,
+          "open_ns": 167192,
+          "scan_ns": 10725301
+        },
+        {
+          "pair": 16,
+          "mode": "candidate",
+          "games": 1339,
+          "mainline": 108604,
+          "all_moves": 108805,
+          "open_ns": 165805,
+          "scan_ns": 10914470
+        },
+        {
+          "pair": 17,
+          "mode": "candidate",
+          "games": 1339,
+          "mainline": 108604,
+          "all_moves": 108805,
+          "open_ns": 156873,
+          "scan_ns": 10619585
+        },
+        {
+          "pair": 17,
+          "mode": "baseline",
+          "games": 1339,
+          "mainline": 108604,
+          "all_moves": 108805,
+          "open_ns": 155936,
+          "scan_ns": 10661567
+        },
+        {
+          "pair": 18,
+          "mode": "candidate",
+          "games": 1339,
+          "mainline": 108604,
+          "all_moves": 108805,
+          "open_ns": 157377,
+          "scan_ns": 10528842
+        },
+        {
+          "pair": 18,
+          "mode": "baseline",
+          "games": 1339,
+          "mainline": 108604,
+          "all_moves": 108805,
+          "open_ns": 155843,
+          "scan_ns": 11899666
+        },
+        {
+          "pair": 19,
+          "mode": "baseline",
+          "games": 1339,
+          "mainline": 108604,
+          "all_moves": 108805,
+          "open_ns": 406923,
+          "scan_ns": 14773739
+        },
+        {
+          "pair": 19,
+          "mode": "candidate",
+          "games": 1339,
+          "mainline": 108604,
+          "all_moves": 108805,
+          "open_ns": 238265,
+          "scan_ns": 14482426
+        },
+        {
+          "pair": 20,
+          "mode": "baseline",
+          "games": 1339,
+          "mainline": 108604,
+          "all_moves": 108805,
+          "open_ns": 208627,
+          "scan_ns": 12972426
+        },
+        {
+          "pair": 20,
+          "mode": "candidate",
+          "games": 1339,
+          "mainline": 108604,
+          "all_moves": 108805,
+          "open_ns": 186477,
+          "scan_ns": 12744653
+        },
+        {
+          "pair": 21,
+          "mode": "candidate",
+          "games": 1339,
+          "mainline": 108604,
+          "all_moves": 108805,
+          "open_ns": 245719,
+          "scan_ns": 14453992
+        },
+        {
+          "pair": 21,
+          "mode": "baseline",
+          "games": 1339,
+          "mainline": 108604,
+          "all_moves": 108805,
+          "open_ns": 215420,
+          "scan_ns": 11976688
+        },
+        {
+          "pair": 22,
+          "mode": "candidate",
+          "games": 1339,
+          "mainline": 108604,
+          "all_moves": 108805,
+          "open_ns": 496010,
+          "scan_ns": 15010184
+        },
+        {
+          "pair": 22,
+          "mode": "baseline",
+          "games": 1339,
+          "mainline": 108604,
+          "all_moves": 108805,
+          "open_ns": 505597,
+          "scan_ns": 14789167
+        },
+        {
+          "pair": 23,
+          "mode": "candidate",
+          "games": 1339,
+          "mainline": 108604,
+          "all_moves": 108805,
+          "open_ns": 192276,
+          "scan_ns": 13164911
+        },
+        {
+          "pair": 23,
+          "mode": "baseline",
+          "games": 1339,
+          "mainline": 108604,
+          "all_moves": 108805,
+          "open_ns": 197597,
+          "scan_ns": 13742806
+        },
+        {
+          "pair": 24,
+          "mode": "candidate",
+          "games": 1339,
+          "mainline": 108604,
+          "all_moves": 108805,
+          "open_ns": 210769,
+          "scan_ns": 13904512
+        },
+        {
+          "pair": 24,
+          "mode": "baseline",
+          "games": 1339,
+          "mainline": 108604,
+          "all_moves": 108805,
+          "open_ns": 473164,
+          "scan_ns": 14651379
+        },
+        {
+          "pair": 25,
+          "mode": "candidate",
+          "games": 1339,
+          "mainline": 108604,
+          "all_moves": 108805,
+          "open_ns": 195900,
+          "scan_ns": 14682641
+        },
+        {
+          "pair": 25,
+          "mode": "baseline",
+          "games": 1339,
+          "mainline": 108604,
+          "all_moves": 108805,
+          "open_ns": 240025,
+          "scan_ns": 14603583
+        },
+        {
+          "pair": 26,
+          "mode": "baseline",
+          "games": 1339,
+          "mainline": 108604,
+          "all_moves": 108805,
+          "open_ns": 197355,
+          "scan_ns": 14408147
+        },
+        {
+          "pair": 26,
+          "mode": "candidate",
+          "games": 1339,
+          "mainline": 108604,
+          "all_moves": 108805,
+          "open_ns": 201555,
+          "scan_ns": 13236380
+        },
+        {
+          "pair": 27,
+          "mode": "candidate",
+          "games": 1339,
+          "mainline": 108604,
+          "all_moves": 108805,
+          "open_ns": 205527,
+          "scan_ns": 13295128
+        },
+        {
+          "pair": 27,
+          "mode": "baseline",
+          "games": 1339,
+          "mainline": 108604,
+          "all_moves": 108805,
+          "open_ns": 206981,
+          "scan_ns": 13110309
+        },
+        {
+          "pair": 28,
+          "mode": "candidate",
+          "games": 1339,
+          "mainline": 108604,
+          "all_moves": 108805,
+          "open_ns": 198615,
+          "scan_ns": 14229897
+        },
+        {
+          "pair": 28,
+          "mode": "baseline",
+          "games": 1339,
+          "mainline": 108604,
+          "all_moves": 108805,
+          "open_ns": 194949,
+          "scan_ns": 13121951
+        },
+        {
+          "pair": 29,
+          "mode": "candidate",
+          "games": 1339,
+          "mainline": 108604,
+          "all_moves": 108805,
+          "open_ns": 241565,
+          "scan_ns": 17103264
+        },
+        {
+          "pair": 29,
+          "mode": "baseline",
+          "games": 1339,
+          "mainline": 108604,
+          "all_moves": 108805,
+          "open_ns": 197786,
+          "scan_ns": 13158281
+        }
+      ],
+      "median_ns": {
+        "baseline": 13041367.5,
+        "candidate": 12805502.0
+      },
+      "median_paired_ratio": 0.9741279472408019
+    }
+  }
+}

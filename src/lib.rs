@@ -23,3 +23,6 @@ mod annotations;
 
 #[allow(dead_code)]
 mod postings;
+
+#[allow(dead_code)]
+mod native_pages;

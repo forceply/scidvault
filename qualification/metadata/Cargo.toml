@@ -6,6 +6,6 @@ publish = false
 
 [dependencies]
 gigachess = "=0.4.1"
-chessdb = { git = "https://github.com/itshak/chessdb.git", rev = "1daca4c1aa166683f19807f2b9f462ec7afc7703" }
+chessdb = { git = "https://github.com/itshak/chessdb.git", rev = "9412b8235a686c595d1a83fb1b1b500db6112d20" }
 
 [workspace]

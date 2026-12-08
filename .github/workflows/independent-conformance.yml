@@ -1,9 +1,9 @@
 name: Independent SCID reader and physical writer conformance
 on:
   push:
-    paths: ['src/**', 'examples/native_conformance.rs', 'examples/search_conformance.rs', 'examples/witness_conformance.rs', 'examples/shared_search_bench.rs', 'Cargo.*', 'scripts/conformance/**', '.github/workflows/independent-conformance.yml']
+    paths: ['src/**', 'examples/native_conformance.rs', 'examples/search_conformance.rs', 'examples/witness_conformance.rs', 'examples/calendar_bench.rs', 'examples/header_page_bench.rs', 'examples/shared_search_bench.rs', 'Cargo.*', 'scripts/conformance/**', '.github/workflows/independent-conformance.yml']
   pull_request:
-    paths: ['src/**', 'examples/native_conformance.rs', 'examples/search_conformance.rs', 'examples/witness_conformance.rs', 'examples/shared_search_bench.rs', 'Cargo.*', 'scripts/conformance/**', '.github/workflows/independent-conformance.yml']
+    paths: ['src/**', 'examples/native_conformance.rs', 'examples/search_conformance.rs', 'examples/witness_conformance.rs', 'examples/calendar_bench.rs', 'examples/header_page_bench.rs', 'examples/shared_search_bench.rs', 'Cargo.*', 'scripts/conformance/**', '.github/workflows/independent-conformance.yml']
   workflow_dispatch:
 permissions:
   contents: read

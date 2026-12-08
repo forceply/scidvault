@@ -109,3 +109,69 @@ source ID and positive witnesses under a trivially true OR. Independent
 hosted witness oracle compares canonical paths, ply, next move and
 persistence start on authored, rich and held-out corpora. Its result is
 not yet qualified. Public paging/witness session integration remains open.
+
+## Native-first execution refinement (owner decision)
+
+Supersedes the earlier preference for shared generic execution by default.
+Native planning and execution belong to the driver; shared semantic
+primitives and portable contracts remain authoritative. Generic execution
+remains the differential reference/fallback. No final API/feature freeze.
+
+### Completed previous checkpoint
+Run 47948904183: independent occurrence parity, 255,775 all-witness and
+3,679 first-witness results over 3,005 records. Evidence in
+evidence/47948904183. Six-platform runtime, lint and metadata gates passed.
+Run 47948521386 at a44ba2f: exact ordered IDs for both player and event
+workloads at 1k/25k/100k, four execution modes. At 100k:
+- Player (143): shared 9.961 ms, resolved 357.839 us, CSR 30 ns, Brett 70 ns.
+- Event (34,446): shared 5.891 ms, resolved 796.745 us, CSR 1.102 us,
+  Brett 9.184 us. CSR retained 1,217,724 bytes; build medians 1.775–1.846 ms.
+These are warmed lookup-only timings with pre-resolved IDs. Brett performs
+deduplication and uses a cached sidecar; its name resolution is faster for
+these selected keys. At nanosecond scales timer floor dominates. Do not
+claim these ratios are end-to-end search speedups. Raw reports in
+docs/benchmarks/evidence/47948521386-full-with-brett.
+
+### Calendar and ordered native page candidate
+Experimental ChessDB pin 9412b8235a686c595d1a83fb1b1b500db6112d20
+contains the coordinated score migration, CompiledDateRange and optional
+reference execution. Reference feature remains enabled. The separate
+award-method experiment f64ca31 is not merged into this pin. SCID cannot
+establish forfeit/ordinary distinction from its score field alone; no
+inference from empty movetext. No bye support claimed.
+
+Native packed game/event-date extraction invokes evaluate_parts without
+constructing a metadata view. All 43,008 generated native/shared
+calendar comparisons pass; covers missing, malformed and partial dates,
+leap years, event dates and negation. Native ordered header engine accepts
+the same validated ChessDB query and PageRequest, bypassing generic
+plan/ranking for supported date and unique resolved positive
+player/event shapes. Reuses CSR arrays; query resolution remains included
+in end-to-end timing. Ambiguous text identities, invalid UTF-8 and other
+shapes use reference fallback. Count-free pages stop at limit+1, exact
+counts cover the entire selection; bound cursor to supplied immutable
+snapshot and query. Internal only, not a public snapshot guarantee.
+
+Local release fixture (1,339 records, 20 rotating pairs, complete scan,
+median us): game date reference 48.751, automatic 29.599, typed primitive
+29.300, packed 20.758; event date 65.764/22.777/18.658/12.118;
+negated game date 54.290/29.991/29.062/20.511. Exact membership/errors
+agree. Local page diagnostic (31 pairs, query prep included):
+date first 2.713 vs 1.000 us, resumed 2.759 vs 1.040 us, exact count
+47.258 vs 19.430 us; event first 172.890 vs 64.073 us; count
+172.356 vs 63.515 us. Date total 1232, event total 1. The historical
+fixture has undecodable player names, so no player page timing on it.
+
+Local revision control against 734dc12: 30 randomized pairs,
+same mainline fingerprints; physical decode paired median ratio 0.99234,
+windowed 0.97413. Exact search A/A2 and A/B, 10 randomized process rounds
+with 11 samples per mode; 267 matches and zero allocations each:
+automatic A/A2 0.99974, A/B 0.99784; standalone native 1.00420/1.00119;
+forced reference 0.99948/0.99791. Not a final regression gate; no large
+corpus or source-identical rebuild control in this local run.
+Raw reports calendar-native-1339.json, header-page-local-1339.json,
+calendar-revision-decode-1339.json, calendar-revision-exact-1339.json.
+Hosted comparison and independent conformance extended with packed
+calendar and end-to-end page parity/benchmarks. Candidate remains
+unaccepted for release until those results and larger controlled
+regression gates are complete.

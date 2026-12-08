@@ -15,7 +15,7 @@ cmake -S "$work/scid" -B "$work/build" -DCMAKE_BUILD_TYPE=Release -DCMAKE_INTERP
 cmake --build "$work/build" --target scid --parallel 2
 oracle="$work/build/scid"
 tool="$root/target/release/examples/native_conformance"
-cargo build --release --locked --example native_conformance --example search_conformance --example shared_search_bench --example witness_conformance
+cargo build --release --locked --example native_conformance --example search_conformance --example shared_search_bench --example witness_conformance --example calendar_bench --example header_page_bench
 python3 -m venv "$work/venv"
 "$work/venv/bin/pip" install --disable-pip-version-check 'chess==1.11.2'
 py="$work/venv/bin/python"
@@ -44,6 +44,8 @@ check() {
         "$root/target/release/examples/shared_search_bench" "$base.si4" > "evidence/$label-exact-modes.json"
         "$root/target/release/examples/witness_conformance" "$base.si4" > "$work/$label-witness.tsv"
         "$py" scripts/conformance/compare_witnesses.py "$work/$label-witness.tsv" "$work/$label.oracle.pgn" --count "$count" --output "evidence/$label-witness-parity.json"
+        "$root/target/release/examples/calendar_bench" "$base.si4" > "evidence/$label-calendar-modes.json"
+        "$root/target/release/examples/header_page_bench" "$base.si4" > "evidence/$label-header-pages.json"
     fi
     sha256sum -c <(sed "s|  |  $work/|" "evidence/$label-source.sha256")
 }

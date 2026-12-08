@@ -27,7 +27,7 @@ if [[ "${COMPARE_BRETT:-1}" == 1 ]]; then
 fi
 cp scripts/comparison/scidtopgn.rs "$work/scidtopgn/crates/scidtopgn/examples/scidvault_compare.rs"
 cp scripts/comparison/chess-scid-rw.rs "$work/chess-scid-rw/examples/scidvault_compare.rs"
-cargo build --release --locked --example physical_bench --example postings_bench
+cargo build --release --locked --example physical_bench --example postings_bench --example calendar_bench --example header_page_bench
 if [[ "${COMPARE_BRETT:-1}" == 1 ]]; then
   (cd "$work/brett" && cargo build --release --locked --example scidvault_compare --example scidvault_postings)
 fi
@@ -65,6 +65,8 @@ PY
       --brett "$work/brett/target/release/examples/scidvault_postings" \
       --output "evidence/postings-$n.json"
   fi
+  "$root/target/release/examples/calendar_bench" "$work/corpus-$n.si4" > "evidence/calendar-$n.json"
+  "$root/target/release/examples/header_page_bench" "$work/corpus-$n.si4" > "evidence/header-pages-$n.json"
   if [[ "$n" == 100000 ]]; then
     sha256sum "$work/$n.pgn" "$work/corpus-$n".{si4,sn4,sg4} | sed "s|$work/||" > "evidence/corpus-$n.sha256"
     continue

@@ -41,3 +41,25 @@ Prefer CBVault/PlyByte techniques already moved into ChessDB; reuse permissive
 Brett format-specific algorithms where no qualified shared solution exists.
 Do not fork the public query model. Benchmark equivalent native/shared paths,
 record allocations and noise, and reject credible unapproved regressions.
+
+## Superseding owner decision: native execution first
+
+ChessDB owns canonical types, independently usable semantic primitives,
+capability and cursor contracts, and logical interchange. ScidVault owns
+native planning, index selection, pruning, replay scheduling and parallelism.
+The previous shared-executor-default requirement is superseded: a generic
+executor is a reference/fallback, not a mandatory production layer. Prefer
+the fastest qualified native path, including direct calls to shared
+primitives, without duplicating semantics. Full versus minimal ChessDB
+compilation remains experimental; do not change feature defaults merely
+to remove code. Compare actual linked products, same-binary A/A, rebuilt
+source-identical controls and paired workload fingerprints. Any credible
+regression remains open regardless of improvements elsewhere.
+
+Score is distinct from award method, participation and termination. SI3/SI4
+score 0 means unknown/missing, not proof of an ongoing or forfeited game.
+Zero moves do not prove a forfeit. The native result field cannot establish
+award method; report unsupported rather than infer an ordinary result.
+Do not manufacture byes as playable records. Adopt the shared AwardMethod
+contract only after coordinated qualification; raw source facts must
+remain intact and export losses explicit.

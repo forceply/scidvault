@@ -180,6 +180,11 @@ impl<'a> IndexRecord<'a> {
         be_u16(&self.bytes[p..p + 2])
     }
     #[inline]
+    pub fn game_date(self) -> u32 {
+        let p = self.base() + 16;
+        be_u32(&self.bytes[p..p + 4]) & 0xfffff
+    }
+    #[inline]
     pub fn dates(self) -> (u32, u32) {
         let p = self.base() + 16;
         let raw = be_u32(&self.bytes[p..p + 4]);

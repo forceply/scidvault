@@ -7,7 +7,9 @@ use crate::{
 use chessdb::{
     GameId, MoveNumbering, OccurrenceRef,
     lifecycle::StateSelection,
-    metadata::{CountUnit, EcoScheme, Fact, Field, MetadataView, NumberField, TextField},
+    metadata::{
+        CompiledDateRange, CountUnit, EcoScheme, Fact, Field, MetadataView, NumberField, TextField,
+    },
     query::{
         BoardAtom, Cancellation, Capabilities, Eligibility, ExactPosition, Expr, MetadataAtom,
         MoveLabels, Projection, Query, QueryError, RecordAtom, ReplayPlan, ReplayState, Sort,
@@ -116,8 +118,61 @@ impl NumericRange {
         }
     }
 }
+/// Native date selection: load only the packed field, and use the shared
+/// single-validation calendar primitive. No metadata view or replay plan
+/// is needed on this path. Boolean combinations remain reference fallback.
+#[derive(Clone, Copy)]
+pub(crate) struct DateSelection {
+    range: CompiledDateRange,
+    event: bool,
+    negated: bool,
+}
+impl DateSelection {
+    pub fn compile(query: &Query) -> chessdb::query::Result<Option<Self>> {
+        chessdb::query::validate_capabilities(query, &MainlineCaps)?;
+        Self::compile_validated(query)
+    }
+    pub(crate) fn compile_validated(query: &Query) -> chessdb::query::Result<Option<Self>> {
+        if query.projection() != Projection::Ids {
+            return Ok(None);
+        }
+        let (expr, negated) = match query.expression() {
+            Expr::Not(expr) => (expr.as_ref(), true),
+            expr => (expr, false),
+        };
+        let (range, event) = match expr {
+            Expr::Atom(RecordAtom::Metadata(MetadataAtom::Date(r))) => (*r, false),
+            Expr::Atom(RecordAtom::Metadata(MetadataAtom::EventDate(r))) => (*r, true),
+            _ => return Ok(None),
+        };
+        Ok(Some(Self {
+            range: CompiledDateRange::new(range)?,
+            event,
+            negated,
+        }))
+    }
+    #[inline]
+    pub fn evaluate(self, header: IndexRecord<'_>) -> chessdb::query::Result<bool> {
+        if header.flags() & 8 != 0 {
+            return Ok(false);
+        }
+        let raw = if self.event {
+            header.dates().1
+        } else {
+            header.game_date()
+        };
+        let (y, m, d) = ((raw >> 9) as u16, ((raw >> 5) & 15) as u8, (raw & 31) as u8);
+        let truth = self.range.evaluate_parts(
+            (y != 0).then_some(y),
+            (m != 0).then_some(m),
+            (d != 0).then_some(d),
+        )?;
+        Ok((if self.negated { truth.negate() } else { truth }) == Truth::Yes)
+    }
+}
 enum Specialization {
     Exact(ExactPosition),
+    Date(DateSelection),
     Elo(NumericRange, Option<NumericRange>),
 }
 pub(crate) struct Plan {
@@ -128,7 +183,9 @@ pub(crate) struct Plan {
 pub(crate) fn compile(query: &Query) -> chessdb::query::Result<Plan> {
     // The canonical preflight checks EVERY leaf before a native choice.
     let shared = ReplayPlan::new(query, &MainlineCaps)?;
-    let specialization = if query.projection() == Projection::Ids {
+    let specialization = if let Some(date) = DateSelection::compile_validated(query)? {
+        Some(Specialization::Date(date))
+    } else if query.projection() == Projection::Ids {
         match query.expression() {
             Expr::Atom(RecordAtom::Exists(p))
                 if p.window.scope() == VariationScope::Mainline
@@ -155,6 +212,14 @@ pub(crate) fn compile(query: &Query) -> chessdb::query::Result<Plan> {
     Ok(Plan {
         shared,
         specialization,
+        projection: query.projection(),
+    })
+}
+/// Explicit reference plan: does not compile any native specialization.
+pub(crate) fn compile_reference(query: &Query) -> chessdb::query::Result<Plan> {
+    Ok(Plan {
+        shared: ReplayPlan::new(query, &MainlineCaps)?,
+        specialization: None,
         projection: query.projection(),
     })
 }
@@ -267,6 +332,11 @@ impl<'a> Executor<'a> {
         cancel: Cancellation<'_>,
     ) -> chessdb::query::Result<(bool, &[chessdb::query::Witness])> {
         cancel.check()?;
+        if !self.force_shared
+            && let Some(Specialization::Date(date)) = self.plan.specialization
+        {
+            return Ok((date.evaluate(header)?, &[]));
+        }
         let view = HeaderView::new(header, names);
         if !StateSelection::Active.accepts(view.state()) {
             return Ok((false, &[]));
@@ -291,7 +361,7 @@ impl<'a> Executor<'a> {
                     };
                     return Ok((first == Truth::Yes && second == Truth::Yes, &[]));
                 }
-                None => {}
+                Some(Specialization::Date(_)) | None => {}
             }
             if let Some(material) = self.plan.shared.material_existence() {
                 // Same shared transition cache used by CBVault, with native
@@ -858,6 +928,89 @@ mod tests {
                     .word()
                 )
             );
+        }
+    }
+    #[test]
+    fn packed_calendar_native_shared_parity() {
+        use chessdb::metadata::{DateRange, PartialDate};
+        let names = Names::default();
+        let ranges = [
+            DateRange {
+                from: Some(PartialDate {
+                    year: 2000,
+                    month: Some(2),
+                    day: Some(1),
+                }),
+                to: Some(PartialDate {
+                    year: 2000,
+                    month: Some(2),
+                    day: Some(29),
+                }),
+            },
+            DateRange {
+                from: Some(PartialDate {
+                    year: 1900,
+                    month: None,
+                    day: None,
+                }),
+                to: Some(PartialDate {
+                    year: 2001,
+                    month: None,
+                    day: None,
+                }),
+            },
+            DateRange {
+                from: None,
+                to: Some(PartialDate {
+                    year: 2000,
+                    month: Some(2),
+                    day: Some(28),
+                }),
+            },
+        ];
+        let mut raw = header();
+        for range in ranges {
+            for event in [false, true] {
+                for negated in [false, true] {
+                    let atom = Expr::atom(RecordAtom::Metadata(if event {
+                        MetadataAtom::EventDate(range)
+                    } else {
+                        MetadataAtom::Date(range)
+                    }));
+                    let query = Query::new(if negated { atom.negate() } else { atom });
+                    let plan = compile(&query).unwrap();
+                    let native = DateSelection::compile(&query).unwrap().unwrap();
+                    let mut generic = Executor::shared(&plan);
+                    for year in [0u32, 1899, 1900, 1999, 2000, 2001, 2047] {
+                        for month in 0..16u32 {
+                            for day in 0..32u32 {
+                                let date = (year << 9) | (month << 5) | day;
+                                let packed = (if event {
+                                    (4 << 9) | (month << 5) | day
+                                } else {
+                                    0
+                                }) << 20;
+                                raw[182 + 25..182 + 29]
+                                    .copy_from_slice(&(date | packed).to_be_bytes());
+                                let index = Index::parse(&raw).unwrap();
+                                let h = index.view(0).unwrap();
+                                let a = native.evaluate(h);
+                                let b = generic.matches(
+                                    GameId(0),
+                                    h,
+                                    &names,
+                                    || panic!("date touched body"),
+                                    Cancellation::default(),
+                                );
+                                assert_eq!(
+                                    a, b,
+                                    "year={year} month={month} day={day} event={event}"
+                                );
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 }
