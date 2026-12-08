@@ -16,7 +16,9 @@ for arm in A A2 B; do
     else
         cp "$work/baseline.rs" "$work/$arm/scid5.rs"
     fi
-    rustc --edition=2024 -C opt-level=3 -C codegen-units=1 "$work/$arm/main.rs" -o "$work/$arm/bench"
+    flags=()
+    if [[ "$arm" == B ]]; then flags+=(--cfg candidate_bounded); fi
+    rustc --edition=2024 -C opt-level=3 -C codegen-units=1 "${flags[@]}" "$work/$arm/main.rs" -o "$work/$arm/bench"
 done
 printf '%s\n' "$base" > evidence/baseline-revision.txt
 git rev-parse HEAD > evidence/candidate-revision.txt

@@ -124,3 +124,26 @@ filter or ChessDB logical catalogue.
 
 The two-pass namebase candidate is still provisional pending the
 hosted same-runner independent A/A2/B diagnostic against 2b3f305.
+
+## Rejected namebase candidate
+
+Independent same-runner diagnostic 48135330155 at 39d7e67, compared
+with 2b3f305 (two independent baseline builds, five rotated A/A2/B
+rounds, 30 samples/arm/round, independently checked full name
+fingerprints). Warm namebase parse only, not a public driver benchmark.
+
+| Entries | A median ms | Two-pass B median ms | Paired B/A | Peak RSS A/B KiB |
+| ---: | ---: | ---: | ---: | ---: |
+| 100,000 | 1.240 | 2.214 | 1.788 | 8068 / 7036 |
+| 1,000,000 | 14.680 | 23.432 | 1.598 | 58400 / 50968 |
+
+A2/A paired medians 1.003 and 0.992. Despite reduced peak memory,
+the two-pass parser is rejected as a general fast path; slowdown
+is repeatable and not explained by control drift. All samples,
+environment and result identity retained in qualification/scid5/48135330155/.
+The next candidate uses a budget-checked single pass, tracks actual
+retained capacity on allocation growth, and retries with the exact
+per-kind preflight only when geometric slack would exhaust admission.
+The updated benchmark exercises the actual finite production-style
+span budget (256 MiB), not only the unlimited diagnostic wrapper.
+Do not accept either timing or memory before inspecting the paired rerun.

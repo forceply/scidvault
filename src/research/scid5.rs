@@ -294,6 +294,7 @@ fn varint(bytes: &[u8], pos: &mut usize) -> Result<u64> {
     }
     Err(Error::Name)
 }
+#[inline]
 fn name_entry(bytes: &[u8], pos: &mut usize) -> Result<(usize, Range<usize>)> {
     let word = varint(bytes, pos)?;
     let kind = (word & 7) as usize;
@@ -314,9 +315,56 @@ impl<'a> Names<'a> {
     pub fn parse(bytes: &'a [u8], max_spans: usize) -> Result<Self> {
         Self::parse_bounded(bytes, max_spans, usize::MAX)
     }
-    /// Two passes avoid unchecked geometric capacity growth and permit exact
-    /// retained span admission before allocating any span array.
+    /// Admit actual retained capacity, with a fast single-pass path and an
+    /// exact-count fallback for tight budgets. Never reject a valid layout
+    /// solely because unused geometric capacity exhausted its budget.
     pub fn parse_bounded(bytes: &'a [u8], max_spans: usize, max_span_bytes: usize) -> Result<Self> {
+        let max_slots = max_span_bytes / std::mem::size_of::<Range<usize>>();
+        let max_entries = max_spans.min(max_slots);
+        let mut n = Self {
+            bytes,
+            names: Default::default(),
+            info: vec![],
+        };
+        let mut pos = 0;
+        let mut count = 0usize;
+        let mut allocated = 0usize;
+        while pos < bytes.len() {
+            let (kind, range) = name_entry(bytes, &mut pos)?;
+            count = count.checked_add(1).ok_or(Error::Limit)?;
+            if count > max_entries {
+                return Err(Error::Limit);
+            }
+            let spans = if kind == 4 {
+                &mut n.info
+            } else {
+                &mut n.names[kind]
+            };
+            if spans.len() == spans.capacity() {
+                let old = spans.capacity();
+                let room = max_slots - allocated;
+                if room == 0 {
+                    drop(n);
+                    return Self::parse_exact(bytes, max_entries, max_span_bytes);
+                }
+                let growth = old.max(4).min(room);
+                spans.try_reserve_exact(growth).map_err(|_| Error::Limit)?;
+                allocated = allocated
+                    .checked_add(spans.capacity() - old)
+                    .ok_or(Error::Limit)?;
+                if allocated > max_slots {
+                    drop(n);
+                    return Self::parse_exact(bytes, max_entries, max_span_bytes);
+                }
+            }
+            spans.push(range);
+        }
+        Ok(n)
+    }
+
+    /// On tight admission only, count exact per-kind requirements first.
+    /// No partially populated directory escapes or survives into fallback.
+    fn parse_exact(bytes: &'a [u8], max_spans: usize, max_span_bytes: usize) -> Result<Self> {
         let mut counts = [0usize; 5];
         let mut pos = 0;
         let mut total = 0usize;
@@ -530,6 +578,17 @@ mod tests {
             }
         );
         assert_eq!(names.info_history().count(), 5);
+        let generous = Names::parse_bounded(&bytes, 7, 4096).unwrap();
+        for kind in 0..4 {
+            for id in 0..8 {
+                assert_eq!(generous.get(kind, id), names.get(kind, id));
+            }
+        }
+        assert_eq!(
+            generous.info_history().collect::<Vec<_>>(),
+            names.info_history().collect::<Vec<_>>()
+        );
+        assert!(generous.retained_span_bytes().unwrap() <= 4096);
     }
     #[test]
     fn names_longer_than_legacy_and_multibyte_length() {

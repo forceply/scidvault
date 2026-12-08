@@ -31,18 +31,25 @@ fn fingerprint(names: &scid5::Names<'_>) -> u64 {
     hash
 }
 
+fn parse<'a>(bytes: &'a [u8], count: usize) -> scid5::Names<'a> {
+    #[cfg(candidate_bounded)]
+    { scid5::Names::parse_bounded(bytes, count, 256 * 1024 * 1024).unwrap() }
+    #[cfg(not(candidate_bounded))]
+    { scid5::Names::parse(bytes, count).unwrap() }
+}
+
 fn main() {
     let mut args = std::env::args().skip(1);
     let bytes = std::fs::read(args.next().expect("namebase")).unwrap();
     let count: usize = args.next().unwrap().parse().unwrap();
     let samples: usize = args.next().unwrap().parse().unwrap();
-    let warm = scid5::Names::parse(&bytes, count).unwrap();
+    let warm = parse(&bytes, count);
     let digest = fingerprint(&warm);
     drop(warm);
     let mut timings = Vec::with_capacity(samples);
     for _ in 0..samples {
         let start = Instant::now();
-        let names = scid5::Names::parse(black_box(&bytes), count).unwrap();
+        let names = parse(black_box(&bytes), count);
         black_box(&names);
         timings.push(start.elapsed().as_nanos());
         drop(names);
