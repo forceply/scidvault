@@ -296,6 +296,7 @@ impl MetadataView for AnnotationView<'_, '_> {
 fn decode_error(e: codec::Error) -> QueryError {
     match e {
         codec::Error::ResourceLimit => QueryError::ResourceLimit,
+        codec::Error::Cancelled => QueryError::Cancelled,
         codec::Error::UnsupportedVariant => QueryError::Unsupported("SCID variant"),
         _ => QueryError::Undecodable("SCID record"),
     }
@@ -354,7 +355,8 @@ impl<'a> Executor<'a> {
         if !self.force_shared {
             match &self.plan.specialization {
                 Some(Specialization::Exact(exact)) => {
-                    let result = native_exact(header, body()?, exact, &mut self.codec)?;
+                    let result =
+                        native_exact_cancelable(header, body()?, exact, &mut self.codec, cancel)?;
                     cancel.check()?;
                     return Ok((result, &[]));
                 }
@@ -377,26 +379,31 @@ impl<'a> Executor<'a> {
                 // Same shared transition cache used by CBVault, with native
                 // borrowed pre-move and terminal boards. No owned game.
                 let mut state = None;
-                codec::scan(body()?, &mut self.codec, |event| match event {
-                    Event::Start { board, .. } => state = Some(material.state(board)),
-                    Event::Move {
-                        word,
-                        ply,
-                        depth: 0,
-                        before,
-                        ..
-                    } => {
-                        if let Some(st) = &mut state {
-                            st.observe(before, ply - 1, Some(word.word()));
+                codec::scan_cancelable(
+                    body()?,
+                    &mut self.codec,
+                    cancel.0.map(|f| f as &dyn Fn() -> bool),
+                    |event| match event {
+                        Event::Start { board, .. } => state = Some(material.state(board)),
+                        Event::Move {
+                            word,
+                            ply,
+                            depth: 0,
+                            before,
+                            ..
+                        } => {
+                            if let Some(st) = &mut state {
+                                st.observe(before, ply - 1, Some(word.word()));
+                            }
                         }
-                    }
-                    Event::CommentBytes { board, ply, .. } => {
-                        if let Some(st) = &mut state {
-                            st.observe(board, ply, None);
+                        Event::CommentBytes { board, ply, .. } => {
+                            if let Some(st) = &mut state {
+                                st.observe(board, ply, None);
+                            }
                         }
-                    }
-                    _ => {}
-                })
+                        _ => {}
+                    },
+                )
                 .map_err(decode_error)?;
                 cancel.check()?;
                 return Ok((
@@ -453,56 +460,61 @@ impl<'a> Executor<'a> {
             let mut labels = None;
             let mut failure = None;
             let mut done = false;
-            codec::scan(bytes, &mut self.codec, |event| {
-                if failure.is_some() || done {
-                    return;
-                }
-                let res = (|| -> chessdb::query::Result<()> {
-                    cancel.check()?;
-                    match event {
-                        Event::Start { board, .. } => {
-                            labels = Some(MoveLabels::new(board));
-                        }
-                        Event::Move {
-                            word,
-                            ply,
-                            depth: 0,
-                            before,
-                            ..
-                        } => {
-                            let labels = labels.ok_or(QueryError::Undecodable("SCID start"))?;
-                            self.state.observe_native(
-                                before,
-                                labels,
-                                OccurrenceRef {
-                                    game: id,
-                                    variation: &[],
-                                    ply: ply - 1,
-                                    next: Some(word.word()),
-                                },
-                            )?;
-                            done = self.state.line_exhausted(labels, ply, false);
-                        }
-                        Event::CommentBytes { board, ply, .. } => {
-                            self.state.observe_native(
-                                board,
-                                labels.ok_or(QueryError::Undecodable("SCID start"))?,
-                                OccurrenceRef {
-                                    game: id,
-                                    variation: &[],
-                                    ply,
-                                    next: None,
-                                },
-                            )?;
-                        }
-                        _ => {}
+            codec::scan_cancelable(
+                bytes,
+                &mut self.codec,
+                cancel.0.map(|f| f as &dyn Fn() -> bool),
+                |event| {
+                    if failure.is_some() || done {
+                        return;
                     }
-                    Ok(())
-                })();
-                if let Err(e) = res {
-                    failure = Some(e);
-                }
-            })
+                    let res = (|| -> chessdb::query::Result<()> {
+                        cancel.check()?;
+                        match event {
+                            Event::Start { board, .. } => {
+                                labels = Some(MoveLabels::new(board));
+                            }
+                            Event::Move {
+                                word,
+                                ply,
+                                depth: 0,
+                                before,
+                                ..
+                            } => {
+                                let labels = labels.ok_or(QueryError::Undecodable("SCID start"))?;
+                                self.state.observe_native(
+                                    before,
+                                    labels,
+                                    OccurrenceRef {
+                                        game: id,
+                                        variation: &[],
+                                        ply: ply - 1,
+                                        next: Some(word.word()),
+                                    },
+                                )?;
+                                done = self.state.line_exhausted(labels, ply, false);
+                            }
+                            Event::CommentBytes { board, ply, .. } => {
+                                self.state.observe_native(
+                                    board,
+                                    labels.ok_or(QueryError::Undecodable("SCID start"))?,
+                                    OccurrenceRef {
+                                        game: id,
+                                        variation: &[],
+                                        ply,
+                                        next: None,
+                                    },
+                                )?;
+                            }
+                            _ => {}
+                        }
+                        Ok(())
+                    })();
+                    if let Err(e) = res {
+                        failure = Some(e);
+                    }
+                },
+            )
             .map_err(decode_error)?;
             cancel.check()?;
             if let Some(e) = failure {
@@ -535,85 +547,90 @@ impl<'a> Executor<'a> {
         self.tree.reset();
         let mut labels = None;
         let mut failure = None;
-        codec::scan(body, &mut self.codec, |event| {
-            if failure.is_some() {
-                return;
-            }
-            let result = (|| -> chessdb::query::Result<()> {
-                cancel.check()?;
-                match event {
-                    Event::Start { board, .. } => labels = Some(MoveLabels::new(board)),
-                    Event::Move {
-                        word, ply, before, ..
-                    } => {
-                        let endpoint = OccurrenceRef {
-                            game: id,
-                            variation: self.tree.path(),
-                            ply: ply - 1,
-                            next: Some(word.word()),
-                        };
-                        if self.tree.at_root() {
-                            self.state.branch_root(endpoint)?;
-                        } else {
-                            self.state.observe_native(
-                                before,
-                                labels.ok_or(QueryError::Undecodable("SCID start"))?,
-                                endpoint,
-                            )?;
+        codec::scan_cancelable(
+            body,
+            &mut self.codec,
+            cancel.0.map(|f| f as &dyn Fn() -> bool),
+            |event| {
+                if failure.is_some() {
+                    return;
+                }
+                let result = (|| -> chessdb::query::Result<()> {
+                    cancel.check()?;
+                    match event {
+                        Event::Start { board, .. } => labels = Some(MoveLabels::new(board)),
+                        Event::Move {
+                            word, ply, before, ..
+                        } => {
+                            let endpoint = OccurrenceRef {
+                                game: id,
+                                variation: self.tree.path(),
+                                ply: ply - 1,
+                                next: Some(word.word()),
+                            };
+                            if self.tree.at_root() {
+                                self.state.branch_root(endpoint)?;
+                            } else {
+                                self.state.observe_native(
+                                    before,
+                                    labels.ok_or(QueryError::Undecodable("SCID start"))?,
+                                    endpoint,
+                                )?;
+                            }
+                            self.tree.played(ply)?;
                         }
-                        self.tree.played(ply)?;
-                    }
-                    Event::VariationStart { ply, .. } => {
-                        let depth = self.tree.depth();
-                        if self.prefixes.len() == depth {
-                            self.prefixes
-                                .try_reserve(1)
-                                .map_err(|_| QueryError::ResourceLimit)?;
-                            self.prefixes.push(Vec::new());
+                        Event::VariationStart { ply, .. } => {
+                            let depth = self.tree.depth();
+                            if self.prefixes.len() == depth {
+                                self.prefixes
+                                    .try_reserve(1)
+                                    .map_err(|_| QueryError::ResourceLimit)?;
+                                self.prefixes.push(Vec::new());
+                            }
+                            self.state.save_prefix(&mut self.prefixes[depth]);
+                            self.tree.enter(ply)?;
                         }
-                        self.state.save_prefix(&mut self.prefixes[depth]);
-                        self.tree.enter(ply)?;
-                    }
-                    Event::VariationEnd { board, ply } => {
-                        let endpoint = OccurrenceRef {
-                            game: id,
-                            variation: self.tree.path(),
-                            ply,
-                            next: None,
-                        };
-                        if self.tree.at_root() {
-                            self.state.branch_root(endpoint)?;
-                        } else {
+                        Event::VariationEnd { board, ply } => {
+                            let endpoint = OccurrenceRef {
+                                game: id,
+                                variation: self.tree.path(),
+                                ply,
+                                next: None,
+                            };
+                            if self.tree.at_root() {
+                                self.state.branch_root(endpoint)?;
+                            } else {
+                                self.state.observe_native(
+                                    board,
+                                    labels.ok_or(QueryError::Undecodable("SCID start"))?,
+                                    endpoint,
+                                )?;
+                            }
+                            self.tree.leave(ply)?;
+                            self.state
+                                .restore_prefix(&self.prefixes[self.tree.depth()])?;
+                        }
+                        Event::CommentBytes { board, ply, .. } => {
                             self.state.observe_native(
                                 board,
                                 labels.ok_or(QueryError::Undecodable("SCID start"))?,
-                                endpoint,
+                                OccurrenceRef {
+                                    game: id,
+                                    variation: &[],
+                                    ply,
+                                    next: None,
+                                },
                             )?;
                         }
-                        self.tree.leave(ply)?;
-                        self.state
-                            .restore_prefix(&self.prefixes[self.tree.depth()])?;
+                        _ => {}
                     }
-                    Event::CommentBytes { board, ply, .. } => {
-                        self.state.observe_native(
-                            board,
-                            labels.ok_or(QueryError::Undecodable("SCID start"))?,
-                            OccurrenceRef {
-                                game: id,
-                                variation: &[],
-                                ply,
-                                next: None,
-                            },
-                        )?;
-                    }
-                    _ => {}
+                    Ok(())
+                })();
+                if let Err(e) = result {
+                    failure = Some(e);
                 }
-                Ok(())
-            })();
-            if let Err(e) = result {
-                failure = Some(e);
-            }
-        })
+            },
+        )
         .map_err(decode_error)?;
         cancel.check()?;
         if let Some(e) = failure {
@@ -631,21 +648,35 @@ pub(crate) fn native_exact(
     target: &chessdb::query::ExactPosition,
     scratch: &mut codec::Scratch,
 ) -> chessdb::query::Result<bool> {
+    native_exact_cancelable(header, bytes, target, scratch, Cancellation::default())
+}
+fn native_exact_cancelable(
+    header: IndexRecord<'_>,
+    bytes: &[u8],
+    target: &chessdb::query::ExactPosition,
+    scratch: &mut codec::Scratch,
+    cancel: Cancellation<'_>,
+) -> chessdb::query::Result<bool> {
     if header.flags() & 8 != 0 {
         return Ok(false);
     }
     let mut found = false;
-    codec::scan(bytes, scratch, |event| {
-        if !found {
-            match event {
-                Event::Start { board, .. }
-                | Event::Move {
-                    depth: 0, board, ..
-                } => found = target.holds(board),
-                _ => {}
+    codec::scan_cancelable(
+        bytes,
+        scratch,
+        cancel.0.map(|f| f as &dyn Fn() -> bool),
+        |event| {
+            if !found {
+                match event {
+                    Event::Start { board, .. }
+                    | Event::Move {
+                        depth: 0, board, ..
+                    } => found = target.holds(board),
+                    _ => {}
+                }
             }
-        }
-    })
+        },
+    )
     .map_err(decode_error)?;
     Ok(found)
 }

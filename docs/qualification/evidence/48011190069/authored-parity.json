@@ -1,0 +1,14 @@
+{
+  "status": "exact-normalized-parity",
+  "counts": {
+    "games": 5,
+    "moves": 21,
+    "variations": 6,
+    "comments": 19,
+    "nags": 5
+  },
+  "sha256": "b2ee8b0159d39b1756f6b66e5dff1a63f1c1840af6236e8e1901300dd7f19921",
+  "python_chess": "1.11.2",
+  "logical_names": false,
+  "missing_spelling_differences": 0
+}

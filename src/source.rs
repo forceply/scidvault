@@ -151,7 +151,18 @@ impl Source {
             return Err(Error::UnsupportedFamily);
         }
         let name_bytes = name.read_all(limits.name_bytes)?;
-        let names = Names::parse(&name_bytes)?.with_encoding(encoding, limits.name_bytes)?;
+        // The input buffer and expanded namebase have independent caps.
+        // The legacy decoded-name cache shares the retained namebase cap.
+        let names = Names::parse_bounded(&name_bytes, limits.name_bytes)?;
+        let remaining = limits
+            .name_bytes
+            .checked_sub(names.retained_bytes())
+            .ok_or(Error::ResourceLimit)?;
+        let names = names.with_encoding(encoding, remaining)?;
+        if names.retained_bytes() > limits.name_bytes {
+            return Err(Error::ResourceLimit);
+        }
+        drop(name_bytes);
         let source = Self {
             index,
             name,

@@ -70,43 +70,49 @@ pub(crate) fn first(
 ) -> Result<Option<chessdb::query::ExplorerRow>> {
     let mut hit = None;
     let mut cancelled = false;
-    codec::scan(body, scratch, |event| {
-        if cancelled {
-            return;
-        }
-        if cancel.check().is_err() {
-            cancelled = true;
-            return;
-        }
-        if hit.is_some() {
-            return;
-        }
-        match event {
-            Event::Move {
-                depth: 0,
-                before,
-                word,
-                ply,
-                ..
-            } if target.holds(before) => {
-                hit = Some(chessdb::query::ExplorerRow {
-                    id,
-                    ply: ply - 1,
-                    next: Some(word.word()),
-                })
+    codec::scan_cancelable(
+        body,
+        scratch,
+        cancel.0.map(|f| f as &dyn Fn() -> bool),
+        |event| {
+            if cancelled {
+                return;
             }
-            Event::CommentBytes { board, ply, .. } if target.holds(board) => {
-                hit = Some(chessdb::query::ExplorerRow {
-                    id,
+            if cancel.check().is_err() {
+                cancelled = true;
+                return;
+            }
+            if hit.is_some() {
+                return;
+            }
+            match event {
+                Event::Move {
+                    depth: 0,
+                    before,
+                    word,
                     ply,
-                    next: None,
-                })
+                    ..
+                } if target.holds(before) => {
+                    hit = Some(chessdb::query::ExplorerRow {
+                        id,
+                        ply: ply - 1,
+                        next: Some(word.word()),
+                    })
+                }
+                Event::CommentBytes { board, ply, .. } if target.holds(board) => {
+                    hit = Some(chessdb::query::ExplorerRow {
+                        id,
+                        ply,
+                        next: None,
+                    })
+                }
+                _ => {}
             }
-            _ => {}
-        }
-    })
+        },
+    )
     .map_err(|e| match e {
         codec::Error::ResourceLimit => QueryError::ResourceLimit,
+        codec::Error::Cancelled => QueryError::Cancelled,
         codec::Error::UnsupportedVariant => QueryError::Unsupported("SCID variant"),
         _ => QueryError::Undecodable("SCID game"),
     })?;

@@ -81,107 +81,113 @@ impl Scratch {
         scans.extend(predicates.iter().map(|p| p.scan()));
         let mut path = (0usize, 0usize);
         let mut failure = None;
-        let decoded = codec::scan_annotated(body, &mut self.decoder, |item| {
-            if failure.is_some() {
-                return;
-            }
-            let outcome = (|| -> Result<()> {
-                cancel.check()?;
-                match item {
-                    AnnotatedEvent::Physical { target, event } => {
-                        let initial = match event {
-                            Event::Start { .. } => Some(true),
-                            Event::Move { ply, .. } => {
-                                self.tree.played(ply)?;
-                                Some(false)
-                            }
-                            Event::VariationStart { ply, .. } => {
-                                self.tree.enter(ply)?;
-                                self.path_stack
+        let decoded = codec::scan_annotated_cancelable(
+            body,
+            &mut self.decoder,
+            cancel.0.map(|f| f as &dyn Fn() -> bool),
+            |item| {
+                if failure.is_some() {
+                    return;
+                }
+                let outcome = (|| -> Result<()> {
+                    cancel.check()?;
+                    match item {
+                        AnnotatedEvent::Physical { target, event } => {
+                            let initial = match event {
+                                Event::Start { .. } => Some(true),
+                                Event::Move { ply, .. } => {
+                                    self.tree.played(ply)?;
+                                    Some(false)
+                                }
+                                Event::VariationStart { ply, .. } => {
+                                    self.tree.enter(ply)?;
+                                    self.path_stack
+                                        .try_reserve(1)
+                                        .map_err(|_| QueryError::ResourceLimit)?;
+                                    self.path_stack.push(path);
+                                    let p = self.tree.path();
+                                    self.paths
+                                        .try_reserve(p.len())
+                                        .map_err(|_| QueryError::ResourceLimit)?;
+                                    path = (self.paths.len(), p.len());
+                                    self.paths.extend_from_slice(p);
+                                    Some(true)
+                                }
+                                Event::VariationEnd { ply, .. } => {
+                                    self.tree.leave(ply)?;
+                                    path = self
+                                        .path_stack
+                                        .pop()
+                                        .ok_or(QueryError::Undecodable("annotation branch"))?;
+                                    None
+                                }
+                                Event::Nag(n) => {
+                                    let t = self
+                                        .targets
+                                        .get(target.0 as usize)
+                                        .ok_or(QueryError::Undecodable("annotation target"))?;
+                                    if n != 0 {
+                                        observe(
+                                            scans,
+                                            &mut self.text,
+                                            cancel,
+                                            t.attachment(&self.paths),
+                                            Value::Symbol(u16::from(n)),
+                                        )?;
+                                    }
+                                    None
+                                }
+                                _ => None,
+                            };
+                            if let Some(initial) = initial {
+                                if self.targets.len() != target.0 as usize {
+                                    return Err(QueryError::Undecodable("annotation ordinal"));
+                                }
+                                self.targets
                                     .try_reserve(1)
                                     .map_err(|_| QueryError::ResourceLimit)?;
-                                self.path_stack.push(path);
-                                let p = self.tree.path();
-                                self.paths
-                                    .try_reserve(p.len())
-                                    .map_err(|_| QueryError::ResourceLimit)?;
-                                path = (self.paths.len(), p.len());
-                                self.paths.extend_from_slice(p);
-                                Some(true)
+                                self.targets.push(Target {
+                                    path_start: path.0,
+                                    path_len: path.1,
+                                    ply: self.tree.ply(),
+                                    initial,
+                                });
                             }
-                            Event::VariationEnd { ply, .. } => {
-                                self.tree.leave(ply)?;
-                                path = self
-                                    .path_stack
-                                    .pop()
-                                    .ok_or(QueryError::Undecodable("annotation branch"))?;
-                                None
+                        }
+                        AnnotatedEvent::Comment { target, bytes } => {
+                            let t = self
+                                .targets
+                                .get(target.0 as usize)
+                                .ok_or(QueryError::Undecodable("comment target"))?;
+                            if !bytes.is_empty() {
+                                let decoded = encoding.decode(bytes);
+                                let value = decoded
+                                    .as_deref()
+                                    .map_or(Value::Kind(Kind::Text), Value::Text);
+                                observe(
+                                    scans,
+                                    &mut self.text,
+                                    cancel,
+                                    t.attachment(&self.paths),
+                                    value,
+                                )?;
                             }
-                            Event::Nag(n) => {
-                                let t = self
-                                    .targets
-                                    .get(target.0 as usize)
-                                    .ok_or(QueryError::Undecodable("annotation target"))?;
-                                if n != 0 {
-                                    observe(
-                                        scans,
-                                        &mut self.text,
-                                        cancel,
-                                        t.attachment(&self.paths),
-                                        Value::Symbol(u16::from(n)),
-                                    )?;
-                                }
-                                None
-                            }
-                            _ => None,
-                        };
-                        if let Some(initial) = initial {
-                            if self.targets.len() != target.0 as usize {
-                                return Err(QueryError::Undecodable("annotation ordinal"));
-                            }
-                            self.targets
-                                .try_reserve(1)
-                                .map_err(|_| QueryError::ResourceLimit)?;
-                            self.targets.push(Target {
-                                path_start: path.0,
-                                path_len: path.1,
-                                ply: self.tree.ply(),
-                                initial,
-                            });
                         }
                     }
-                    AnnotatedEvent::Comment { target, bytes } => {
-                        let t = self
-                            .targets
-                            .get(target.0 as usize)
-                            .ok_or(QueryError::Undecodable("comment target"))?;
-                        if !bytes.is_empty() {
-                            let decoded = encoding.decode(bytes);
-                            let value = decoded
-                                .as_deref()
-                                .map_or(Value::Kind(Kind::Text), Value::Text);
-                            observe(
-                                scans,
-                                &mut self.text,
-                                cancel,
-                                t.attachment(&self.paths),
-                                value,
-                            )?;
-                        }
-                    }
+                    Ok(())
+                })();
+                if let Err(e) = outcome {
+                    failure = Some(e);
                 }
-                Ok(())
-            })();
-            if let Err(e) = outcome {
-                failure = Some(e);
-            }
-        });
+            },
+        );
         cancel.check()?;
         if let Some(e) = failure {
             return Err(e);
         }
         decoded.map_err(|e| match e {
             codec::Error::ResourceLimit => QueryError::ResourceLimit,
+            codec::Error::Cancelled => QueryError::Cancelled,
             codec::Error::UnsupportedVariant => QueryError::Unsupported("SCID variant"),
             _ => QueryError::Undecodable("SCID annotation inventory"),
         })?;

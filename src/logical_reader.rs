@@ -40,6 +40,7 @@ fn corrupt(s: &str) -> Error {
 fn decode(e: codec::Error) -> Error {
     match e {
         codec::Error::ResourceLimit => Error::ResourceLimit,
+        codec::Error::Cancelled => Error::Cancelled,
         codec::Error::UnsupportedVariant => Error::Unsupported("SCID variant"),
         _ => corrupt(&e.to_string()),
     }
@@ -213,130 +214,137 @@ pub(crate) fn project(
     let mut failure = None;
     let mut initial = true;
     let mut initials = Vec::new();
-    codec::scan_annotated(body, &mut scratch.decoder, |item| {
-        if failure.is_some() {
-            return;
-        }
-        let result = (|| -> Result<()> {
-            cancel.check()?;
-            match item {
-                AnnotatedEvent::Physical { target, event } => {
-                    match event {
-                        Event::Tag { code, name, value } => {
-                            let key = match name {
-                                Some(n) => string(n, names.encoding())?,
-                                None => TAGS
-                                    .get(usize::from(code.saturating_sub(241)))
-                                    .ok_or(Error::Unsupported("unknown native SCID tag code"))?
-                                    .to_string(),
-                            };
-                            // A FEN/SetUp tag is redundant with the native start,
-                            // but retain it as source evidence only if consistent.
-                            if key.eq_ignore_ascii_case("FEN") || key.eq_ignore_ascii_case("SetUp")
-                            {
-                                let text = string(value, names.encoding())?;
-                                if header.tags.insert(key, text).is_some() {
+    codec::scan_annotated_cancelable(
+        body,
+        &mut scratch.decoder,
+        Some(&|| cancel.check().is_err()),
+        |item| {
+            if failure.is_some() {
+                return;
+            }
+            let result = (|| -> Result<()> {
+                cancel.check()?;
+                match item {
+                    AnnotatedEvent::Physical { target, event } => {
+                        match event {
+                            Event::Tag { code, name, value } => {
+                                let key = match name {
+                                    Some(n) => string(n, names.encoding())?,
+                                    None => TAGS
+                                        .get(usize::from(code.saturating_sub(241)))
+                                        .ok_or(Error::Unsupported("unknown native SCID tag code"))?
+                                        .to_string(),
+                                };
+                                // A FEN/SetUp tag is redundant with the native start,
+                                // but retain it as source evidence only if consistent.
+                                if key.eq_ignore_ascii_case("FEN")
+                                    || key.eq_ignore_ascii_case("SetUp")
+                                {
+                                    let text = string(value, names.encoding())?;
+                                    if header.tags.insert(key, text).is_some() {
+                                        return Err(corrupt("duplicate SCID tag"));
+                                    }
+                                } else if header
+                                    .tags
+                                    .insert(key, string(value, names.encoding())?)
+                                    .is_some()
+                                {
                                     return Err(corrupt("duplicate SCID tag"));
                                 }
-                            } else if header
-                                .tags
-                                .insert(key, string(value, names.encoding())?)
-                                .is_some()
-                            {
-                                return Err(corrupt("duplicate SCID tag"));
                             }
-                        }
-                        Event::Start { flags, board } => {
-                            start = Some(
-                                if flags & 1 == 0 && *board == gigachess::Board::startpos() {
-                                    Start::Standard
-                                } else {
-                                    Start::Board96(
-                                        board
-                                            .to_board96()
-                                            .map_err(|_| corrupt("Board96 start"))?
-                                            .to_vec(),
-                                    )
-                                },
-                            );
-                            comments.push(None);
-                            initial = true;
-                        }
-                        Event::Move { word, .. } => {
-                            let l = lines.last_mut().ok_or_else(|| corrupt("SCID line"))?;
-                            l.moves.try_reserve(1).map_err(|_| Error::ResourceLimit)?;
-                            l.moves.push(Node {
-                                word: word.word(),
-                                annotation: Annotation {
-                                    before: vec![],
-                                    after: vec![],
-                                    nags: vec![],
-                                },
-                                alternatives: vec![],
-                            });
-                            if target.0 as usize != comments.len() {
-                                return Err(corrupt("SCID ordinal"));
+                            Event::Start { flags, board } => {
+                                start = Some(
+                                    if flags & 1 == 0 && *board == gigachess::Board::startpos() {
+                                        Start::Standard
+                                    } else {
+                                        Start::Board96(
+                                            board
+                                                .to_board96()
+                                                .map_err(|_| corrupt("Board96 start"))?
+                                                .to_vec(),
+                                        )
+                                    },
+                                );
+                                comments.push(None);
+                                initial = true;
                             }
-                            comments.push(None);
-                            initial = false;
-                        }
-                        Event::VariationStart { .. } => {
-                            if lines.len() > 128 {
-                                return Err(Error::ResourceLimit);
+                            Event::Move { word, .. } => {
+                                let l = lines.last_mut().ok_or_else(|| corrupt("SCID line"))?;
+                                l.moves.try_reserve(1).map_err(|_| Error::ResourceLimit)?;
+                                l.moves.push(Node {
+                                    word: word.word(),
+                                    annotation: Annotation {
+                                        before: vec![],
+                                        after: vec![],
+                                        nags: vec![],
+                                    },
+                                    alternatives: vec![],
+                                });
+                                if target.0 as usize != comments.len() {
+                                    return Err(corrupt("SCID ordinal"));
+                                }
+                                comments.push(None);
+                                initial = false;
                             }
-                            initials.push(initial);
-                            lines.push(Line::default());
-                            comments.push(None);
-                            initial = true;
-                        }
-                        Event::VariationEnd { .. } => {
-                            let alt = lines.pop().ok_or_else(|| corrupt("SCID branch"))?;
-                            if alt.moves.is_empty() {
-                                return Err(Error::Unsupported("empty SCID variation"));
+                            Event::VariationStart { .. } => {
+                                if lines.len() > 128 {
+                                    return Err(Error::ResourceLimit);
+                                }
+                                initials.push(initial);
+                                lines.push(Line::default());
+                                comments.push(None);
+                                initial = true;
                             }
-                            let node = lines
-                                .last_mut()
-                                .and_then(|l| l.moves.last_mut())
-                                .ok_or_else(|| corrupt("SCID branch anchor"))?;
-                            node.alternatives.push(alt);
-                            initial = initials.pop().ok_or_else(|| corrupt("SCID branch stack"))?;
-                        }
-                        Event::Nag(n) => {
-                            if n == 0 {
-                                return Err(corrupt("zero SCID NAG"));
+                            Event::VariationEnd { .. } => {
+                                let alt = lines.pop().ok_or_else(|| corrupt("SCID branch"))?;
+                                if alt.moves.is_empty() {
+                                    return Err(Error::Unsupported("empty SCID variation"));
+                                }
+                                let node = lines
+                                    .last_mut()
+                                    .and_then(|l| l.moves.last_mut())
+                                    .ok_or_else(|| corrupt("SCID branch anchor"))?;
+                                node.alternatives.push(alt);
+                                initial =
+                                    initials.pop().ok_or_else(|| corrupt("SCID branch stack"))?;
                             }
-                            if initial {
-                                return Err(Error::Unsupported(
-                                    "initial-position NAG in owned logical record",
-                                ));
+                            Event::Nag(n) => {
+                                if n == 0 {
+                                    return Err(corrupt("zero SCID NAG"));
+                                }
+                                if initial {
+                                    return Err(Error::Unsupported(
+                                        "initial-position NAG in owned logical record",
+                                    ));
+                                }
+                                lines
+                                    .last_mut()
+                                    .and_then(|l| l.moves.last_mut())
+                                    .ok_or_else(|| corrupt("SCID NAG target"))?
+                                    .annotation
+                                    .nags
+                                    .push(u16::from(n));
+                                coverage.symbols += 1;
                             }
-                            lines
-                                .last_mut()
-                                .and_then(|l| l.moves.last_mut())
-                                .ok_or_else(|| corrupt("SCID NAG target"))?
-                                .annotation
-                                .nags
-                                .push(u16::from(n));
-                            coverage.symbols += 1;
+                            _ => {}
                         }
-                        _ => {}
+                    }
+                    AnnotatedEvent::Comment { target, bytes } => {
+                        let slot = comments
+                            .get_mut(target.0 as usize)
+                            .ok_or_else(|| corrupt("SCID comment target"))?;
+                        if slot.replace(bytes).is_some() {
+                            return Err(corrupt("multiple SCID comments"));
+                        }
                     }
                 }
-                AnnotatedEvent::Comment { target, bytes } => {
-                    let slot = comments
-                        .get_mut(target.0 as usize)
-                        .ok_or_else(|| corrupt("SCID comment target"))?;
-                    if slot.replace(bytes).is_some() {
-                        return Err(corrupt("multiple SCID comments"));
-                    }
-                }
+                Ok(())
+            })();
+            if let Err(e) = result {
+                failure = Some(e);
             }
-            Ok(())
-        })();
-        if let Err(e) = result {
-            failure = Some(e);
-        }
-    })
+        },
+    )
     .map_err(decode)?;
     if let Some(e) = failure {
         return Err(e);

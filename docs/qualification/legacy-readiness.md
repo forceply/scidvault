@@ -82,3 +82,43 @@ concurrent destination collision and staged body truncation pass.
 Separate hosted bounded-filesystem storage exhaustion test is added;
 not yet executed. Abrupt process/power loss and directory durability
 are still separate acceptance work.
+
+## Passed historical and current-format qualification
+Historical run 48011189999 passed the authentic SCID 3.6.27 producer,
+physical and logical parity and opening parity for 1,005 records,
+241,448 moves, 51,888 variations, 177,240 comments and 184,205 NAGs.
+Evidence is retained in evidence/48011189999. This demonstrates genuine
+version-300 compatibility on these corpora, not every historical database.
+
+Independent SCID4 run 48011190069 passed, including the 2,000-record
+held-out logical export after explicitly matching the oracle's PGN UTCDate
+import policy (all 2,000 promoted dates recorded in the evidence).
+Native writer does not infer dates. The authored, generated and held-out
+logical writer corpora total 3,005 games and 377,054 moves.
+Six-platform runtime run 48011190004 passed at revision 9353151.
+Actual 1 MiB filesystem exhaustion run 48011190245 passed: original
+source and unrelated destination unchanged, new destination absent.
+This is not power-loss or durable directory-entry qualification.
+
+## Retained memory and in-record cancellation
+The raw input limit and the retained expanded namebase limit are separately
+enforced. Front-coded arena growth and span allocation obey the retained
+budget; legacy decoded names share that budget. A highly compressed test
+fixture rejects excessive expansion. Cancelable physical and annotated
+traversals now stop inside records and propagate cancellation to logical
+reading, opening and search, while the noncancelable specialization has
+no polling. Provisional results must be discarded on cancellation.
+Local locked library tests: 48 passed, two external fixtures ignored;
+all-target Clippy passed.
+
+Local independently rebuilt A/A2/B diagnostic against 671c572 on the
+1,339-game historical fixture (same exact output and search checksums):
+paired median B/A ratios physical scan 0.9847, windowed scan 1.0115,
+automatic exact search 0.9949, native specialized 0.9842, forced shared
+0.9679; zero search allocations. A/A2 controls retained. Small,
+single-machine diagnostic only: no full performance gate or general
+speedup claim. First comparison build was discarded because shared Cargo
+target reuse produced identical binaries. Fresh target candidate rebuild
+verified distinct binaries. Full data in
+docs/benchmarks/evidence/legacy-revision-paired-1339.json.
+Ranked larger-corpus workflow 48011190082 was still pending at recording.

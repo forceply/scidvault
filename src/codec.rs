@@ -25,6 +25,7 @@ pub(crate) enum Error {
     UnsupportedVariant,
     MissingEnd,
     ResourceLimit,
+    Cancelled,
 }
 impl fmt::Display for Error {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -280,12 +281,18 @@ struct NameTable {
 }
 impl Names {
     pub fn parse(bytes: &[u8]) -> Result<Self> {
+        Self::parse_bounded(bytes, usize::MAX)
+    }
+    /// Budget retained expanded name bytes and span capacity. A highly
+    /// front-coded input must not allocate an unbounded expanded arena.
+    pub fn parse_bounded(bytes: &[u8], max_bytes: usize) -> Result<Self> {
         let h = bytes.get(..36).ok_or(Error::Truncated)?;
         if &h[..8] != b"Scid.sn\0" {
             return Err(Error::InvalidMagic);
         }
         let mut c = Cursor { bytes, pos: 36 };
         let mut names = Self::default();
+        let mut used = 0usize;
         for (kind, table) in names.tables.iter_mut().enumerate() {
             let count = be_u24(&h[12 + 3 * kind..15 + 3 * kind]) as usize;
             let max_freq = be_u24(&h[24 + 3 * kind..27 + 3 * kind]);
@@ -300,10 +307,30 @@ impl Names {
             if count > c.remaining() / (id_width + freq_width + 1) {
                 return Err(Error::Truncated);
             }
+            used = used
+                .checked_add(
+                    count
+                        .checked_mul(std::mem::size_of::<Option<(u32, u8)>>())
+                        .ok_or(Error::ResourceLimit)?,
+                )
+                .ok_or(Error::ResourceLimit)?;
+            if used > max_bytes {
+                return Err(Error::ResourceLimit);
+            }
             table
                 .spans
                 .try_reserve_exact(count)
                 .map_err(|_| Error::ResourceLimit)?;
+            used = used
+                .checked_add(
+                    (table.spans.capacity() - count)
+                        .checked_mul(std::mem::size_of::<Option<(u32, u8)>>())
+                        .ok_or(Error::ResourceLimit)?,
+                )
+                .ok_or(Error::ResourceLimit)?;
+            if used > max_bytes {
+                return Err(Error::ResourceLimit);
+            }
             table.spans.resize(count, None);
             let mut previous = [0u8; 255];
             let mut previous_len = 0usize;
@@ -318,16 +345,53 @@ impl Names {
                 }
                 previous[prefix..len].copy_from_slice(c.take(len - prefix)?);
                 let offset = u32::try_from(table.arena.len()).map_err(|_| Error::ResourceLimit)?;
-                table
+                let next = table
                     .arena
-                    .try_reserve(len)
-                    .map_err(|_| Error::ResourceLimit)?;
+                    .len()
+                    .checked_add(len)
+                    .ok_or(Error::ResourceLimit)?;
+                let capacity = table.arena.capacity();
+                if next > capacity {
+                    let available = max_bytes.checked_sub(used).ok_or(Error::ResourceLimit)?;
+                    if next - capacity > available {
+                        return Err(Error::ResourceLimit);
+                    }
+                    let target = next
+                        .max(capacity.saturating_mul(2))
+                        .min(capacity.saturating_add(available));
+                    table
+                        .arena
+                        .try_reserve_exact(target - table.arena.len())
+                        .map_err(|_| Error::ResourceLimit)?;
+                    used = used
+                        .checked_add(table.arena.capacity() - capacity)
+                        .ok_or(Error::ResourceLimit)?;
+                    if used > max_bytes {
+                        return Err(Error::ResourceLimit);
+                    }
+                }
                 table.arena.extend_from_slice(&previous[..len]);
                 table.spans[id] = Some((offset, len as u8));
                 previous_len = len;
             }
         }
         Ok(names)
+    }
+    pub fn retained_bytes(&self) -> usize {
+        self.tables
+            .iter()
+            .map(|t| {
+                t.arena.capacity() + t.spans.capacity() * std::mem::size_of::<Option<(u32, u8)>>()
+            })
+            .sum::<usize>()
+            + self
+                .decoded
+                .iter()
+                .map(|d| {
+                    d.capacity() * std::mem::size_of::<(u32, String)>()
+                        + d.iter().map(|(_, s)| s.capacity()).sum::<usize>()
+                })
+                .sum::<usize>()
     }
     pub fn encoding(&self) -> TextEncoding {
         self.encoding
@@ -372,6 +436,16 @@ impl Names {
             self.decoded[kind]
                 .try_reserve_exact(non_ascii)
                 .map_err(|_| Error::ResourceLimit)?;
+            used = used
+                .checked_add(
+                    (self.decoded[kind].capacity() - non_ascii)
+                        .checked_mul(std::mem::size_of::<(u32, String)>())
+                        .ok_or(Error::ResourceLimit)?,
+                )
+                .ok_or(Error::ResourceLimit)?;
+            if used > max_extra {
+                return Err(Error::ResourceLimit);
+            }
             for id in 0..count {
                 let raw = self.get(kind, id as u32).ok_or(Error::InvalidName)?;
                 if raw.is_ascii() {
@@ -736,6 +810,26 @@ pub(crate) fn scan_annotated_with_variant<'a, const SI5: bool>(
     bytes: &'a [u8],
     scratch: &mut AnnotationScratch,
     chess960: bool,
+    visit: impl for<'b> FnMut(AnnotatedEvent<'a, 'b>),
+) -> Result<()> {
+    scan_annotated_control::<SI5, false>(bytes, scratch, chess960, &|| false, visit)
+}
+pub(crate) fn scan_annotated_cancelable<'a>(
+    bytes: &'a [u8],
+    scratch: &mut AnnotationScratch,
+    stop: Option<&dyn Fn() -> bool>,
+    visit: impl for<'b> FnMut(AnnotatedEvent<'a, 'b>),
+) -> Result<()> {
+    match stop {
+        Some(stop) => scan_annotated_control::<false, true>(bytes, scratch, false, stop, visit),
+        None => scan_annotated(bytes, scratch, visit),
+    }
+}
+fn scan_annotated_control<'a, const SI5: bool, const CHECK: bool>(
+    bytes: &'a [u8],
+    scratch: &mut AnnotationScratch,
+    chess960: bool,
+    stop: &dyn Fn() -> bool,
     mut visit: impl for<'b> FnMut(AnnotatedEvent<'a, 'b>),
 ) -> Result<()> {
     scratch.marks.clear();
@@ -745,7 +839,7 @@ pub(crate) fn scan_annotated_with_variant<'a, const SI5: bool>(
     let mut variation = false;
     let mut tail = &[][..];
     let mut failure = None;
-    scan_with_variant::<SI5>(bytes, &mut scratch.moves, chess960, |event| {
+    scan_control::<SI5, CHECK>(bytes, &mut scratch.moves, chess960, stop, |event| {
         if failure.is_some() {
             return;
         }
@@ -796,7 +890,10 @@ pub(crate) fn scan_annotated_with_variant<'a, const SI5: bool>(
         bytes: tail,
         pos: 0,
     };
-    for &target in &scratch.marks {
+    for (i, &target) in scratch.marks.iter().enumerate() {
+        if CHECK && i & 63 == 0 && stop() {
+            return Err(Error::Cancelled);
+        }
         let comment = cursor.cstring().map_err(|_| Error::InvalidAnnotation)?;
         visit(AnnotatedEvent::Comment {
             target,
@@ -812,6 +909,9 @@ pub(crate) fn scan_annotated_with_variant<'a, const SI5: bool>(
         }
         let mut next = scratch.marks.last().map_or(0, |t| t.0 + 1);
         while cursor.remaining() != 0 {
+            if CHECK && next & 63 == 0 && stop() {
+                return Err(Error::Cancelled);
+            }
             if next > last {
                 return Err(Error::InvalidAnnotation);
             }
@@ -822,6 +922,9 @@ pub(crate) fn scan_annotated_with_variant<'a, const SI5: bool>(
             });
             next += 1;
         }
+    }
+    if CHECK && stop() {
+        return Err(Error::Cancelled);
     }
     Ok(())
 }
@@ -842,12 +945,41 @@ pub(crate) fn scan_with_variant<'a, const SI5: bool>(
     bytes: &'a [u8],
     scratch: &mut Scratch,
     chess960: bool,
+    visit: impl for<'b> FnMut(Event<'a, 'b>),
+) -> Result<()> {
+    scan_control::<SI5, false>(bytes, scratch, chess960, &|| false, visit)
+}
+/// Cancellation-aware traversal without adding polling to uncancelled hot paths.
+/// On cancellation provisional events must be discarded, as on decode errors.
+pub(crate) fn scan_cancelable<'a>(
+    bytes: &'a [u8],
+    scratch: &mut Scratch,
+    stop: Option<&dyn Fn() -> bool>,
+    visit: impl for<'b> FnMut(Event<'a, 'b>),
+) -> Result<()> {
+    match stop {
+        Some(stop) => scan_control::<false, true>(bytes, scratch, false, stop, visit),
+        None => scan(bytes, scratch, visit),
+    }
+}
+fn scan_control<'a, const SI5: bool, const CHECK: bool>(
+    bytes: &'a [u8],
+    scratch: &mut Scratch,
+    chess960: bool,
+    stop: &dyn Fn() -> bool,
     mut visit: impl for<'b> FnMut(Event<'a, 'b>),
 ) -> Result<()> {
     scratch.stack.clear();
     let mut c = Cursor { bytes, pos: 0 };
     let mut tag_fen = None;
+    let mut next_check = 0;
     loop {
+        if CHECK && c.pos >= next_check {
+            if stop() {
+                return Err(Error::Cancelled);
+            }
+            next_check = c.pos.saturating_add(64);
+        }
         let code = c.byte()?;
         if code == 0 {
             break;
@@ -926,6 +1058,12 @@ pub(crate) fn scan_with_variant<'a, const SI5: bool>(
         board: &current.board,
     });
     loop {
+        if CHECK && c.pos >= next_check {
+            if stop() {
+                return Err(Error::Cancelled);
+            }
+            next_check = c.pos.saturating_add(64);
+        }
         let byte = c.byte().map_err(|_| Error::MissingEnd)?;
         match byte {
             11 => visit(Event::Nag(c.byte()?)),
@@ -966,6 +1104,9 @@ pub(crate) fn scan_with_variant<'a, const SI5: bool>(
                     board: &current.board,
                     ply: current.ply,
                 });
+                if CHECK && stop() {
+                    return Err(Error::Cancelled);
+                }
                 return Ok(());
             }
             _ => {
@@ -1984,5 +2125,72 @@ mod si5_castle_research_tests {
         }
         assert!(checked >= 30, "only {checked} legal geometries");
         eprintln!("Chess960 legal castle geometries checked: {checked}");
+    }
+}
+
+#[cfg(test)]
+mod name_budget_tests {
+    use super::*;
+    #[test]
+    fn front_coded_expansion_obeys_retained_budget() {
+        let mut raw = vec![0u8; 36];
+        raw[..8].copy_from_slice(b"Scid.sn\0");
+        raw[14] = 32;
+        raw[26] = 1;
+        for i in 0..32u16 {
+            raw.extend(i.to_be_bytes());
+            raw.push(1);
+            raw.push(255);
+            if i == 0 {
+                raw.extend([b'a'; 254]);
+            } else {
+                raw.push(254);
+            }
+            raw.push(b'A' + (i % 26) as u8);
+        }
+        assert!(raw.len() < 1024);
+        assert!(matches!(
+            Names::parse_bounded(&raw, 1024),
+            Err(Error::ResourceLimit)
+        ));
+        let n = Names::parse_bounded(&raw, 16 << 10).unwrap();
+        assert_eq!(n.count(0), 32);
+        assert_eq!(n.get(0, 31).unwrap().len(), 255);
+        assert!(n.retained_bytes() <= 16 << 10);
+    }
+}
+
+#[cfg(test)]
+mod cancellation_tests {
+    use super::*;
+    #[test]
+    fn cancellation_interrupts_long_physical_record_and_reuses_scratch() {
+        use std::cell::Cell;
+        // Many legal alternating null moves, followed by invalid data.
+        // Cancellation must interrupt decoding, not merely suppress output.
+        let mut body = vec![0; 8192];
+        body.push(14);
+        let calls = Cell::new(0);
+        let seen = Cell::new(0);
+        let mut scratch = Scratch::default();
+        let stop = || {
+            calls.set(calls.get() + 1);
+            calls.get() >= 4
+        };
+        assert_eq!(
+            scan_cancelable(&body, &mut scratch, Some(&stop), |_| seen
+                .set(seen.get() + 1)),
+            Err(Error::Cancelled)
+        );
+        assert!(seen.get() < 256);
+        assert!(scan(&body, &mut scratch, |_| {}).is_err());
+        assert_eq!(scan(&[0, 0, 15], &mut scratch, |_| {}), Ok(()));
+        calls.set(0);
+        let mut scratch = AnnotationScratch::default();
+        assert_eq!(
+            scan_annotated_cancelable(&body, &mut scratch, Some(&stop), |_| {}),
+            Err(Error::Cancelled)
+        );
+        assert_eq!(scan_annotated(&[0, 0, 15], &mut scratch, |_| {}), Ok(()));
     }
 }
