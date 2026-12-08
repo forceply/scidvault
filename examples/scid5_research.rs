@@ -9,6 +9,9 @@ use scid5_research as si5;
 #[allow(dead_code)]
 #[path = "../src/source.rs"]
 mod source;
+#[allow(dead_code)]
+#[path = "../src/source5.rs"]
+mod source5;
 use codec::{AnnotatedEvent, Event};
 use source::Member;
 use std::{
@@ -34,6 +37,16 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .is_some_and(|v| v.eq_ignore_ascii_case("si5"))
     {
         return Err("expected SI5 index".into());
+    }
+    if !raw_only && !names_only {
+        let mut db = source5::Source::open(
+            &path,
+            source5::Limits::default(),
+            codec::TextEncoding::Utf8,
+            None,
+        )?;
+        db.read(None, |session| Ok(export(session)))??;
+        return Ok(());
     }
     let mut index_member = Member::open(path.clone())?;
     let index = index_member.read_all(512 * 1024 * 1024)?;
@@ -105,28 +118,21 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         output.flush()?;
         return Ok(());
     }
-    let mut game_member = Member::open(path.with_extension("sg5"))?;
-    let mut body = Vec::new();
+    Ok(())
+}
+fn export(session: &mut source5::Session<'_>) -> Result<(), Box<dyn std::error::Error>> {
+    let mut record_scratch = source5::Scratch::default();
     let mut scratch = codec::AnnotationScratch::default();
     let mut output = BufWriter::new(io::stdout().lock());
-    for id in 0..view.len() {
-        let row = view.row(id).ok_or("row")?;
-        names
-            .validate(row)
-            .map_err(|e| format!("record {id}: {e:?}"))?;
-        let p = id * 56;
-        assert_eq!(
-            row.encode().map_err(|e| format!("{e:?}"))?,
-            index[p..p + 56]
-        );
-        let r = row
-            .body_range(game_member.len())
-            .map_err(|e| format!("record {id}: {e:?}"))?;
-        game_member.read_bounded_at(r, 131071, &mut body)?;
+    for id in 0..session.len() {
+        let record = session
+            .record(id, &mut record_scratch, None)
+            .map_err(|e| format!("record {id}: {e}"))?;
+        let row = record.row();
         writeln!(output, "G\t{id}")?;
-        for (kind, n) in [0, 0, 1, 2, 3].into_iter().zip(row.ids) {
+        for (kind, raw) in [0, 0, 1, 2, 3].into_iter().zip(record.names()) {
             write!(output, "H\t{kind}\t")?;
-            for b in names.get(kind, n).ok_or("name")? {
+            for b in raw {
                 write!(output, "{b:02x}")?;
             }
             writeln!(output)?;
@@ -151,54 +157,52 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             row.material
         )?;
         let mut err = None;
-        codec::scan_annotated_with_variant::<true>(&body, &mut scratch, row.chess960, |item| {
-            if err.is_some() {
-                return;
-            }
-            let res = (|| -> io::Result<()> {
-                match item {
-                    AnnotatedEvent::Physical { target, event } => match event {
-                        Event::Start { board, .. } => writeln!(
-                            output,
-                            "S\t{}\t{}",
-                            board.to_fen(),
-                            u8::from(board.is_chess960())
-                        )?,
-                        Event::Move { word, depth, .. } => {
-                            writeln!(output, "M\t{}\t{depth}\t{}", target.0, word)?
-                        }
-                        Event::VariationStart { .. } => writeln!(output, "V\t{}", target.0)?,
-                        Event::VariationEnd { .. } => writeln!(output, "E\t{}", target.0)?,
-                        Event::Nag(n) => writeln!(output, "N\t{}\t{n}", target.0)?,
-                        _ => {}
-                    },
-                    AnnotatedEvent::Comment { target, bytes } => {
-                        write!(output, "C\t{}\t", target.0)?;
-                        for b in bytes {
-                            write!(output, "{b:02x}")?;
-                        }
-                        writeln!(output)?;
-                    }
+        record
+            .scan(&mut scratch, None, |item| {
+                if err.is_some() {
+                    return;
                 }
-                Ok(())
-            })();
-            if let Err(e) = res {
-                err = Some(e);
-            }
-        })
-        .map_err(|e| format!("record {id}: {e}"))?;
+                let res = (|| -> io::Result<()> {
+                    match item {
+                        AnnotatedEvent::Physical { target, event } => match event {
+                            Event::Start { board, .. } => writeln!(
+                                output,
+                                "S\t{}\t{}",
+                                board.to_fen(),
+                                u8::from(board.is_chess960())
+                            )?,
+                            Event::Move { word, depth, .. } => {
+                                writeln!(output, "M\t{}\t{depth}\t{}", target.0, word)?
+                            }
+                            Event::VariationStart { .. } => writeln!(output, "V\t{}", target.0)?,
+                            Event::VariationEnd { .. } => writeln!(output, "E\t{}", target.0)?,
+                            Event::Nag(n) => writeln!(output, "N\t{}\t{n}", target.0)?,
+                            _ => {}
+                        },
+                        AnnotatedEvent::Comment { target, bytes } => {
+                            write!(output, "C\t{}\t", target.0)?;
+                            for b in bytes {
+                                write!(output, "{b:02x}")?;
+                            }
+                            writeln!(output)?;
+                        }
+                    }
+                    Ok(())
+                })();
+                if let Err(e) = res {
+                    err = Some(e);
+                }
+            })
+            .map_err(|e| format!("record {id}: {e}"))?;
         if let Some(e) = err {
             return Err(e.into());
         }
     }
-    index_member.check()?;
-    name_member.check()?;
-    game_member.check()?;
     output.flush()?;
     eprintln!(
         "records={} database_info_items={}",
-        view.len(),
-        names.info().count()
+        session.len(),
+        session.names().info().count()
     );
     Ok(())
 }

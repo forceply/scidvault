@@ -1,0 +1,333 @@
+//! Native SI5 file-backed read foundation, internal until common-contract
+//! integration. Reuses immutable companion stamps and positional I/O.
+use crate::{
+    codec, scid5_research as si5,
+    source::{Error, Member},
+};
+use std::path::Path;
+
+type Result<T> = std::result::Result<T, Error>;
+const MAX_BODY: usize = (1 << 17) - 1;
+
+#[derive(Clone, Copy)]
+pub(crate) struct Limits {
+    pub index_bytes: usize,
+    pub raw_name_bytes: usize,
+    pub name_spans: usize,
+    pub span_bytes: usize,
+    pub body_bytes: usize,
+}
+impl Default for Limits {
+    fn default() -> Self {
+        Self {
+            index_bytes: 512 << 20,
+            raw_name_bytes: 256 << 20,
+            name_spans: 10_000_000,
+            span_bytes: 256 << 20,
+            body_bytes: MAX_BODY,
+        }
+    }
+}
+fn physical_error(e: si5::Error) -> Error {
+    match e {
+        si5::Error::Limit => Error::ResourceLimit,
+        si5::Error::Name => codec::Error::InvalidName.into(),
+        si5::Error::Index | si5::Error::Range => codec::Error::InvalidIndex.into(),
+    }
+}
+fn check_stop(stop: Option<&dyn Fn() -> bool>) -> Result<()> {
+    if stop.is_some_and(|stop| stop()) {
+        Err(codec::Error::Cancelled.into())
+    } else {
+        Ok(())
+    }
+}
+pub(crate) struct Source {
+    index: Member,
+    name: Member,
+    game: Member,
+    index_bytes: Vec<u8>,
+    names: si5::OwnedNames,
+    limits: Limits,
+    encoding: codec::TextEncoding,
+}
+impl Source {
+    pub fn open(
+        path: &Path,
+        limits: Limits,
+        encoding: codec::TextEncoding,
+        stop: Option<&dyn Fn() -> bool>,
+    ) -> Result<Self> {
+        check_stop(stop)?;
+        if !path
+            .extension()
+            .and_then(|s| s.to_str())
+            .is_some_and(|s| s.eq_ignore_ascii_case("si5"))
+        {
+            return Err(Error::UnsupportedFamily);
+        }
+        let mut index = Member::open(path.to_owned())?;
+        let mut name = Member::open(path.with_extension("sn5"))?;
+        let game = Member::open(path.with_extension("sg5"))?;
+        let index_bytes = index.read_all(limits.index_bytes)?;
+        si5::Index::parse(&index_bytes).map_err(physical_error)?;
+        check_stop(stop)?;
+        let raw_names = name.read_all(limits.raw_name_bytes)?;
+        check_stop(stop)?;
+        let names = si5::OwnedNames::parse(raw_names, limits.name_spans, limits.span_bytes)
+            .map_err(physical_error)?;
+        check_stop(stop)?;
+        let result = Self {
+            index,
+            name,
+            game,
+            index_bytes,
+            names,
+            limits,
+            encoding,
+        };
+        result.check()?;
+        Ok(result)
+    }
+    fn check(&self) -> Result<()> {
+        self.index.check()?;
+        self.name.check()?;
+        self.game.check()
+    }
+    /// Borrow a stable directory for the whole read scope. Caller must
+    /// prevent external mutation; stamp checks are not transactional locks.
+    pub fn read<T>(
+        &mut self,
+        stop: Option<&dyn Fn() -> bool>,
+        f: impl FnOnce(&mut Session<'_>) -> Result<T>,
+    ) -> Result<T> {
+        self.check()?;
+        check_stop(stop)?;
+        let result = {
+            let mut session = Session {
+                index: si5::Index::parse(&self.index_bytes).map_err(physical_error)?,
+                names: self.names.view(),
+                game: &mut self.game,
+                body_limit: self.limits.body_bytes.min(MAX_BODY),
+                encoding: self.encoding,
+            };
+            f(&mut session)
+        };
+        self.check()?;
+        check_stop(stop)?;
+        result
+    }
+}
+
+pub(crate) struct Session<'a> {
+    index: si5::Index<'a>,
+    names: si5::Names<'a>,
+    game: &'a mut Member,
+    body_limit: usize,
+    encoding: codec::TextEncoding,
+}
+#[derive(Default)]
+pub(crate) struct Scratch {
+    body: Vec<u8>,
+    annotation: codec::AnnotationScratch,
+}
+/// A record can only be constructed after full native body validation.
+/// Raw text and native row evidence are available without transcoding.
+pub(crate) struct Record<'a, 's> {
+    row: si5::Row,
+    names: [&'a [u8]; 5],
+    body: &'s [u8],
+    encoding: codec::TextEncoding,
+}
+impl<'a, 's> Record<'a, 's> {
+    pub fn row(&self) -> si5::Row {
+        self.row
+    }
+    pub fn names(&self) -> [&'a [u8]; 5] {
+        self.names
+    }
+    pub fn body(&self) -> &'s [u8] {
+        self.body
+    }
+    pub fn encoding(&self) -> codec::TextEncoding {
+        self.encoding
+    }
+
+    pub fn scan(
+        &self,
+        scratch: &mut codec::AnnotationScratch,
+        stop: Option<&dyn Fn() -> bool>,
+        visit: impl for<'b, 'c> FnMut(codec::AnnotatedEvent<'b, 'c>),
+    ) -> Result<()> {
+        codec::scan_annotated_variant_cancelable::<true>(
+            self.body,
+            scratch,
+            self.row.chess960,
+            stop,
+            visit,
+        )?;
+        Ok(())
+    }
+}
+impl<'a> Session<'a> {
+    pub fn len(&self) -> usize {
+        self.index.len()
+    }
+    pub fn row(&self, id: usize) -> Option<si5::RowView<'a>> {
+        self.index.view(id)
+    }
+    pub fn names(&self) -> &si5::Names<'a> {
+        &self.names
+    }
+    /// Full structural validation before returning a record. Cancellation or
+    /// malformed annotations cannot leak a partial successful record.
+    pub fn record<'s>(
+        &mut self,
+        id: usize,
+        scratch: &'s mut Scratch,
+        stop: Option<&dyn Fn() -> bool>,
+    ) -> Result<Record<'a, 's>> {
+        check_stop(stop)?;
+        let row = self.row(id).ok_or(codec::Error::InvalidIndex)?.decode();
+        let mut names = [&[][..]; 5];
+        for (out, (kind, native_id)) in names
+            .iter_mut()
+            .zip([0, 0, 1, 2, 3].into_iter().zip(row.ids))
+        {
+            *out = self
+                .names
+                .get(kind, native_id)
+                .ok_or(codec::Error::InvalidName)?;
+        }
+        let range = row.body_range(self.game.len()).map_err(physical_error)?;
+        self.game
+            .read_bounded_at(range, self.body_limit, &mut scratch.body)?;
+        codec::scan_annotated_variant_cancelable::<true>(
+            &scratch.body,
+            &mut scratch.annotation,
+            row.chess960,
+            stop,
+            |_| {},
+        )?;
+        check_stop(stop)?;
+        Ok(Record {
+            row,
+            names,
+            body: &scratch.body,
+            encoding: self.encoding,
+        })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::{
+        fs,
+        path::PathBuf,
+        sync::atomic::{AtomicUsize, Ordering},
+    };
+    static NEXT: AtomicUsize = AtomicUsize::new(0);
+    struct Temp(PathBuf);
+    impl Temp {
+        fn new() -> Self {
+            let p = std::env::temp_dir().join(format!(
+                "scidvault-si5-{}-{}",
+                std::process::id(),
+                NEXT.fetch_add(1, Ordering::Relaxed)
+            ));
+            fs::create_dir(&p).unwrap();
+            Self(p)
+        }
+        fn fixture(&self) -> PathBuf {
+            let path = self.0.join("fixture.si5");
+            let row = si5::Row {
+                length: 3,
+                ..Default::default()
+            };
+            fs::write(&path, row.encode().unwrap()).unwrap();
+            fs::write(path.with_extension("sn5"), b"\x08P\x09E\x0aS\x0bR").unwrap();
+            fs::write(path.with_extension("sg5"), [0, 0, 15]).unwrap();
+            path
+        }
+    }
+    impl Drop for Temp {
+        fn drop(&mut self) {
+            let _ = fs::remove_dir_all(&self.0);
+        }
+    }
+    fn open(p: &Path, limits: Limits) -> Result<Source> {
+        Source::open(p, limits, codec::TextEncoding::Utf8, None)
+    }
+    #[test]
+    fn scoped_record_and_cancellation() {
+        let temp = Temp::new();
+        let p = temp.fixture();
+        let mut db = open(&p, Limits::default()).unwrap();
+        let mut scratch = Scratch::default();
+        assert!(matches!(
+            db.read(Some(&|| true), |_| Ok(())),
+            Err(Error::Codec(codec::Error::Cancelled))
+        ));
+        db.read(None, |s| {
+            assert_eq!(s.len(), 1);
+            assert!(matches!(
+                s.record(1, &mut scratch, None),
+                Err(Error::Codec(codec::Error::InvalidIndex))
+            ));
+            assert!(matches!(
+                s.record(0, &mut scratch, Some(&|| true)),
+                Err(Error::Codec(codec::Error::Cancelled))
+            ));
+            let r = s.record(0, &mut scratch, None)?;
+            assert_eq!(r.names, [b"P", b"P", b"E", b"S", b"R"]);
+            assert_eq!(r.body, [0, 0, 15]);
+            Ok(())
+        })
+        .unwrap();
+        fs::write(p.with_extension("sg5"), [0, 0, 15, 0]).unwrap();
+        assert!(matches!(db.read(None, |_| Ok(())), Err(Error::Changed)));
+    }
+    #[test]
+    fn malformed_and_budget_errors_do_not_return_records() {
+        let temp = Temp::new();
+        let p = temp.fixture();
+        assert!(matches!(
+            open(
+                &p,
+                Limits {
+                    index_bytes: 55,
+                    ..Default::default()
+                }
+            ),
+            Err(Error::ResourceLimit)
+        ));
+        let mut db = open(
+            &p,
+            Limits {
+                body_bytes: 2,
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        assert!(matches!(
+            db.read(None, |s| s
+                .record(0, &mut Scratch::default(), None)
+                .map(|_| ())),
+            Err(Error::ResourceLimit)
+        ));
+        fs::write(p.with_extension("sg5"), [0, 0, 0]).unwrap();
+        let mut db = open(&p, Limits::default()).unwrap();
+        assert!(matches!(
+            db.read(None, |s| s
+                .record(0, &mut Scratch::default(), None)
+                .map(|_| ())),
+            Err(Error::Codec(_))
+        ));
+        fs::write(p.with_extension("sn5"), [0x80]).unwrap();
+        assert!(matches!(
+            open(&p, Limits::default()),
+            Err(Error::Codec(codec::Error::InvalidName))
+        ));
+    }
+}

@@ -837,6 +837,19 @@ pub(crate) fn scan_annotated_cancelable<'a>(
         None => scan_annotated(bytes, scratch, visit),
     }
 }
+/// Explicit generation-aware cancellation, with unchanged legacy specialization.
+pub(crate) fn scan_annotated_variant_cancelable<'a, const SI5: bool>(
+    bytes: &'a [u8],
+    scratch: &mut AnnotationScratch,
+    chess960: bool,
+    stop: Option<&dyn Fn() -> bool>,
+    visit: impl for<'b> FnMut(AnnotatedEvent<'a, 'b>),
+) -> Result<()> {
+    match stop {
+        Some(stop) => scan_annotated_control::<SI5, true>(bytes, scratch, chess960, stop, visit),
+        None => scan_annotated_with_variant::<SI5>(bytes, scratch, chess960, visit),
+    }
+}
 fn scan_annotated_control<'a, const SI5: bool, const CHECK: bool>(
     bytes: &'a [u8],
     scratch: &mut AnnotationScratch,

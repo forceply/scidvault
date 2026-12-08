@@ -301,17 +301,39 @@ impl Span for Range<usize> {
         self.clone()
     }
 }
+#[derive(Clone)]
 struct Directory<S> {
     names: [Vec<S>; 4],
     info: Vec<S>,
 }
+#[derive(Clone)]
 enum NameDirectory {
     Compact(Directory<Range<u32>>),
     Wide(Directory<Range<usize>>),
 }
 pub(crate) struct Names<'a> {
     bytes: &'a [u8],
+    directory: std::borrow::Cow<'a, NameDirectory>,
+}
+/// Own raw bytes and their admitted directory without a self-referential
+/// structure. Read sessions borrow the already parsed directory.
+pub(crate) struct OwnedNames {
+    bytes: Vec<u8>,
     directory: NameDirectory,
+}
+impl OwnedNames {
+    pub fn parse(bytes: Vec<u8>, max_spans: usize, max_span_bytes: usize) -> Result<Self> {
+        let directory = Names::parse_bounded(&bytes, max_spans, max_span_bytes)?
+            .directory
+            .into_owned();
+        Ok(Self { bytes, directory })
+    }
+    pub fn view(&self) -> Names<'_> {
+        Names {
+            bytes: &self.bytes,
+            directory: std::borrow::Cow::Borrowed(&self.directory),
+        }
+    }
 }
 #[inline]
 fn varint(bytes: &[u8], pos: &mut usize) -> Result<u64> {
@@ -467,32 +489,35 @@ impl<'a> Names<'a> {
         } else {
             NameDirectory::Wide(Directory::parse(bytes, max_spans, max_span_bytes)?)
         };
-        Ok(Self { bytes, directory })
+        Ok(Self {
+            bytes,
+            directory: std::borrow::Cow::Owned(directory),
+        })
     }
     pub fn get(&self, kind: usize, id: u32) -> Option<&'a [u8]> {
         let id = id as usize;
-        let range = match &self.directory {
+        let range = match self.directory.as_ref() {
             NameDirectory::Compact(d) => d.names.get(kind)?.get(id)?.range(),
             NameDirectory::Wide(d) => d.names.get(kind)?.get(id)?.range(),
         };
         self.bytes.get(range)
     }
     fn info_at(&self, id: usize) -> &'a [u8] {
-        let range = match &self.directory {
+        let range = match self.directory.as_ref() {
             NameDirectory::Compact(d) => d.info[id].range(),
             NameDirectory::Wide(d) => d.info[id].range(),
         };
         &self.bytes[range]
     }
     pub fn info(&self) -> impl DoubleEndedIterator<Item = &'a [u8]> + '_ {
-        let count = match &self.directory {
+        let count = match self.directory.as_ref() {
             NameDirectory::Compact(d) => d.info.len(),
             NameDirectory::Wide(d) => d.info.len(),
         };
         (0..count).map(|id| self.info_at(id))
     }
     pub fn retained_span_bytes(&self) -> Result<usize> {
-        match &self.directory {
+        match self.directory.as_ref() {
             NameDirectory::Compact(d) => d.retained_span_bytes(),
             NameDirectory::Wide(d) => d.retained_span_bytes(),
         }
@@ -657,7 +682,9 @@ mod tests {
         assert!(generous.retained_span_bytes().unwrap() <= 4096);
         let wide = Names {
             bytes: &bytes,
-            directory: NameDirectory::Wide(Directory::parse(&bytes, 7, 4096).unwrap()),
+            directory: std::borrow::Cow::Owned(NameDirectory::Wide(
+                Directory::parse(&bytes, 7, 4096).unwrap(),
+            )),
         };
         for kind in 0..4 {
             for id in 0..8 {
