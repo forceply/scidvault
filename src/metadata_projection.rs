@@ -181,14 +181,6 @@ impl MetadataView for HeaderView<'_> {
     }
     fn number(&self, field: NumberField) -> Fact<u32> {
         match field {
-            NumberField::WhiteElo => {
-                let w = self.entry.rating_words().0;
-                elo(w)
-            }
-            NumberField::BlackElo => {
-                let w = self.entry.rating_words().1;
-                elo(w)
-            }
             NumberField::Year => match self.date() {
                 Fact::Value(d) => Fact::Value(u32::from(d.year)),
                 Fact::Missing => Fact::Missing,
@@ -206,13 +198,15 @@ impl MetadataView for HeaderView<'_> {
     }
     fn rating(&self, side: PlayerSide, kind: RatingKind) -> Fact<u32> {
         let (w, b) = self.entry.rating_words();
-        rating(
-            match side {
-                PlayerSide::White => w,
-                PlayerSide::Black => b,
-            },
-            kind,
-        )
+        let word = match side {
+            PlayerSide::White => w,
+            PlayerSide::Black => b,
+        };
+        if kind == RatingKind::ELO {
+            elo(word)
+        } else {
+            rating(word, kind)
+        }
     }
     fn reported_count(&self, unit: CountUnit) -> Fact<ReportedCount> {
         match unit {
@@ -349,10 +343,7 @@ mod tests {
         assert_eq!(view.state(), RecordState::MarkedDeleted);
         assert_eq!(view.reported_plies(), 1023);
         assert_eq!(view.number(NumberField::MainlinePlies), Fact::Unsupported);
-        assert_eq!(
-            view.number(NumberField::ReportedMainlineMoves),
-            Fact::Unsupported
-        );
+        assert_eq!(view.reported_count(CountUnit::FullMoves), Fact::Unsupported);
         assert_eq!(view.score(), Fact::Missing);
     }
 }

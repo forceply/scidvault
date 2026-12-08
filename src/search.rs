@@ -12,8 +12,7 @@ use chessdb::{
     },
     query::{
         BoardAtom, Cancellation, Capabilities, Eligibility, ExactPosition, Expr, MetadataAtom,
-        MoveLabels, Projection, Query, QueryError, RecordAtom, ReplayPlan, ReplayState, Sort,
-        Truth, VariationScope,
+        MoveLabels, Projection, Query, QueryError, RecordAtom, Sort, Truth, VariationScope,
     },
 };
 #[cfg(test)]
@@ -40,7 +39,7 @@ impl Capabilities for MainlineCaps {
                     | TextField::Site
                     | TextField::Round
                     | TextField::Eco
-            ) | Field::Number(NumberField::Year | NumberField::WhiteElo | NumberField::BlackElo)
+            ) | Field::Number(NumberField::Year)
                 | Field::Date
                 | Field::EventDate
                 | Field::Score
@@ -101,17 +100,22 @@ impl Capabilities for MainlineCaps {
 }
 #[derive(Clone, Copy)]
 struct NumericRange {
-    field: NumberField,
+    side: chessdb::metadata::PlayerSide,
     min: Option<u32>,
     max: Option<u32>,
 }
 impl NumericRange {
     fn from_atom(expr: &Expr<RecordAtom>) -> Option<Self> {
-        if let Expr::Atom(RecordAtom::Metadata(MetadataAtom::Number { field, min, max })) = expr
-            && matches!(field, NumberField::WhiteElo | NumberField::BlackElo)
+        if let Expr::Atom(RecordAtom::Metadata(MetadataAtom::Rating {
+            side,
+            kind,
+            min,
+            max,
+        })) = expr
+            && *kind == chessdb::metadata::RatingKind::ELO
         {
             return Some(Self {
-                field: *field,
+                side: *side,
                 min: *min,
                 max: *max,
             });
@@ -120,7 +124,7 @@ impl NumericRange {
     }
     #[inline]
     fn evaluate(self, view: &HeaderView<'_>) -> chessdb::query::Result<Truth> {
-        match view.number(self.field) {
+        match view.rating(self.side, chessdb::metadata::RatingKind::ELO) {
             Fact::Value(v) => Ok(Truth::known(
                 self.min.is_none_or(|n| v >= n) && self.max.is_none_or(|n| v <= n),
             )),
@@ -259,13 +263,13 @@ pub(crate) struct Executor<'a> {
     tree: crate::tree::TreeCursor,
     prefixes: Vec<Vec<chessdb::query::Persistence>>,
     annotation_scratch: crate::annotations::Scratch,
-    annotation_predicates: Vec<&'a chessdb::annotation::Compiled>,
-    annotation_scans: Vec<chessdb::annotation::Scan<'a>>,
+    annotation_predicates: Vec<&'a chessdb_exec::annotation::Compiled>,
+    annotation_scans: Vec<chessdb_exec::annotation::Scan<'a>>,
     annotation_results: Vec<chessdb::query::Result<Truth>>,
 }
 struct AnnotationView<'a, 'b> {
     header: &'a HeaderView<'b>,
-    predicates: &'a [&'a chessdb::annotation::Compiled],
+    predicates: &'a [&'a chessdb_exec::annotation::Compiled],
     results: &'a [chessdb::query::Result<Truth>],
 }
 impl MetadataView for AnnotationView<'_, '_> {
@@ -297,9 +301,11 @@ impl MetadataView for AnnotationView<'_, '_> {
     fn reported_count(&self, unit: CountUnit) -> Fact<chessdb::metadata::ReportedCount> {
         self.header.reported_count(unit)
     }
+}
+impl chessdb_exec::query::EvaluationView for AnnotationView<'_, '_> {
     fn annotation(
         &self,
-        p: &chessdb::annotation::Compiled,
+        p: &chessdb_exec::annotation::Compiled,
         _: &mut String,
     ) -> chessdb::query::Result<Truth> {
         let i = self
@@ -986,14 +992,18 @@ mod tests {
     #[test]
     fn numeric_specialization_retains_error_and_missing_short_circuit() {
         let names = Names::default();
-        let atom = |field| {
-            Expr::atom(RecordAtom::Metadata(MetadataAtom::Number {
-                field,
+        let atom = |side| {
+            Expr::atom(RecordAtom::Metadata(MetadataAtom::Rating {
+                side,
+                kind: chessdb::metadata::RatingKind::ELO,
                 min: Some(2000),
                 max: None,
             }))
         };
-        let q = Query::new(atom(NumberField::WhiteElo).and(atom(NumberField::BlackElo)));
+        let q = Query::new(
+            atom(chessdb::metadata::PlayerSide::White)
+                .and(atom(chessdb::metadata::PlayerSide::Black)),
+        );
         let plan = compile(&q).unwrap();
         let mut shared = Executor::shared(&plan);
         let mut auto = Executor::new(&plan);
@@ -1267,3 +1277,7 @@ mod rating_capability_tests {
         }
     }
 }
+
+use chessdb_exec::query::ReplayPlan;
+
+use chessdb_exec::query::ReplayState;

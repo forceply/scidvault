@@ -13,7 +13,7 @@ mod reference;
 #[path = "../src/tree.rs"]
 mod tree;
 use chessdb::{
-    annotation::{Compiled, Criterion, Kind, Predicate, Scope},
+    annotation::{Criterion, Kind, Predicate, Scope},
     query::{Cancellation, Truth},
     text::TextMatch,
 };
@@ -129,3 +129,5 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("]}}");
     Ok(())
 }
+
+use chessdb_exec::annotation::Compiled;

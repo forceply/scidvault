@@ -37,7 +37,9 @@ mod source;
 mod tree;
 use chessdb::{
     query::{Eligibility, ExactPosition, Expr, PageRequest, Query},
-    read::{OpeningCount, OpeningRows, OpeningStatistics, ReadDatabase, RecordStream},
+    read::{
+        Database as DatabaseContract, OpeningCount, OpeningRows, OpeningStatistics, RecordStream,
+    },
     record::{Cancel, Error, Line},
 };
 use gigachess::{
@@ -147,7 +149,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 let board = g.start.board()?;
                 writeln!(out, "S\t{}", board.to_fen()).map_err(ioerr)?;
                 line(&mut out, &g.line, board, 0, &mut 0)?;
-                Ok(())
+                Ok::<(), chessdb::record::Error>(())
+            })
+            .map_err(|e| match e {
+                chessdb::read::VisitError::Driver(e)
+                | chessdb::read::VisitError::Request(e)
+                | chessdb::read::VisitError::Visitor(e) => e,
             })?;
         } else if mode == "opening" {
             let q = Query::new(Expr::True);

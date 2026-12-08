@@ -545,7 +545,7 @@ mod intersection_tests {
     use super::*;
     #[test]
     fn intersections_match_complete_reference_pages_and_totals() {
-        use chessdb::query::PageCollector;
+        use chessdb_exec::query::PageCollector;
         let mut raw = vec![0u8; 36];
         raw[..8].copy_from_slice(b"Scid.sn\0");
         raw[14] = 3;

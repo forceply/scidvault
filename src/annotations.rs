@@ -4,9 +4,7 @@
 //! matcher remains authoritative; never expose these scope-only attachments.
 use crate::codec::{self, AnnotatedEvent, Event};
 use chessdb::{
-    annotation::{
-        AnnotationRef, Attachment, Compiled, Criterion, Kind, Placement, Scan, Scope, Value,
-    },
+    annotation::{AnnotationRef, Attachment, Criterion, Kind, Placement, Scope, Value},
     query::{Cancellation, QueryError, Result, Truth},
 };
 
@@ -197,3 +195,5 @@ fn observe(
     }
     Ok(())
 }
+
+use chessdb_exec::annotation::{Compiled, Scan};

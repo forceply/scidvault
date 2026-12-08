@@ -41,7 +41,9 @@ use chessdb::{
         BoardAtom, Cancellation, ExactPosition, Expr, PageRequest, PositionSearch, Query,
         QueryPages, RecordAtom, VariationScope, Window,
     },
-    read::{OpeningCount, OpeningRows, OpeningStatistics, ReadDatabase, SearchCount},
+    read::{
+        Database as DatabaseContract, OpeningCount, OpeningRows, OpeningStatistics, SearchCount,
+    },
     record::Cancel,
 };
 use std::{hint::black_box, path::PathBuf, time::Instant};

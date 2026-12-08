@@ -41,11 +41,20 @@ fn pack_date(d: PartialDate) -> LResult<u32> {
         | u32::from(d.month.unwrap_or(0)) << 5
         | u32::from(d.day.unwrap_or(0)))
 }
-fn pack_rating(elo: Option<u16>, record: &PlayableRecord, side: usize) -> LResult<(u16, u8)> {
+fn pack_rating(elo: Fact<u32>, record: &PlayableRecord, side: usize) -> LResult<(u16, u8)> {
     use chessdb::metadata::{RatingCategory::*, RatingSystem::*};
-    let mut stored = elo.map(|v| (v, 0));
-    if let Some(a) = &record.attributes.additional {
-        for r in &a.ratings[side] {
+    let mut stored = match elo {
+        Fact::Value(v) => Some((u16::try_from(v).map_err(|_| invalid("SCID4 rating"))?, 0)),
+        Fact::Missing | Fact::Unsupported => None,
+        Fact::Undecodable => return Err(unsupported("undecodable Elo")),
+    };
+    if let Some(d) = record
+        .attributes
+        .additional
+        .as_ref()
+        .and_then(|a| a.details.as_ref())
+    {
+        for r in d.ratings[side].facts() {
             match r.value {
                 Fact::Value(v) => {
                     let kind = match (r.kind.system, r.kind.category) {
@@ -134,11 +143,17 @@ fn account_losses(
 ) -> LResult<()> {
     let a = &record.attributes;
     let extra = a.additional.as_deref();
-    if extra.is_some_and(|m| !m.undecodable_text.is_empty()) {
+    if extra
+        .and_then(|m| m.details.as_ref())
+        .is_some_and(|d| !d.undecodable_text.is_empty())
+    {
         // Loss of source evidence is not approval to erase undecodable semantic text.
         return Err(unsupported("SCID4 undecodable text"));
     }
-    let evidence = a.provenance.is_some() || extra.is_some_and(|m| !m.provenance.is_empty());
+    let evidence = a.provenance.is_some()
+        || extra
+            .and_then(|m| m.details.as_ref())
+            .is_some_and(|d| !d.provenance.is_empty());
     let generated_count = ReportedCount {
         value: record.game.header.mainline_plies & 1023,
         unit: CountUnit::Plies,
@@ -347,7 +362,6 @@ impl EncodeScratch {
             || a.author.is_some()
             || a.round.is_some()
             || a.subround.is_some()
-            || a.moves.is_some()
             || matches!(a.time_controls, Fact::Value(_) | Fact::Undecodable)
         {
             return Err(unsupported("SCID4 supplemental record attributes"));
@@ -848,8 +862,8 @@ mod tests {
                     month: Some(2),
                     day: Some(29),
                 },
-                white_elo: Some(2400),
-                black_elo: None,
+                white_elo: Fact::Value(2400),
+                black_elo: Fact::Missing,
                 result: Fact::Missing,
                 eco: Some("B20".into()),
                 round: None,
@@ -1076,6 +1090,7 @@ mod tests {
             .additional
             .as_mut()
             .unwrap()
+            .details_mut()
             .undecodable_text
             .push(chessdb::metadata::TextField::White);
         assert!(

@@ -11,7 +11,7 @@ mod metadata_projection;
 mod ranking;
 use chessdb::{
     GameId,
-    query::{Expr, Page, PageCollector, PageRequest, Query, Snapshot, Sort},
+    query::{Expr, Page, PageRequest, Query, Snapshot, Sort},
 };
 use std::{hint::black_box, path::PathBuf, time::Instant};
 fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -123,3 +123,5 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("]}}");
     Ok(())
 }
+
+use chessdb_exec::query::PageCollector;

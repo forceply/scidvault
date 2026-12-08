@@ -42,7 +42,9 @@ use chessdb::{
         BoardAtom, Cancellation, ExactPosition, Expr, MetadataAtom, PageRequest, PositionSearch,
         Query, QueryPages, RecordAtom, VariationScope, Window,
     },
-    read::{OpeningCount, OpeningRows, OpeningStatistics, ReadDatabase, SearchCount},
+    read::{
+        Database as DatabaseContract, OpeningCount, OpeningRows, OpeningStatistics, SearchCount,
+    },
     record::Cancel,
     text::TextMatch,
 };

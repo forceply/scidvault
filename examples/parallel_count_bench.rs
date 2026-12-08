@@ -42,7 +42,7 @@ use chessdb::{
     query::{
         BoardAtom, ExactPosition, Expr, PositionSearch, Query, RecordAtom, VariationScope, Window,
     },
-    read::{ReadDatabase, SearchCount},
+    read::{Database as DatabaseContract, SearchCount},
     record::Cancel,
 };
 use std::{hint::black_box, path::PathBuf, time::Instant};

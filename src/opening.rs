@@ -8,8 +8,7 @@ use crate::{
 use chessdb::{
     GameId,
     query::{
-        Cancellation, CompiledMetadata, ExactPosition, Expr, Projection, Query, QueryError,
-        RecordAtom, Result, Truth,
+        Cancellation, ExactPosition, Expr, Projection, Query, QueryError, RecordAtom, Result, Truth,
     },
 };
 pub(crate) enum Selection {
@@ -185,3 +184,5 @@ mod tests {
         );
     }
 }
+
+use chessdb_exec::query::CompiledMetadata;

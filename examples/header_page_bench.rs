@@ -23,10 +23,7 @@ mod tree;
 use chessdb::{
     GameId,
     metadata::{DateRange, PartialDate, TextField},
-    query::{
-        Cancellation, Expr, MetadataAtom, Page, PageCollector, PageRequest, Query, RecordAtom,
-        Snapshot,
-    },
+    query::{Cancellation, Expr, MetadataAtom, Page, PageRequest, Query, RecordAtom, Snapshot},
     text::TextMatch,
 };
 use std::{hint::black_box, path::PathBuf, time::Instant};
@@ -265,3 +262,5 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("]}}");
     Ok(())
 }
+
+use chessdb_exec::query::PageCollector;

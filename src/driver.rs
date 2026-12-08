@@ -19,9 +19,9 @@ use chessdb::{
         QueryError, QueryPages, QueryWitnesses, RecordAtom, RecordKind, Snapshot, Sort, Witness,
     },
     read::{
-        Consistency, DatabaseDriver, DriverDescriptor, OpeningCount, OpeningRows,
-        OpeningStatistics, ReadDatabase, ReadRecord, ReadSession, RecordCatalogue, RecordStream,
-        SearchCount,
+        Consistency, Database as DatabaseContract, DatabaseDriver, DriverDescriptor, OpeningCount,
+        OpeningRows, OpeningStatistics, ReadRecord, RecordBrowse, RecordCatalogue, RecordRead,
+        RecordStream, SearchCount, Session as SessionContract, VisitError,
     },
     record::{Cancel, Error},
 };
@@ -109,7 +109,7 @@ pub(crate) struct Scratch {
     raw: source::Scratch,
     projection: logical_reader::Scratch,
 }
-impl ReadDatabase for Database {
+impl DatabaseContract for Database {
     type Error = Error;
     type Session<'a> = Session<'a>;
     fn read<T>(
@@ -138,8 +138,9 @@ impl ReadDatabase for Database {
             .map_err(source_error)?
     }
 }
-const PROFILES: [SupportedProfile; 10] = [
-    SupportedProfile::experimental(Profile::Read),
+const PROFILES: [SupportedProfile; 11] = [
+    SupportedProfile::experimental(Profile::RecordBrowse),
+    SupportedProfile::experimental(Profile::RecordRead),
     SupportedProfile::experimental(Profile::HeaderProjection),
     SupportedProfile::experimental(Profile::LifecycleRead),
     SupportedProfile::experimental(Profile::QueryPages),
@@ -540,10 +541,8 @@ impl Session<'_> {
         })
     }
 }
-impl ReadSession for Session<'_> {
+impl SessionContract for Session<'_> {
     type Error = Error;
-    type Scratch = Scratch;
-    type Coverage = logical_reader::Coverage;
     fn driver(&self) -> DriverDescriptor {
         DriverDescriptor::new("forceply.scidvault", "ScidVault")
     }
@@ -556,6 +555,8 @@ impl ReadSession for Session<'_> {
     fn consistency(&self) -> Consistency {
         Consistency::ImmutableByContract
     }
+}
+impl RecordBrowse for Session<'_> {
     fn supports_eligibility(&self, scope: Eligibility) -> bool {
         scope == Eligibility::Games
     }
@@ -565,6 +566,10 @@ impl ReadSession for Session<'_> {
     fn browse(&self, scope: Eligibility, request: &PageRequest) -> Result<Page> {
         self.browse_selected(scope, StateSelection::Active, request)
     }
+}
+impl RecordRead for Session<'_> {
+    type Scratch = Scratch;
+    type Coverage = logical_reader::Coverage;
     fn read_record(&self, id: GameId, scratch: &mut Scratch) -> Result<ReadRecord<Self::Coverage>> {
         if self.state(id)? != RecordState::Active {
             return Err(Error::NotFound);
@@ -581,20 +586,24 @@ impl HeaderReader for Session<'_> {
     fn max_header_batch(&self) -> NonZeroUsize {
         NonZeroUsize::new(4096).unwrap()
     }
-    fn visit_headers(
+    fn visit_headers<V: header::Visitor>(
         &self,
-        ids: &[GameId],
-        fields: &[Field],
-        visitor: &mut impl header::Visitor,
-    ) -> Result<()> {
-        self.cancel.check()?;
-        header::validate_request(self, ids, fields)?;
-        for &id in ids {
-            self.cancel.check()?;
-            let h = HeaderView::new(self.header(id)?, self.source.names());
-            visitor.header(id, header::Projection::new(fields, &h))?;
+        request: header::Request<'_>,
+        visitor: &mut V,
+    ) -> std::result::Result<(), VisitError<Error, V::Error>> {
+        request.validate(self).map_err(VisitError::Request)?;
+        self.cancel.check().map_err(VisitError::Driver)?;
+        for &id in request.ids {
+            self.cancel.check().map_err(VisitError::Driver)?;
+            let h = HeaderView::new(
+                self.header(id).map_err(VisitError::Driver)?,
+                self.source.names(),
+            );
+            visitor
+                .header(id, header::Projection::new(request.fields, &h))
+                .map_err(VisitError::Visitor)?;
         }
-        self.cancel.check()
+        self.cancel.check().map_err(VisitError::Driver)
     }
 }
 impl RecordIdentityInspection for Session<'_> {
@@ -839,26 +848,40 @@ impl DatabaseDriver for Driver {
     }
 }
 impl RecordStream for Session<'_> {
-    fn stream_records(
+    type Coverage = logical_reader::Coverage;
+    fn stream_records<V>(
         &self,
         scope: Eligibility,
-        mut visit: impl FnMut(ReadRecord<Self::Coverage>) -> Result<()>,
-    ) -> Result<RecordCatalogue> {
-        selection(scope)?;
-        self.cancel.check()?;
+        mut visit: impl FnMut(ReadRecord<Self::Coverage>) -> std::result::Result<(), V>,
+    ) -> std::result::Result<RecordCatalogue, VisitError<Error, V>> {
+        selection(scope).map_err(VisitError::Request)?;
+        self.cancel.check().map_err(VisitError::Driver)?;
         let mut catalogue = RecordCatalogue::default();
-        let mut reader = self.source.sequential(1 << 20).map_err(source_error)?;
+        let mut reader = self
+            .source
+            .sequential(1 << 20)
+            .map_err(source_error)
+            .map_err(VisitError::Driver)?;
         let mut scratch = logical_reader::Scratch::default();
         for i in 0..self.source.len() {
-            self.cancel.check()?;
+            self.cancel.check().map_err(VisitError::Driver)?;
             let id = GameId(i as u64);
-            let h = self.source.header(i).ok_or(Error::NotFound)?;
+            let h = self
+                .source
+                .header(i)
+                .ok_or(Error::NotFound)
+                .map_err(VisitError::Driver)?;
             let state = HeaderView::new(h, self.source.names()).state();
-            catalogue.observe_state(Some(RecordKind::Game), state)?;
+            catalogue
+                .observe_state(Some(RecordKind::Game), state)
+                .map_err(VisitError::Driver)?;
             if state != RecordState::Active {
                 continue;
             }
-            let body = reader.record_bytes(i).map_err(source_error)?;
+            let body = reader
+                .record_bytes(i)
+                .map_err(source_error)
+                .map_err(VisitError::Driver)?;
             let (record, coverage) = logical_reader::project(
                 id,
                 self.snapshot,
@@ -867,15 +890,17 @@ impl RecordStream for Session<'_> {
                 body,
                 &mut scratch,
                 self.cancel,
-            )?;
+            )
+            .map_err(VisitError::Driver)?;
             visit(ReadRecord {
                 record,
                 coverage,
                 state,
-            })?;
-            catalogue.delivered()?;
+            })
+            .map_err(VisitError::Visitor)?;
+            catalogue.delivered().map_err(VisitError::Driver)?;
         }
-        self.cancel.check()?;
+        self.cancel.check().map_err(VisitError::Driver)?;
         Ok(catalogue)
     }
 }
@@ -1272,8 +1297,8 @@ mod tests {
                     month: Some(2),
                     day: Some(29),
                 },
-                white_elo: Some(2400),
-                black_elo: None,
+                white_elo: Fact::Value(2400),
+                black_elo: Fact::Missing,
                 result: Fact::Value(Score::Draw),
                 eco: Some("B20".into()),
                 round: None,
@@ -1433,7 +1458,15 @@ mod tests {
                 expected.header.id = GameId(0);
                 assert_eq!(r.record.game, expected);
                 let extra = r.record.attributes.additional.as_ref().unwrap();
-                assert!(extra.ratings.iter().all(Vec::is_empty));
+                assert!(
+                    extra
+                        .details
+                        .as_ref()
+                        .unwrap()
+                        .ratings
+                        .iter()
+                        .all(|r| r.values().is_empty())
+                );
                 assert_eq!(
                     chessdb::metadata::MetadataView::rating(
                         &r.record,
@@ -1542,6 +1575,7 @@ mod tests {
                 );
                 struct Visitor(Vec<GameId>);
                 impl header::Visitor for Visitor {
+                    type Error = Error;
                     fn header<V: chessdb::metadata::MetadataView>(
                         &mut self,
                         id: GameId,
@@ -1658,20 +1692,31 @@ mod tests {
                 assert_eq!(resumed.rows[0].id, GameId(2));
                 assert!(resumed.page.next.is_none());
                 let mut ids = Vec::new();
-                let c = s.stream_records(Eligibility::Games, |r| {
-                    ids.push(r.record.game.header.id);
-                    Ok(())
-                })?;
+                let c = s
+                    .stream_records(Eligibility::Games, |r| {
+                        ids.push(r.record.game.header.id);
+                        Ok::<(), Error>(())
+                    })
+                    .map_err(|e| match e {
+                        VisitError::Driver(e) | VisitError::Request(e) | VisitError::Visitor(e) => {
+                            e
+                        }
+                    })?;
                 assert_eq!(ids, [GameId(0), GameId(2)]);
                 assert_eq!(c.active.games, 2);
                 assert_eq!(c.marked_deleted.games, 1);
                 assert_eq!(c.selected, 2);
                 let mut visitor = Visitor(vec![]);
                 s.visit_headers(
-                    &[GameId(2), GameId(0), GameId(2)],
-                    &[Field::Text(TextField::White)],
+                    header::Request::indexed(
+                        &[GameId(2), GameId(0), GameId(2)],
+                        &[Field::Text(TextField::White)],
+                    ),
                     &mut visitor,
-                )?;
+                )
+                .map_err(|e| match e {
+                    VisitError::Driver(e) | VisitError::Request(e) | VisitError::Visitor(e) => e,
+                })?;
                 assert_eq!(visitor.0, [GameId(2), GameId(0), GameId(2)]);
                 Ok(p)
             })
