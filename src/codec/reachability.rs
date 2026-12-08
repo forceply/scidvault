@@ -85,45 +85,7 @@ impl Certified {
         scratch: &mut Scratch,
         stop: Option<&dyn Fn() -> bool>,
     ) -> super::Result<()> {
-        if header.flags() & 8 != 0 {
-            return Ok(());
-        }
-        let mut valid = false;
-        let mut previous = 0xffffu16;
-        let mut summary = [0u8; 9];
-        scan_cancelable(body, scratch, stop, |event| match event {
-            Event::Start { board, .. } => valid = *board == Board::startpos(),
-            Event::Move {
-                board, depth: 0, ..
-            } if valid => {
-                let next = mask(board);
-                let removed = previous & !next;
-                if next & !previous != 0 || removed.count_ones() > 1 {
-                    valid = false;
-                    return;
-                }
-                if removed != 0 {
-                    let n = usize::from(summary[0]);
-                    if n >= 16 {
-                        valid = false;
-                        return;
-                    }
-                    summary[1 + n / 2] |=
-                        (removed.trailing_zeros() as u8) << if n.is_multiple_of(2) { 4 } else { 0 };
-                    summary[0] += 1;
-                    previous = next;
-                }
-            }
-            _ => {}
-        })?;
-        let raw = header.home_pawn_data();
-        if valid
-            && summary[0] == raw[0]
-            && (0..usize::from(raw[0])).all(|i| {
-                let shift = if i.is_multiple_of(2) { 4 } else { 0 };
-                (summary[1 + i / 2] >> shift) & 15 == (raw[1 + i / 2] >> shift) & 15
-            })
-        {
+        if verify_signature(header, body, scratch, stop)? {
             let bit = 1u64 << (id % 64);
             let word = self
                 .bits
@@ -135,6 +97,14 @@ impl Certified {
             }
         }
         Ok(())
+    }
+    /// Split the existing final allocation into disjoint word-aligned
+    /// ranges. No copied bitmaps or shared mutable words.
+    pub fn words_mut(&mut self) -> &mut [u64] {
+        &mut self.bits
+    }
+    pub fn recount(&mut self) {
+        self.count = self.bits.iter().map(|w| w.count_ones() as usize).sum();
     }
     // Only exact unbounded mainline membership may use the positive proof.
     pub fn membership(&self, id: usize, h: IndexRecord<'_>, probe: Probe) -> Option<bool> {
@@ -153,6 +123,52 @@ impl Certified {
         self.contains(id) && !probe.permits(h.home_pawn_data())
     }
 }
+pub(crate) fn verify_signature(
+    header: IndexRecord<'_>,
+    body: &[u8],
+    scratch: &mut Scratch,
+    stop: Option<&dyn Fn() -> bool>,
+) -> super::Result<bool> {
+    if header.flags() & 8 != 0 {
+        return Ok(false);
+    }
+    let mut valid = false;
+    let mut previous = 0xffffu16;
+    let mut summary = [0u8; 9];
+    scan_cancelable(body, scratch, stop, |event| match event {
+        Event::Start { board, .. } => valid = *board == Board::startpos(),
+        Event::Move {
+            board, depth: 0, ..
+        } if valid => {
+            let next = mask(board);
+            let removed = previous & !next;
+            if next & !previous != 0 || removed.count_ones() > 1 {
+                valid = false;
+                return;
+            }
+            if removed != 0 {
+                let n = usize::from(summary[0]);
+                if n >= 16 {
+                    valid = false;
+                    return;
+                }
+                summary[1 + n / 2] |=
+                    (removed.trailing_zeros() as u8) << if n.is_multiple_of(2) { 4 } else { 0 };
+                summary[0] += 1;
+                previous = next;
+            }
+        }
+        _ => {}
+    })?;
+    let raw = header.home_pawn_data();
+    Ok(valid
+        && summary[0] == raw[0]
+        && (0..usize::from(raw[0])).all(|i| {
+            let shift = if i.is_multiple_of(2) { 4 } else { 0 };
+            (summary[1 + i / 2] >> shift) & 15 == (raw[1 + i / 2] >> shift) & 15
+        }))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

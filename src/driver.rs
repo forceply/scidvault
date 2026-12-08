@@ -211,7 +211,19 @@ impl Session<'_> {
     /// Explicit full physical validation; mismatched/custom rows remain
     /// unpruned, malformed bodies fail preparation without publishing.
     pub fn prepare_reachability(&self, max_bytes: usize) -> Result<()> {
+        self.prepare_reachability_with_workers(max_bytes, 1)
+    }
+    /// Experimental bounded parallel preparation. Disjoint bitmap words
+    /// are filled in place, and no certificate is published on any failure.
+    pub fn prepare_reachability_with_workers(
+        &self,
+        max_bytes: usize,
+        workers: usize,
+    ) -> Result<()> {
         self.cancel.check()?;
+        if !(1..=8).contains(&workers) {
+            return Err(Error::Invalid("parallel worker count must be 1..8".into()));
+        }
         let fits = |a: &crate::codec::reachability::Certified| {
             if a.bytes() <= max_bytes {
                 Ok(())
@@ -237,19 +249,94 @@ impl Session<'_> {
         let mut certified =
             crate::codec::reachability::Certified::new(self.source.len(), max_bytes)
                 .map_err(map)?;
-        let mut reader = self.source.sequential(1 << 20).map_err(source_error)?;
-        let mut scratch = crate::codec::Scratch::default();
-        let stop = || self.cancel.check().is_err();
-        for i in 0..self.source.len() {
-            self.cancel.check()?;
-            let h = self.source.header(i).ok_or(Error::NotFound)?;
-            if h.flags() & 8 != 0 {
-                continue;
+        if workers == 1 || self.source.len() <= 64 {
+            let mut reader = self.source.sequential(1 << 20).map_err(source_error)?;
+            let mut scratch = crate::codec::Scratch::default();
+            let stop = || self.cancel.check().is_err();
+            for i in 0..self.source.len() {
+                self.cancel.check()?;
+                let h = self.source.header(i).ok_or(Error::NotFound)?;
+                if h.flags() & 8 != 0 {
+                    continue;
+                }
+                let body = reader.record_bytes(i).map_err(source_error)?;
+                certified
+                    .verify(i, h, body, &mut scratch, Some(&stop))
+                    .map_err(map)?;
             }
-            let body = reader.record_bytes(i).map_err(source_error)?;
-            certified
-                .verify(i, h, body, &mut scratch, Some(&stop))
-                .map_err(map)?;
+        } else {
+            // Share the admission gate with expensive parallel query counts.
+            let _parallel = self.parallel_lock.try_lock().map_err(|e| match e {
+                TryLockError::WouldBlock => Error::Busy,
+                TryLockError::Poisoned(_) => Error::Internal("parallel admission lock".into()),
+            })?;
+            let words = certified.words_mut();
+            let chunk = words.len().div_ceil(workers);
+            let stop = || self.cancel.check().is_err();
+            let stop = &stop;
+            std::thread::scope(|scope| -> Result<()> {
+                let mut handles = Vec::new();
+                handles
+                    .try_reserve_exact(workers)
+                    .map_err(|_| Error::ResourceLimit)?;
+                let mut spawn_error = None;
+                for (part, words) in words.chunks_mut(chunk).enumerate() {
+                    let start_word = part * chunk;
+                    match std::thread::Builder::new()
+                        .stack_size(2 << 20)
+                        .spawn_scoped(scope, move || -> Result<()> {
+                            let mut reader =
+                                self.source.sequential(1 << 20).map_err(source_error)?;
+                            let mut scratch = crate::codec::Scratch::default();
+                            for (j, word) in words.iter_mut().enumerate() {
+                                let start = (start_word + j) * 64;
+                                for i in start..(start + 64).min(self.source.len()) {
+                                    self.cancel.check()?;
+                                    let h = self.source.header(i).ok_or(Error::NotFound)?;
+                                    if h.flags() & 8 != 0 {
+                                        continue;
+                                    }
+                                    let body = reader.record_bytes(i).map_err(source_error)?;
+                                    if crate::codec::reachability::verify_signature(
+                                        h,
+                                        body,
+                                        &mut scratch,
+                                        Some(stop),
+                                    )
+                                    .map_err(map)?
+                                    {
+                                        *word |= 1u64 << (i % 64);
+                                    }
+                                }
+                            }
+                            self.cancel.check()?;
+                            Ok(())
+                        }) {
+                        Ok(h) => handles.push(h),
+                        Err(e) => {
+                            spawn_error = Some(Error::Unavailable(e.to_string()));
+                            break;
+                        }
+                    }
+                }
+                let mut result = Ok(());
+                for h in handles {
+                    let r = h.join().unwrap_or_else(|_| {
+                        Err(Error::Internal(
+                            "parallel verification worker panicked".into(),
+                        ))
+                    });
+                    if result.is_ok() {
+                        result = r;
+                    }
+                }
+                self.cancel.check()?;
+                if let Some(e) = spawn_error {
+                    return Err(e);
+                }
+                result
+            })?;
+            certified.recount();
         }
         self.cancel.check()?;
         self.reachability
@@ -1029,6 +1116,70 @@ mod tests {
         },
     };
     #[test]
+    fn parallel_preparation_matches_every_certificate_and_discards_failures() {
+        let tmp = Temp(std::env::temp_dir().join(format!(
+            "scidvault-parallel-prepare-{}-{}",
+            std::process::id(),
+            NEXT.fetch_add(1, Ordering::Relaxed)
+        )));
+        let g = game();
+        let cancel = Cancel::default();
+        crate::codec::logical_writer::create4(&tmp.0, (0..193).map(|_| Ok(&g)), &cancel).unwrap();
+        let p = tmp.0.join("database.si4");
+        let limits = source::Limits {
+            index_bytes: 1 << 20,
+            name_bytes: 1 << 20,
+        };
+        let mut raw = std::fs::read(&p).unwrap();
+        raw[182 + 64 * 47 + 8] |= 8; // deleted
+        raw[182 + 128 * 47 + 38] ^= 1; // mismatched native signature
+        std::fs::write(&p, &raw).unwrap();
+        let serial = Database::open(&p, limits).unwrap();
+        serial
+            .read(&cancel, |s| s.prepare_reachability(32))
+            .unwrap();
+        let expected = serial.reachability.get().unwrap();
+        for w in [2, 4, 8] {
+            let db = Database::open(&p, limits).unwrap();
+            db.read(&cancel, |s| {
+                assert_eq!(
+                    s.prepare_reachability_with_workers(31, w),
+                    Err(Error::ResourceLimit)
+                );
+                assert_eq!(s.reachability_info(), None);
+                {
+                    let _guard = db.parallel_lock.lock().unwrap();
+                    assert_eq!(s.prepare_reachability_with_workers(32, w), Err(Error::Busy));
+                }
+                s.prepare_reachability_with_workers(32, w)
+            })
+            .unwrap();
+            let actual = db.reachability.get().unwrap();
+            assert_eq!(actual.count(), expected.count());
+            for i in 0..193 {
+                assert_eq!(
+                    actual.contains(i),
+                    expected.contains(i),
+                    "record {i} workers {w}"
+                );
+            }
+        }
+        assert!(!expected.contains(64));
+        assert!(!expected.contains(128));
+        raw[182 + 65 * 47 + 4..182 + 65 * 47 + 6].copy_from_slice(&1u16.to_be_bytes());
+        std::fs::write(&p, raw).unwrap();
+        let bad = Database::open(&p, limits).unwrap();
+        bad.read(&cancel, |s| {
+            let expected = s.prepare_reachability(32);
+            assert!(expected.is_err());
+            assert_eq!(s.reachability_info(), None);
+            assert_eq!(s.prepare_reachability_with_workers(32, 4), expected);
+            assert_eq!(s.reachability_info(), None);
+            Ok(())
+        })
+        .unwrap();
+    }
+    #[test]
     fn parallel_count_preserves_errors_and_cancellation() {
         let tmp = Temp(std::env::temp_dir().join(format!(
             "scidvault-parallel-error-{}-{}",
@@ -1281,6 +1432,16 @@ mod tests {
                 let mut expected = g.game.clone();
                 expected.header.id = GameId(0);
                 assert_eq!(r.record.game, expected);
+                let extra = r.record.attributes.additional.as_ref().unwrap();
+                assert!(extra.ratings.iter().all(Vec::is_empty));
+                assert_eq!(
+                    chessdb::metadata::MetadataView::rating(
+                        &r.record,
+                        chessdb::metadata::PlayerSide::White,
+                        chessdb::metadata::RatingKind::ELO
+                    ),
+                    Fact::Value(2400)
+                );
                 // Native-to-native logical export without stripping attributes
                 // or cloning the move tree. The destination receives a new ID;
                 // source provenance loss is explicitly authorized and counted.

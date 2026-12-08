@@ -27,7 +27,7 @@ if [[ "${COMPARE_BRETT:-1}" == 1 ]]; then
 fi
 cp scripts/comparison/scidtopgn.rs "$work/scidtopgn/crates/scidtopgn/examples/scidvault_compare.rs"
 cp scripts/comparison/chess-scid-rw.rs "$work/chess-scid-rw/examples/scidvault_compare.rs"
-cargo build --release --locked --example physical_bench --example postings_bench --example calendar_bench --example header_page_bench --example ranked_page_bench --example annotation_membership_bench --example session_page_bench --example fused_search_bench --example home_pawn_pruning_bench --example reachability_session_bench --example opening_prefix_bench --example opening_filter_bench --example unprepared_query_bench --example parallel_count_bench
+cargo build --release --locked --example physical_bench --example postings_bench --example calendar_bench --example header_page_bench --example ranked_page_bench --example annotation_membership_bench --example session_page_bench --example fused_search_bench --example home_pawn_pruning_bench --example reachability_session_bench --example opening_prefix_bench --example opening_filter_bench --example unprepared_query_bench --example parallel_count_bench --example parallel_prepare_bench
 if [[ "${COMPARE_BRETT:-1}" == 1 ]]; then
   (cd "$work/brett" && cargo build --release --locked --example scidvault_compare --example scidvault_postings)
 fi
@@ -76,6 +76,7 @@ PY
   "$root/target/release/examples/opening_prefix_bench" "$work/corpus-$n.si4" > "evidence/opening-prefix-$n.json"
   "$root/target/release/examples/opening_filter_bench" "$work/corpus-$n.si4" > "evidence/opening-filter-$n.json"
   "$root/target/release/examples/parallel_count_bench" "$work/corpus-$n.si4" 21 > "evidence/parallel-count-$n.json"
+  "$root/target/release/examples/parallel_prepare_bench" "$work/corpus-$n.si4" 21 > "evidence/parallel-prepare-$n.json"
   if [[ "$n" == 100000 ]]; then
     # Independent binaries, identical compiler/flags, same scoped query
     # harness, A/A2/B. Do not infer absence of regression from a same-binary

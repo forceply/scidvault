@@ -400,7 +400,10 @@ pub(crate) fn project(
     {
         let kind = rating_kind((raw >> 12) as u8).ok_or_else(|| corrupt("SCID rating type"))?;
         let value = raw & 0xfff;
-        if value != 0 {
+        // Header is the single authority for ordinary Elo. Retain only
+        // non-Elo values here; avoid one redundant vector allocation per
+        // rated player and prepare for ChessDB's revised invariant.
+        if value != 0 && kind != chessdb::metadata::RatingKind::ELO {
             extra.ratings[side].push(Rating {
                 kind,
                 value: Fact::Value(u32::from(value)),

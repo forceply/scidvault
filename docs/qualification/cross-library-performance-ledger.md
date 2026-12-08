@@ -358,3 +358,53 @@ and independent unprepared-path regressions. Do not equate eight
 logical CPUs with eight-fold speedup. Transfer experiment principles
 to ChessDB, CBVault, PlyByte; inspect existing bounded worker
 execution before adding anything.
+
+## F15: parallel validation directly into the final bitmap
+
+Keep the serial default and explicit 1..8 worker preparation experiment.
+One final budgeted bitmap allocation split into disjoint word-aligned
+slices; no per-worker copies, atomics, merge buffer or second evaluator.
+Both modes share verify_signature. Worker-local windows/decoder scratch;
+parallel preparation shares the per-handle admission gate with parallel
+count. Ordered joins, cancellation, failure discards entire provisional
+bitmap, publish only after complete validation. Tests compare every bit
+across 193 records, deleted and wrong-summary cases, 2/4/8 workers,
+insufficient bitmap budget, busy admission and malformed body failure.
+Local 1339 real records, 21 rotated rounds with fresh handles (opening
+excluded, scoped preparation included): 1/2/4/8 workers
+14.6969/8.9674/6.6660/5.7210 ms; 168 B retained in every case,
+1339 certified, initial/e4 counts 1339/267 identical. Actual RSS,
+during-work cancellation, large corpus and cross-platform scaling remain
+open. Existing F14 independent correctness/runtime at 6138fb6 passed.
+No automatic policy.
+
+## F16: metadata authority and sparse coverage
+
+ChessDB review-remediation 646e954 rejects inline scalar metadata
+prototype 8cb7935: PlayableRecord 672->712 B, scalar-only stream
+allocations 100000->0 and latency -19.63%, but bare bulk +7.72%
+(first measurement; repeat inconclusive). Agree with no premature
+adoption. Preserve native physical layout independently of owned
+Rust representation; evaluate borrowed exchange and compact optional
+scalar payload. ScidVault native typed selected-field metadata requires
+zero allocator calls in historical 1339 fixture; see metadata review.
+
+Concrete duplicate Elo defect under old pin: logical_reader was
+copying ordinary Elo into Header and AdditionalMetadata.ratings.
+Remove redundant supplemental Elo entry; canonical owned rating
+still resolves to Header. Local test asserts no supplemental
+vectors for Elo-only record and rating remains 2400; export/reopen
+parity. No measured allocation/throughput claim beyond avoiding
+redundant pushes. Further issue: native rating(word,kind) reports
+Missing for a known nonstored kind, while old owned AdditionalMetadata
+rating() maps absent vector entry to Unsupported. Review native
+coverage for arbitrary unknown/custom kinds as well (native currently
+returns Missing on nonmatching known raw rating). Need compact rating
+domain/coverage and one value authority, with explicit states;
+do not fill every absent kind with heap-backed vector elements merely
+to preserve facts. Unknown/malformed raw rating must not be treated
+as absent; owned projection currently refuses these. Re-audit all
+facts during official ChessDB migration, including date, count and
+text. Generalized accessor implemented in ChessDB 6c7d7e4; retain
+current dependency until owner approves official release. Do not
+patch candidate branch or introduce compatibility aliases.
