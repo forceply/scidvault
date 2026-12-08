@@ -53,6 +53,7 @@ def main():
             try:
                 result.update(json.loads(r.stdout.strip().splitlines()[-1]))
                 result["peak_rss_kib"]=int(rss.read_text().strip())
+                result["total_ns"]=result["open_ns"]+result["scan_ns"]
             except Exception as ex:result["error"]=str(ex)
         else:result["error"]=r.stderr[-3000:]
         return result
@@ -73,6 +74,9 @@ def main():
         save()
         if arm in ("A","A2","B","official"):
             assert arm in admitted,(arm,v,expected)
+    report["admitted"]=list(admitted)
+    report["excluded"]={arm:report["verification"][arm].get("error","not admitted") for arm in arms if arm not in admitted}
+    save()
     rng=random.Random(198960)
     for round_no in range(5):
         order=list(admitted)*(a.samples//5);rng.shuffle(order)
@@ -86,7 +90,7 @@ def main():
 
     for arm in admitted:
         report["summary"][arm]={}
-        for key in ("open_ns","scan_ns","peak_rss_kib"):
+        for key in ("open_ns","scan_ns","total_ns","peak_rss_kib"):
             values=sorted(x[key] for x in report["samples"] if x["arm"]==arm)
             assert len(values)==a.samples
             report["summary"][arm][key]={"median":statistics.median(values),

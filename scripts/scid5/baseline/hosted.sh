@@ -18,10 +18,12 @@ mkdir -p evidence
 git rev-parse HEAD > evidence/scidvault-revision.txt
 fetch() {
     local repo="$1" rev="$2" dest="$3"
-    git init -q "$dest"
-    git -C "$dest" fetch --depth=1 "https://github.com/$repo.git" "$rev"
-    git -C "$dest" checkout --detach FETCH_HEAD
-    test "$(git -C "$dest" rev-parse HEAD)" = "$rev"
+    # Explicit propagation is required even when called inside an
+    # optional competitor's conditional shell context.
+    git init -q "$dest" || return
+    git -C "$dest" fetch --depth=1 "https://github.com/$repo.git" "$rev" || return
+    git -C "$dest" checkout --detach FETCH_HEAD || return
+    test "$(git -C "$dest" rev-parse HEAD)" = "$rev" || return
     printf '%s %s\n' "$repo" "$rev" >> "$root/evidence/reference-revisions.txt"
 }
 fetch benini/scid 4a0d935680980ef135db089d7292bac18f76b1ca "$work/scid"
@@ -102,24 +104,28 @@ build_rust() {
     mkdir -p "$work/rust-other/examples"
     cp scripts/scid5/baseline/rust_other.rs "$work/rust-other/examples/scidvault_si5.rs"
     (cd "$work/rust-other" && cargo build --release --locked --no-default-features --example scidvault_si5) || return
-    test -x "$work/rust-other/target/release/examples/scidvault_si5"
+    test -x "$work/rust-other/target/release/examples/scidvault_si5" || return
+    sha256sum "$work/rust-other/target/release/examples/scidvault_si5" >> evidence/optional-binaries.sha256
 }
 build_java() {
     fetch asdfjkl/jfxchess 53ae3df62f217fd67cd208cca067dc93dd9376c4 "$work/java" || return
     export PATH="$JAVA_HOME/bin:$PATH"
     java -version || return
-    (cd "$work/java" && mvn -B -DskipTests compile dependency:build-classpath -Dmdep.outputFile="$work/java-cp.txt") || return
+    (cd "$work/java" && mvn -B -DskipTests compile org.apache.maven.plugins:maven-dependency-plugin:3.8.1:build-classpath -Dmdep.outputFile="$work/java-cp.txt") || return
     cp="$work/java/target/classes:$(cat "$work/java-cp.txt")"
     mkdir -p "$work/java-adapter"
     javac -cp "$cp" -d "$work/java-adapter" scripts/scid5/baseline/JfxBaseline.java || return
-    printf '%s' "$cp:$work/java-adapter" > "$work/java-runtime-cp.txt"
+    printf '%s' "$cp:$work/java-adapter" > "$work/java-runtime-cp.txt" || return
+    sha256sum "$work/java-adapter/JfxBaseline.class" >> evidence/optional-binaries.sha256 || return
+    (cd "$work/java/target/classes" && find . -type f -print0 | sort -z | xargs -0 sha256sum) > evidence/jfxchess-classes.sha256
 }
 build_qt() {
     fetch gillesmaire/mychessbaselib 99d52203848f5829fc412c61c781212ed93e1676 "$work/qt" || return
     mkdir -p "$work/qt-build"
     (cd "$work/qt-build" && qmake6 "$work/qt/lib/lib.pro" CONFIG+=release && make -j2) || return
     c++ -O3 -DNDEBUG -std=c++20 -I"$work/qt/lib" $(pkg-config --cflags Qt6Widgets) scripts/scid5/baseline/official.cpp -L"$work/qt-build" -Wl,-rpath,"$work/qt-build" -lQtScid $(pkg-config --libs Qt6Widgets) -pthread -o "$work/qt-bench" || return
-    test -x "$work/qt-bench"
+    test -x "$work/qt-bench" || return
+    sha256sum "$work/qt-bench" "$work/qt-build/libQtScid.so" >> evidence/optional-binaries.sha256
 }
 build_libscid() {
     fetch bahmanm/libscid ca7a9c4e9a8aafd57a1f733ef3bdfbc19ece7473 "$work/libscid" || return
@@ -131,7 +137,8 @@ target_link_libraries(scidvault_libscid_bench PRIVATE LibScid::LibScid)
 CMAKE
     cmake -S "$work/libscid/capi" -B "$work/libscid-build" -DCMAKE_BUILD_TYPE=Release -DLIBSCID_SOURCE_ROOT="$work/libscid" -DBUILD_TESTING=OFF -DBUILD_SHARED_LIBS=ON -DLIBSCID_INSTALL=OFF || return
     cmake --build "$work/libscid-build" --target scidvault_libscid_bench --parallel 2 || return
-    test -x "$work/libscid-build/scidvault_libscid_bench"
+    test -x "$work/libscid-build/scidvault_libscid_bench" || return
+    sha256sum "$work/libscid-build/scidvault_libscid_bench" "$work/libscid-build/libscid.so" >> evidence/optional-binaries.sha256
 }
 argv_json(){ "$py" -c 'import json,sys;print(json.dumps(sys.argv[1:]))' "$@"; }
 if [[ "$mode" == alternatives ]]; then
@@ -139,7 +146,7 @@ if [[ "$mode" == alternatives ]]; then
         others+=(--other "chess-scid-rw=$(argv_json "$work/rust-other/target/release/examples/scidvault_si5")")
     fi
     if attempt jfxchess build_java; then
-        others+=(--other "jfxchess=$(argv_json java -Xmx4096m -cp "$(cat "$work/java-runtime-cp.txt")" JfxBaseline)")
+        others+=(--other "jfxchess=$(argv_json "$JAVA_HOME/bin/java" -Xmx4096m -cp "$(cat "$work/java-runtime-cp.txt")" JfxBaseline)")
     fi
     if attempt qt-scid build_qt; then
         qt+=(--other "qt-scid=$(argv_json "$work/qt-bench")")
