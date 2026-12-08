@@ -28,6 +28,9 @@ impl Capabilities for MainlineCaps {
         crate::annotations::supports(p)
     }
     fn field(&self, f: Field) -> bool {
+        if let Field::Rating(_, kind) = f {
+            return crate::metadata_projection::supports_rating(kind);
+        }
         matches!(
             f,
             Field::Text(
@@ -42,7 +45,6 @@ impl Capabilities for MainlineCaps {
                 | Field::EventDate
                 | Field::Score
                 | Field::EcoCode
-                | Field::Rating(..)
                 | Field::ReportedCount(CountUnit::Plies)
         )
     }
@@ -1228,6 +1230,38 @@ mod tests {
                             }
                         }
                     }
+                }
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod rating_capability_tests {
+    use super::*;
+    use chessdb::metadata::{PlayerSide, RatingCategory, RatingKind, RatingSystem};
+    #[test]
+    fn rating_capabilities_follow_native_domain() {
+        for side in [PlayerSide::White, PlayerSide::Black] {
+            for system in [
+                RatingSystem::Elo,
+                RatingSystem::Generic,
+                RatingSystem::Iccf,
+                RatingSystem::Uscf,
+                RatingSystem::Dwz,
+                RatingSystem::Ecf,
+            ] {
+                for category in [
+                    RatingCategory::Unspecified,
+                    RatingCategory::Classical,
+                    RatingCategory::Rapid,
+                    RatingCategory::Blitz,
+                    RatingCategory::Correspondence,
+                ] {
+                    let kind = RatingKind { system, category };
+                    let expected = (0..=6)
+                        .any(|code| crate::metadata_projection::rating_kind(code) == Some(kind));
+                    assert_eq!(MainlineCaps.field(Field::Rating(side, kind)), expected);
                 }
             }
         }

@@ -1,0 +1,14 @@
+url=https://downloads.sourceforge.net/project/scidvspc/source/scid_vs_pc-4.27.tgz
+sha256=696375c38e9d396ed53000acf21baf52c002b64de08084ba059e7504cf64f953
+6a05d80d18cbd328da53bf584648eb5907138e7a
+rustc 1.97.1 (8bab26f4f 2026-07-14)
+binary: rustc
+commit-hash: 8bab26f4f68e0e26f0bb7960be334d5b520ea452
+commit-date: 2026-07-14
+host: x86_64-unknown-linux-gnu
+release: 1.97.1
+LLVM version: 22.1.6
+g++ (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0
+Copyright (C) 2023 Free Software Foundation, Inc.
+This is free software; see the source for copying conditions.  There is NO
+warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.

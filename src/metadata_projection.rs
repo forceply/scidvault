@@ -123,7 +123,21 @@ pub(crate) fn rating_kind(kind: u8) -> Option<RatingKind> {
     };
     Some(RatingKind { system, category })
 }
+// Native rating coverage is a property of the format, not the row.
+// Keep the mapping independent of ChessDB's eventual owned representation.
+#[inline]
+pub(crate) fn supports_rating(kind: RatingKind) -> bool {
+    use RatingCategory::{Rapid, Unspecified};
+    use RatingSystem::*;
+    matches!(
+        (kind.system, kind.category),
+        (Elo | Generic | Iccf | Uscf | Dwz | Ecf, Unspecified) | (Generic, Rapid)
+    )
+}
 fn rating(word: u16, kind: RatingKind) -> Fact<u32> {
+    if !supports_rating(kind) {
+        return Fact::Unsupported;
+    }
     let value = word & 0xfff;
     match rating_kind((word >> 12) as u8) {
         None => Fact::Undecodable,
@@ -254,6 +268,31 @@ mod tests {
         }
         assert_eq!(elo(2400 | (7 << 12)), Fact::Undecodable);
         assert_eq!(elo(0), Fact::Missing);
+    }
+    #[test]
+    fn supported_rating_domain_is_not_inferred_from_row_values() {
+        use RatingCategory::*;
+        use RatingSystem::*;
+        for system in [Elo, Generic, Iccf, Uscf, Dwz, Ecf] {
+            for category in [Unspecified, Classical, Rapid, Blitz, Correspondence] {
+                let kind = RatingKind { system, category };
+                let native = (0..=6).find(|&code| rating_kind(code) == Some(kind));
+                assert_eq!(supports_rating(kind), native.is_some());
+                for code in 0..=15u16 {
+                    for value in [0, 1, 2400, 4000, 4001, 4095] {
+                        let expected = match native {
+                            None => Fact::Unsupported,
+                            Some(_) if code > 6 || value > 4000 => Fact::Undecodable,
+                            Some(k) if u16::from(k) == code && value != 0 => {
+                                Fact::Value(u32::from(value))
+                            }
+                            Some(_) => Fact::Missing,
+                        };
+                        assert_eq!(rating(code << 12 | value, kind), expected);
+                    }
+                }
+            }
+        }
     }
     #[test]
     fn complete_native_eco_text_and_scheme() {

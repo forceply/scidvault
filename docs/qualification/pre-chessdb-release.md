@@ -232,3 +232,20 @@ dossier v0.1-preintegration.md consolidates actual capability, strict
 loss, resource and evidence boundaries. It supersedes historical
 "not run" statements in earlier investigation notes, not the active
 OpenSpec's final release requirements.
+
+
+## Recovered Scid vs. PC and 25k writer acceptance
+48102639907 passed actual Scid vs. PC 4.27 standalone writer and reader
+on authored 5 and generated rich 1000, independent physical, logical
+and cross-copy semantic comparisons; 241448 moves, 51888 variations,
+177240 comments, 184205 NAGs. No reported-count losses, source and
+output hashes unchanged after reopen. Native copy receipt explicitly
+approves only opaque source evidence replacement. Actual GUI and
+private data not tested.
+48099904722: all five 25k ScidVault copy outputs independently equal,
+median 448.877 ms, 10940 KiB peak RSS, 7263567 bytes; ordinary 1k and
+rich 1k also passed seven repetitions each. Brett 25k outputs differ
+in comments on 134 games per sample; rich fails at piece-list lookup.
+Do not rank unequal pipelines. Latest own-bound change passed independent
+SCID4 run 48101825651, with exact raw index-summary and header parity
+on 3005 authored/rich/heldout fresh creations. All raw evidence retained.
