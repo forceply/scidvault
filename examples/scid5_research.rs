@@ -165,6 +165,17 @@ fn export(session: &mut source5::Session<'_>) -> Result<(), Box<dyn std::error::
                 let res = (|| -> io::Result<()> {
                     match item {
                         AnnotatedEvent::Physical { target, event } => match event {
+                            Event::Tag { code, name, value } => {
+                                write!(output, "T\t{code}\t")?;
+                                for byte in name.unwrap_or_default() {
+                                    write!(output, "{byte:02x}")?;
+                                }
+                                write!(output, "\t")?;
+                                for byte in value {
+                                    write!(output, "{byte:02x}")?;
+                                }
+                                writeln!(output)?;
+                            }
                             Event::Start { board, .. } => writeln!(
                                 output,
                                 "S\t{}\t{}",

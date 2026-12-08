@@ -32,7 +32,7 @@ casecheck(){
     "$oracle" "$root/scripts/conformance/oracle.tcl" export "$work/$label.si5" "$work/$label.oracle.pgn" SCID5
     # Keep the original independently authored geometry and native producer
     # output even on a failure. No private or third-party fixture content.
-    if [[ "$label" == geometry || "$label" == starts960 ]]; then
+    if [[ "$label" == geometry || "$label" == starts960 || "$label" == heldout ]]; then
         cp "$pgn" "evidence/$label-input.pgn"
         cp "$work/$label.oracle.pgn" "evidence/$label-oracle.pgn"
         cp "$work/$label".{si5,sn5,sg5} evidence/
@@ -44,8 +44,10 @@ casecheck(){
     sha256sum -c "$work/$label.source.sha256"
     sed "s|$work/||" "$work/$label.source.sha256" > "evidence/$label-source.sha256"
     if (( status != 0 )); then return "$status"; fi
-    "$py" scripts/scid5/compare.py "evidence/$label.tsv" "$work/$label.oracle.pgn" --output "evidence/$label-reopen-parity.json"
-    "$py" scripts/scid5/compare.py "evidence/$label.tsv" "$pgn" --output "evidence/$label-input-parity.json"
+    local extra=()
+    if [[ "$label" == heldout ]]; then extra+=(--extended); fi
+    "$py" scripts/scid5/compare.py "evidence/$label.tsv" "$work/$label.oracle.pgn" "${extra[@]}" --output "evidence/$label-reopen-parity.json"
+    "$py" scripts/scid5/compare.py "evidence/$label.tsv" "$pgn" "${extra[@]}" --output "evidence/$label-input-parity.json"
     sha256sum -c "$work/$label.source.sha256"
     sed "s|$work/||" "$work/$label.source.sha256" > "evidence/$label-source.sha256"
 }
@@ -80,6 +82,9 @@ case "$case_name" in
         "$py" scripts/scid5/compare.py evidence/metadata.tsv "$fixture" --output evidence/metadata-input-parity.json
         sha256sum -c "$work/metadata-source.sha256"
         ;;
+    heldout)
+        "$py" scripts/scid5/generate_heldout.py "$work/heldout.pgn"
+        casecheck heldout "$work/heldout.pgn" 7 ;;
     rich)
         "$py" scripts/conformance/generate_rich.py "$work/rich.pgn" --count 1000
         casecheck rich "$work/rich.pgn" 1000 ;;

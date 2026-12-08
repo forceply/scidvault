@@ -11,10 +11,12 @@ def from_native(path):
             kind,*v=line.rstrip("\n").split("\t")
             if kind=="G":
                 assert int(v[0])==len(games)
-                game={"names":[],"moves":[],"nags":[],"comments":[],"start":None}
+                game={"names":[],"moves":[],"nags":[],"comments":[],"start":None,"tags":[]}
                 games.append(game)
             elif kind=="I":meta.append(list(map(int,v)))
             elif kind=="H":game["names"].append(bytes.fromhex(v[1]).decode("utf-8"))
+            elif kind=="T":
+                game["tags"].append((int(v[0]), bytes.fromhex(v[1]), bytes.fromhex(v[2])))
             elif kind=="S":
                 game["variant"]=int(v[1])
                 game["start"]=chess.Board(v[0],chess960=bool(game["variant"])).shredder_fen()
@@ -55,10 +57,61 @@ def expected(path):
 def date(raw):
     parts=raw.split(".")
     return sum((int(p) if p.isdecimal() else 0)<<s for p,s in zip(parts,(9,5,0)))
+COMMON_TAGS = ("WhiteCountry", "BlackCountry", "Annotator", "PlyCount", "EventDate",
+               "Opening", "Variation", "Setup", "Source", "SetUp")
+RATING_TAGS = ("Elo", "Rating", "Rapid", "ICCF", "USCF", "DWZ", "ECF")
+STRUCTURAL_TAGS = {"White", "Black", "Event", "Site", "Round", "Date", "Result",
+                   "EventDate", "ECO", "Variant", "FEN", "SetUp", "Setup"}
+STRUCTURAL_TAGS.update(side + rating for side in ("White", "Black") for rating in RATING_TAGS)
+
+def eco_code(value):
+    if not value or value == "?":
+        return 0
+    assert 3 <= len(value) <= 5 and value[0] in "ABCDE" and value[1:3].isdigit(), value
+    base = (ord(value[0]) - ord("A")) * 100 + int(value[1:3])
+    subdivision = 0
+    if len(value) > 3:
+        assert value[3] in "abcdefghijklmnopqrstuvwxyz", value
+        subdivision = 1 + (ord(value[3]) - ord("a")) * 5
+        if len(value) == 5:
+            assert value[4] in "1234", value
+            subdivision += int(value[4])
+    return base * 131 + subdivision + 1
+
+def extended_tags(tags, headers, m, record):
+    # Physical tags remain raw in the fingerprint. Known textual tag names
+    # may be compact-coded; structural metadata is verified separately.
+    extra = {}
+    for code, name, raw in tags:
+        if name:
+            assert code == len(name), (record, "tag length", code)
+            key = name.decode("utf-8")
+        else:
+            assert 241 <= code <= 250, (record, "unqualified compact tag", code)
+            key = COMMON_TAGS[code - 241]
+        value = raw.decode("utf-8")
+        if key not in STRUCTURAL_TAGS:
+            assert key not in extra, (record, "duplicate tag", key)
+            extra[key] = value
+    expected = {key: value for key, value in headers.items() if key not in STRUCTURAL_TAGS}
+    assert extra == expected, (record, "extra tags", extra, expected)
+    assert m[10] == eco_code(headers.get("ECO")), (record, "ECO", m[10], headers.get("ECO"))
+    for side, name in enumerate(("White", "Black")):
+        present = [(code, int(headers[name + tag])) for code, tag in enumerate(RATING_TAGS)
+                   if name + tag in headers and headers[name + tag].isdecimal()]
+        assert len(present) <= 1, (record, "multiple rating types", name)
+        if present:
+            code, value = present[0]
+            assert (m[5 + side], m[3 + side]) == (code, value), (record, "typed rating", name, present, m)
+        else:
+            assert m[3 + side] == 0, (record, "unexpected rating", name)
+    return len(extra)
+
 def main():
-    p=argparse.ArgumentParser();p.add_argument("native",type=Path);p.add_argument("oracle",type=Path);p.add_argument("--output",type=Path,required=True);a=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument("native",type=Path);p.add_argument("oracle",type=Path);p.add_argument("--output",type=Path,required=True);p.add_argument("--extended",action="store_true");a=p.parse_args()
     meta,actual=from_native(a.native)
     counts={"records":0,"chess960":0,"moves":0,"comments":0,"nags":0}
+    if a.extended:counts["extra_tags"]=0
     h=hashlib.sha256()
     for i,(got,exp,m) in enumerate(itertools.zip_longest(actual,expected(a.oracle),meta)):
         assert got is not None and exp is not None and m is not None
@@ -66,6 +119,8 @@ def main():
         # GigaChess null Display is 0000 or --, normalize both only.
         got["moves"]=[(*x[:3],"0000") if x[0]=="M" and x[3] in ("--","0000") else x for x in got["moves"]]
         semantic_variant=got.pop("variant")
+        raw_tags=got.pop("tags")
+        if a.extended:counts["extra_tags"]+=extended_tags(raw_tags,g.headers,m,i)
         got=compare_pgn.canonical(got);game=compare_pgn.canonical(game)
         for k in game:assert game[k]==got[k],(i,k,str(game[k])[:300],str(got[k])[:300])
         assert semantic_variant==int(g.board().chess960),(i,"variant",m[0],semantic_variant,g.headers.get("Variant"))
@@ -79,7 +134,7 @@ def main():
         counts["records"]+=1;counts["chess960"]+=semantic_variant
         counts["moves"]+=sum(x[0]=="M" for x in got["moves"])
         counts["comments"]+=len(got["comments"]);counts["nags"]+=len(got["nags"])
-        h.update(json.dumps([got,m,semantic_variant],sort_keys=True).encode())
+        h.update(json.dumps([got,m,semantic_variant,[(c,n.hex(),v.hex()) for c,n,v in raw_tags]],sort_keys=True).encode())
     result={"status":"physical-read-diagnostic-parity","counts":counts,"sha256":h.hexdigest()}
     a.output.write_text(json.dumps(result,indent=2)+"\n");print(result)
 if __name__=="__main__":main()

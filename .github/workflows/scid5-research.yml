@@ -1,5 +1,16 @@
 name: SCID5 isolated physical research
 on:
+  push:
+    branches: ['openspec/add-scid5-read-support']
+    paths:
+      - 'src/source5.rs'
+      - 'src/research/scid5.rs'
+      - 'src/codec.rs'
+      - 'examples/scid5_research.rs'
+      - 'scripts/scid5/compare.py'
+      - 'scripts/scid5/generate_heldout.py'
+      - 'scripts/scid5/hosted.sh'
+      - '.github/workflows/scid5-research.yml'
   workflow_dispatch:
 permissions:
   contents: read
@@ -13,7 +24,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        case: [authored, geometry, starts960, rich, metadata]
+        case: [authored, geometry, starts960, rich, metadata, heldout]
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
