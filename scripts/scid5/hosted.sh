@@ -32,7 +32,7 @@ casecheck(){
     "$oracle" "$root/scripts/conformance/oracle.tcl" export "$work/$label.si5" "$work/$label.oracle.pgn" SCID5
     # Keep the original independently authored geometry and native producer
     # output even on a failure. No private or third-party fixture content.
-    if [[ "$label" == geometry || "$label" == starts960 || "$label" == heldout ]]; then
+    if [[ "$label" == geometry || "$label" == starts960 || "$label" == heldout || "$label" == edge960 ]]; then
         cp "$pgn" "evidence/$label-input.pgn"
         cp "$work/$label.oracle.pgn" "evidence/$label-oracle.pgn"
         cp "$work/$label".{si5,sn5,sg5} evidence/
@@ -70,6 +70,9 @@ case "$case_name" in
         (cd "$fixture" && sha256sum -c geometry-source.sha256)
         "$py" scripts/scid5/generate960.py "$work/geometry.pgn" | tee evidence/geometry-generated.txt
         casecheck geometry "$work/geometry.pgn" "$(cat evidence/geometry-generated.txt)" ;;
+    edge960)
+        "$py" scripts/scid5/generate_edge960.py "$work/edge960.pgn"
+        casecheck edge960 "$work/edge960.pgn" 5 ;;
     starts960)
         "$py" scripts/scid5/generate_starts.py "$work/starts960.pgn"
         casecheck starts960 "$work/starts960.pgn" 960 ;;
