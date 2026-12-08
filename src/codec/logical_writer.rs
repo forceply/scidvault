@@ -170,6 +170,21 @@ struct EncodeScratch {
     summary: Summary,
 }
 impl EncodeScratch {
+    // Include the pending annotation tail and the final end marker.
+    // Reject before growing buffers beyond the native body limit.
+    fn reserve_record_bytes(&self, additional: usize) -> LResult<()> {
+        if self
+            .record
+            .len()
+            .saturating_add(self.comments.len())
+            .saturating_add(additional)
+            .saturating_add(1)
+            >= 1 << 17
+        {
+            return Err(LogicalError::ResourceLimit);
+        }
+        Ok(())
+    }
     fn comment(&mut self, comments: &[String]) -> LResult<()> {
         if comments.len() > 1 {
             return Err(unsupported("multiple comments at one SCID attachment"));
@@ -253,7 +268,13 @@ impl EncodeScratch {
                     }
                 }
             }
-            for &nag in &node.annotation.nags {
+            if !node.annotation.nags.is_empty() {
+                self.reserve_record_bytes(node.annotation.nags.len().saturating_mul(2))?;
+            }
+            for (ordinal, &nag) in node.annotation.nags.iter().enumerate() {
+                if ordinal & 63 == 0 {
+                    cancel.check()?;
+                }
                 if !(1..=255).contains(&nag) {
                     return Err(unsupported("SCID4 NAG bounds"));
                 }
@@ -291,6 +312,7 @@ impl EncodeScratch {
         if !key.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_') {
             return Err(invalid("SCID4 tag name"));
         }
+        self.reserve_record_bytes(key.len() + value.len() + 2)?;
         self.record.push(key.len() as u8);
         self.record.extend_from_slice(key.as_bytes());
         self.record.push(value.len() as u8);
@@ -411,6 +433,7 @@ impl EncodeScratch {
             self.summary.flags |= 1;
         }
         for (k, v) in &h.tags {
+            cancel.check()?;
             if [
                 "White",
                 "Black",
@@ -452,11 +475,13 @@ impl EncodeScratch {
         if let Some(v) = &a.source {
             self.tag("Source", v)?;
         }
+        self.reserve_record_bytes(2)?;
         self.record.push(0);
         let flags_at = self.record.len();
         self.record.push(0);
         if custom {
             let fen = board.to_fen();
+            self.reserve_record_bytes(fen.len() + 1)?;
             self.record.extend_from_slice(fen.as_bytes());
             self.record.push(0);
         }
@@ -949,6 +974,32 @@ mod tests {
         assert!(matches!(error, LogicalError::Corrupt(_)));
         assert!(!dest.exists());
         assert_eq!(fs::read_dir(&root).unwrap().count(), 0);
+    }
+    #[test]
+    fn oversized_tag_and_nag_inventories_fail_before_buffer_growth() {
+        let mut scratch = EncodeScratch::default();
+        let cancel = Cancel::default();
+        let mut r = sample();
+        for i in 0..1000 {
+            r.game
+                .header
+                .tags
+                .insert(format!("Tag{i}"), "x".repeat(250));
+        }
+        assert!(matches!(
+            scratch.prepare(&r, &cancel),
+            Err(LogicalError::ResourceLimit)
+        ));
+        assert!(scratch.record.len() < 1 << 17);
+        r.game.header.tags.clear();
+        r.game.line.moves[0].annotation.nags = vec![1; 70000];
+        assert!(matches!(
+            scratch.prepare(&r, &cancel),
+            Err(LogicalError::ResourceLimit)
+        ));
+        assert!(scratch.record.len() < 1024);
+        r.game.line.moves[0].annotation.nags = vec![1];
+        assert!(scratch.prepare(&r, &cancel).is_ok());
     }
     #[test]
     fn logical_body_and_index_are_derived() {

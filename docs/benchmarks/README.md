@@ -1,8 +1,6 @@
 # Benchmarking and qualification
 
-Status: native decoding diagnostics with independent mainline parity; not
-complete format qualification. The imported protocol tests exercise only
-evidence machinery.
+Status: development qualification with executed independent SI3/4, native query, writer, resource and large-corpus gates. See the [current acceptance dossier](../qualification/v0.1-preintegration.md) and [performance ledger](../qualification/cross-library-performance-ledger.md). The sections below preserve historical checkpoints; their earlier pending statements do not describe current status. The imported protocol tests exercise evidence machinery only.
 
 ## Reproduction (protocol tests)
 From the repository root: `python3 -m unittest discover -s scripts/tests -p 'test_*.py' -v`.

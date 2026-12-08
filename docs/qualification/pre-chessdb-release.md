@@ -212,3 +212,23 @@ observes cancellation. No universal latency or RSS bound asserted.
 Per-handle concurrency limits remain, not process-wide admission.
 Heavy qualification dispatched to hosted CI; only syntax/compile
 checks locally.
+
+## Resource results and pre-integration review
+Hosted resource run 48099904798 passed on 100k real games, 4 available
+logical CPUs. Median count 1/2/4/8 workers 607.595/306.494/247.071/
+255.230 ms, peak process RSS 9156/10176/12344/16444 KiB.
+Preparation 607.815/303.617/258.769/263.208 ms, peak RSS
+9168/10180/12280/16304 KiB. All eight 10 ms deadline checks returned
+Cancelled, elapsed 10.09–11.09 ms; same-handle retries succeeded and
+no partial verification was published. Source hashes identical.
+Retained raw resource evidence. Explicit worker policy remains; eight
+workers consume extra memory and do not help this four-CPU host.
+
+Writer encoding now bounds the accumulated tag and NAG inventory
+before buffer growth and polls cancellation through large tag/NAG lists.
+Targeted oversized inventory and scratch reuse tests are part of
+hosted Rust qualification; no heavy local build. New acceptance
+dossier v0.1-preintegration.md consolidates actual capability, strict
+loss, resource and evidence boundaries. It supersedes historical
+"not run" statements in earlier investigation notes, not the active
+OpenSpec's final release requirements.
