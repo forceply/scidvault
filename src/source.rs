@@ -78,13 +78,13 @@ impl Stamp {
         })
     }
 }
-struct Member {
+pub(crate) struct Member {
     path: PathBuf,
     file: File,
     stamp: Stamp,
 }
 impl Member {
-    fn open(path: PathBuf) -> Result<Self> {
+    pub(crate) fn open(path: PathBuf) -> Result<Self> {
         let initial = Stamp::from_metadata(&fs::metadata(&path)?)?;
         let file = File::open(&path)?;
         let stamp = Stamp::from_metadata(&file.metadata()?)?;
@@ -93,7 +93,7 @@ impl Member {
         }
         Ok(Self { path, file, stamp })
     }
-    fn check(&self) -> Result<()> {
+    pub(crate) fn check(&self) -> Result<()> {
         if self.stamp != Stamp::from_metadata(&self.file.metadata()?)?
             || self.stamp != Stamp::from_metadata(&fs::metadata(&self.path)?)?
         {
@@ -101,7 +101,38 @@ impl Member {
         }
         Ok(())
     }
-    fn read_all(&mut self, max: usize) -> Result<Vec<u8>> {
+    pub(crate) fn len(&self) -> u64 {
+        self.stamp.len
+    }
+    /// Exclusive access permits the same positional implementation on Windows
+    /// without adding another lock. No allocation proportional to the offset.
+    pub(crate) fn read_bounded_at(
+        &mut self,
+        range: std::ops::Range<u64>,
+        max: usize,
+        bytes: &mut Vec<u8>,
+    ) -> Result<()> {
+        let len = range
+            .end
+            .checked_sub(range.start)
+            .ok_or(codec::Error::InvalidIndex)?;
+        if range.end > self.len() {
+            return Err(codec::Error::InvalidIndex.into());
+        }
+        let len = usize::try_from(len).map_err(|_| Error::ResourceLimit)?;
+        if len > max {
+            return Err(Error::ResourceLimit);
+        }
+        if len > bytes.len() {
+            bytes
+                .try_reserve_exact(len - bytes.len())
+                .map_err(|_| Error::ResourceLimit)?;
+        }
+        bytes.resize(len, 0);
+        read_at(&self.file, bytes, range.start)?;
+        Ok(())
+    }
+    pub(crate) fn read_all(&mut self, max: usize) -> Result<Vec<u8>> {
         let len = usize::try_from(self.stamp.len).map_err(|_| Error::ResourceLimit)?;
         if len > max {
             return Err(Error::ResourceLimit);
@@ -395,6 +426,60 @@ mod tests {
             index_bytes: 1 << 20,
             name_bytes: 1 << 20,
         }
+    }
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn si5_sparse_high_offset_bounded_read() {
+        use std::io::{Seek, SeekFrom, Write};
+        let temp = Temp::new();
+        let path = temp.0.join("high.sg5");
+        let offset = (1u64 << 32) + 131072;
+        let expected = [0, 0, 0xcf, 0xcf, 15];
+        {
+            let mut file = File::create(&path).unwrap();
+            file.seek(SeekFrom::Start(offset)).unwrap();
+            file.write_all(&expected).unwrap();
+        }
+        let row = crate::scid5_research::Row {
+            offset,
+            length: expected.len() as u32,
+            ..Default::default()
+        };
+        let mut member = Member::open(path.clone()).unwrap();
+        let mut body = Vec::new();
+        let range = row.body_range(member.len()).unwrap();
+        assert!(matches!(
+            member.read_bounded_at(range.clone(), 4, &mut body),
+            Err(Error::ResourceLimit)
+        ));
+        assert!(body.is_empty());
+        member.read_bounded_at(range, 131071, &mut body).unwrap();
+        assert_eq!(body, expected);
+        assert!(body.capacity() <= 131071);
+        let mut scratch = codec::AnnotationScratch::default();
+        let mut moves = 0;
+        codec::scan_annotated_with_variant::<true>(&body, &mut scratch, false, |event| {
+            if matches!(
+                event,
+                codec::AnnotatedEvent::Physical {
+                    event: Event::Move { .. },
+                    ..
+                }
+            ) {
+                moves += 1;
+            }
+        })
+        .unwrap();
+        assert_eq!(moves, 2);
+        assert!(matches!(
+            member.read_bounded_at(offset..offset + 6, 131071, &mut body),
+            Err(Error::Codec(_))
+        ));
+        member.check().unwrap();
+        assert_eq!(
+            fs::metadata(path).unwrap().len(),
+            offset + expected.len() as u64
+        );
     }
     #[test]
     fn file_backed_records_reuse_scratch_and_preserve_source() {

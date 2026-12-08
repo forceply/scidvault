@@ -10,16 +10,20 @@ jobs:
   independent:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        case: [authored, geometry, rich]
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
       - run: rustup toolchain install 1.97.1 --profile minimal && rustup default 1.97.1
       - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends cmake tcl-dev python3-venv
-      - run: bash scripts/scid5/hosted.sh
+      - run: bash scripts/scid5/hosted.sh ${{ matrix.case }}
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: scid5-physical-research-evidence
+          name: scid5-physical-research-${{ matrix.case }}
           path: evidence/
           retention-days: 30
