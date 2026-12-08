@@ -157,35 +157,32 @@ impl<'s, 'data> HeaderEngine<'s, 'data> {
                 )
                 .map(Some);
         }
-        let Some(Accelerator { postings, folded }) = accelerator else {
+        let Some(accelerator) = accelerator else {
             return Ok(None);
         };
-        let Some((kind, value, mode)) = name_shape(query.expression()) else {
-            return Ok(None);
-        };
-        let unique = if mode == TextMatch::Exact
-            && let Some(folded) = &folded[kind]
+        // Two independently resolved positive name clauses. Resolve both
+        // before using the intersection: an undecodable or ambiguous name
+        // inventory must retain the complete semantic fallback.
+        if let Expr::All(clauses) = query.expression()
+            && clauses.len() == 2
+            && let (Some(a), Some(b)) = (name_shape(&clauses[0]), name_shape(&clauses[1]))
         {
-            let Some(id) = folded.exact_unique(value)? else {
+            let Some(a) = self.resolve_list(accelerator, a, cancel)? else {
                 return Ok(None);
             };
-            id
-        } else {
-            let Some(ids) = postings::resolve(self.names, kind, value, mode)? else {
+            let Some(b) = self.resolve_list(accelerator, b, cancel)? else {
                 return Ok(None);
             };
-            if ids.len() > 1 {
-                return Ok(None);
-            }
-            ids.first().copied()
+            return self
+                .intersection_page(query, request, cancel, after, a, b)
+                .map(Some);
+        }
+        let Some(shape) = name_shape(query.expression()) else {
+            return Ok(None);
         };
-        let list = unique.map_or(&[][..], |id| {
-            if kind == 0 {
-                postings.player(id)
-            } else {
-                postings.event(id)
-            }
-        });
+        let Some(list) = self.resolve_list(accelerator, shape, cancel)? else {
+            return Ok(None);
+        };
         let start = list.partition_point(|&id| after.is_some_and(|a| u64::from(id) <= a));
         let slice = &list[start..];
         let mut keys = Vec::new();
@@ -211,6 +208,112 @@ impl<'s, 'data> HeaderEngine<'s, 'data> {
                 request.wants_total().then_some(list.len() as u64),
             )
             .map(Some)
+    }
+    fn resolve_list<'a>(
+        &self,
+        accelerator: &'a Accelerator,
+        shape: (usize, &str, TextMatch),
+        cancel: Cancellation<'_>,
+    ) -> Result<Option<&'a [u32]>> {
+        let (kind, value, mode) = shape;
+        let Accelerator { postings, folded } = accelerator;
+        let unique = if mode == TextMatch::Exact
+            && let Some(folded) = &folded[kind]
+        {
+            let Some(id) = folded.exact_unique(value)? else {
+                return Ok(None);
+            };
+            id
+        } else {
+            let Some(ids) = postings::resolve_cancelable(self.names, kind, value, mode, cancel)?
+            else {
+                return Ok(None);
+            };
+            if ids.len() > 1 {
+                return Ok(None);
+            }
+            ids.first().copied()
+        };
+        Ok(Some(unique.map_or(&[][..], |id| {
+            if kind == 0 {
+                postings.player(id)
+            } else {
+                postings.event(id)
+            }
+        })))
+    }
+    fn intersection_page<'a>(
+        &self,
+        query: &Query,
+        request: &PageRequest,
+        cancel: Cancellation<'_>,
+        after: Option<u64>,
+        mut a: &'a [u32],
+        mut b: &'a [u32],
+    ) -> Result<Page> {
+        if !request.wants_total() {
+            a = &a[a.partition_point(|&id| after.is_some_and(|v| u64::from(id) <= v))..];
+            b = &b[b.partition_point(|&id| after.is_some_and(|v| u64::from(id) <= v))..];
+        }
+        let mut keys = Vec::new();
+        keys.try_reserve_exact(request.limit().min(a.len()).min(b.len()))
+            .map_err(|_| QueryError::ResourceLimit)?;
+        let mut total = 0u64;
+        let mut more = false;
+        if a.len() > b.len() {
+            std::mem::swap(&mut a, &mut b);
+        }
+        // Monotonic binary range advance for skewed posting lengths;
+        // linear merge for comparable lists. No materialized ID union.
+        let skewed = b.len() > a.len().saturating_mul(8);
+        for &id in a {
+            cancel.check()?;
+            if skewed {
+                b = &b[b.partition_point(|&other| other < id)..];
+            } else {
+                let mut skipped = 0usize;
+                while b.first().is_some_and(|&other| other < id) {
+                    b = &b[1..];
+                    skipped += 1;
+                    if skipped & 63 == 0 {
+                        cancel.check()?;
+                    }
+                }
+            }
+            let Some(&other) = b.first() else {
+                break;
+            };
+            if other != id {
+                continue;
+            }
+            if request.wants_total() {
+                total += 1;
+            }
+            if request.is_count_only() || after.is_some_and(|v| u64::from(id) <= v) {
+                continue;
+            }
+            if keys.len() == request.limit() {
+                more = true;
+                if !request.wants_total() {
+                    break;
+                }
+            } else {
+                let h = self
+                    .index
+                    .view(id as usize)
+                    .ok_or(QueryError::Undecodable("SCID posting"))?;
+                keys.push(Sort::Id.key(GameId(u64::from(id)), &HeaderView::new(h, self.names))?);
+            }
+        }
+        cancel.check()?;
+        request.finish_ordered(
+            self.snapshot,
+            query,
+            None,
+            &keys,
+            more,
+            request.wants_total().then_some(total),
+        )
     }
 }
 fn text_atom(expr: &Expr<RecordAtom>) -> Option<(TextField, &str, TextMatch)> {
@@ -329,5 +432,117 @@ mod tests {
             ),
             Err(QueryError::Cancelled)
         );
+    }
+}
+
+#[cfg(test)]
+mod intersection_tests {
+    use super::*;
+    #[test]
+    fn intersections_match_complete_reference_pages_and_totals() {
+        use chessdb::query::PageCollector;
+        let mut raw = vec![0u8; 36];
+        raw[..8].copy_from_slice(b"Scid.sn\0");
+        raw[14] = 3;
+        raw[17] = 2;
+        raw[20] = 1;
+        raw[23] = 1;
+        for table in [
+            vec!["Alpha", "Beta", "?"],
+            vec!["Event", "Other"],
+            vec!["Site"],
+            vec!["Round"],
+        ] {
+            for (i, name) in table.into_iter().enumerate() {
+                raw.extend_from_slice(&[0, i as u8, 1, name.len() as u8]);
+                if i > 0 {
+                    raw.push(0);
+                }
+                raw.extend_from_slice(name.as_bytes());
+            }
+        }
+        let names = Names::parse(&raw).unwrap();
+        let mut raw = vec![0u8; 182];
+        raw[..8].copy_from_slice(b"Scid.si\0");
+        raw[8..10].copy_from_slice(&400u16.to_be_bytes());
+        raw[14..17].copy_from_slice(&[0, 1, 0]);
+        for i in 0..256usize {
+            let mut row = [0u8; 47];
+            row[11] = (i % 3) as u8;
+            row[13] = (i / 3 % 3) as u8;
+            row[16] = (i / 9 % 2) as u8;
+            if i % 7 == 0 {
+                row[8] = 8;
+            }
+            raw.extend(row);
+        }
+        let index = Index::parse(&raw).unwrap();
+        let snapshot = Snapshot {
+            source: [7; 16],
+            generation: 0,
+        };
+        let mut engine = HeaderEngine::new(&index, &names, snapshot);
+        let cancel = Cancellation::default();
+        engine.build_postings(1 << 20, cancel).unwrap();
+        let text = |field, value: &str| {
+            Expr::atom(RecordAtom::Metadata(MetadataAtom::Text {
+                field,
+                value: value.into(),
+                mode: TextMatch::Exact,
+            }))
+        };
+        let player = |value: &str| text(TextField::White, value).or(text(TextField::Black, value));
+        for expr in [
+            player("Alpha").and(player("Beta")),
+            player("Alpha").and(player("Alpha")),
+            player("Alpha").and(player("absent")),
+            player("Alpha").and(text(TextField::Event, "Event")),
+            text(TextField::Event, "Other").and(player("Beta")),
+            text(TextField::Event, "Other").and(text(TextField::Event, "Event")),
+        ] {
+            let q = Query::new(expr);
+            let plan = search::compile_reference(&q).unwrap();
+            let mut executor = search::Executor::shared(&plan);
+            let reference = |request: &PageRequest, executor: &mut search::Executor<'_>| {
+                let mut c = PageCollector::new(snapshot, &q, request).unwrap();
+                for i in c.ordered_resume_after().map_or(0, |id| id.0 as usize + 1)..index.len() {
+                    let h = index.view(i).unwrap();
+                    if executor
+                        .matches(
+                            GameId(i as u64),
+                            h,
+                            &names,
+                            || panic!("metadata only"),
+                            cancel,
+                        )
+                        .unwrap()
+                    {
+                        c.push(GameId(i as u64), &HeaderView::new(h, &names))
+                            .unwrap();
+                    }
+                    if c.ordered_id_complete() {
+                        break;
+                    }
+                }
+                c.finish()
+            };
+            let mut request = PageRequest::new(7).unwrap();
+            let mut seen = 0;
+            loop {
+                let got = engine.page(&q, &request, cancel).unwrap().unwrap();
+                assert_eq!(got, reference(&request, &mut executor));
+                seen += got.ids.len();
+                match got.next {
+                    Some(next) => request = PageRequest::new(7).unwrap().after(next).with_total(),
+                    None => break,
+                }
+            }
+            let count = engine
+                .page(&q, &PageRequest::count_only(), cancel)
+                .unwrap()
+                .unwrap();
+            assert_eq!(count.exact_total, Some(seen as u64));
+            assert_eq!(count, reference(&PageRequest::count_only(), &mut executor));
+        }
     }
 }

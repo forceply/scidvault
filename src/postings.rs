@@ -250,10 +250,23 @@ pub(crate) fn resolve(
     value: &str,
     mode: TextMatch,
 ) -> Result<Option<Vec<u32>>> {
+    resolve_cancelable(names, kind, value, mode, Cancellation::default())
+}
+pub(crate) fn resolve_cancelable(
+    names: &Names,
+    kind: usize,
+    value: &str,
+    mode: TextMatch,
+    cancel: Cancellation<'_>,
+) -> Result<Option<Vec<u32>>> {
+    cancel.check()?;
     let needle = Needle::new(value, mode).ok_or(QueryError::Invalid("blank name"))?;
     let mut out = Vec::new();
     let mut scratch = String::new();
     for id in 0..names.count(kind) {
+        if id & 63 == 0 {
+            cancel.check()?;
+        }
         let Some(bytes) = names.get(kind, id as u32) else {
             return Ok(None);
         };

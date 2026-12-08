@@ -8,7 +8,11 @@ proc run {} {
     if {$mode eq "create"} {
         set src [sc_base open PGN $input]
         set dst [sc_base create $format $output]
-        sc_base copygames $src dbfilter $dst
+        if {[catch {sc_base copygames $src dbfilter $dst} err opts]} {
+            puts stderr "SCID copygames failed: $err; source games=[sc_base numGames $src]; destination games=[sc_base numGames $dst]"
+            puts stderr "errorCode=[dict get $opts -errorcode]"
+            return -options $opts $err
+        }
         puts [sc_base numGames $dst]
         sc_base close $dst
         sc_base close $src

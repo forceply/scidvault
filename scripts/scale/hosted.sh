@@ -20,17 +20,10 @@ CARGO_TARGET_DIR="$work/candidate-target" cargo build --release --locked --examp
 # Exact same source archive used by CBVault's pinned corpus manifest.
 curl --fail --location --retry 3 https://database.lichess.org/standard/lichess_db_standard_rated_2015-11.pgn.zst -o "$work/source.zst"
 printf '%s  %s\n' ae64086175cb8b041743572c3694fd9fdd7410a54251b3b112f865ca53279141 "$work/source.zst" | sha256sum -c -
-# Stream decompression; keep only the first 1M complete records, consume
-# remaining bytes to check the archive without retaining the full PGN.
-zstd -dc "$work/source.zst" | python3 -c '
-import sys
-n=0
-with open(sys.argv[1],"wb") as f:
-    for line in sys.stdin.buffer:
-        if line.startswith(b"[Event \""):n+=1
-        if 0<n<=1000000:f.write(line)
-    assert n>1000000
-' "$work/million.pgn"
+# SCID4 has a 524,287 distinct-site limit. Online game URLs can
+# exceed it; normalize that one field explicitly for this benchmark
+# and retain source-prefix hash plus a projection/count receipt.
+zstd -dc "$work/source.zst" | python3 scripts/scale/project_corpus.py "$work/million.pgn" evidence/corpus-projection.json
 sha256sum "$work/million.pgn" | sed "s|$work/||" > evidence/input.sha256
 "$work/build/scid" "$root/scripts/conformance/oracle.tcl" create "$work/million.pgn" "$work/million.si4" | tee evidence/import.txt
 test "$(tail -1 evidence/import.txt)" = 1000000

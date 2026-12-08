@@ -117,6 +117,40 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             }
         }
     }
+    if let Some(h) = index.view(0) {
+        let [w, b, e, _, _] = h.name_ids();
+        let make = |kind: usize, id: u32, field: TextField| -> Option<Expr<RecordAtom>> {
+            let value = names.text(kind, id)?.to_owned();
+            if value.is_empty() || value == "?" {
+                return None;
+            }
+            if postings::resolve(&names, kind, &value, TextMatch::Exact)
+                .ok()??
+                .len()
+                != 1
+            {
+                return None;
+            }
+            let atom = |field| {
+                Expr::atom(RecordAtom::Metadata(MetadataAtom::Text {
+                    field,
+                    value: value.clone(),
+                    mode: TextMatch::Exact,
+                }))
+            };
+            Some(if kind == 0 {
+                atom(TextField::White).or(atom(TextField::Black))
+            } else {
+                atom(field)
+            })
+        };
+        if let (Some(a), Some(b)) = (make(0, w, TextField::White), make(0, b, TextField::Black)) {
+            queries.push(("both-players", Query::new(a.and(b))));
+        }
+        if let (Some(a), Some(e)) = (make(0, w, TextField::White), make(1, e, TextField::Event)) {
+            queries.push(("player-event", Query::new(a.and(e))));
+        }
+    }
     println!(
         "{{\"records\":{},\"accelerator_build_ns\":{},\"accelerator_bytes\":{},\"workloads\":[",
         index.len(),

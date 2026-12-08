@@ -1,0 +1,7 @@
+{
+  "status": "exact-witness-parity",
+  "records": 1000,
+  "all_witnesses": 235494,
+  "first_witnesses": 1171,
+  "sha256": "3c81b9f0f0bf8ead04039df86589d62fef05af5079d23fc82e1d9c8808460549"
+}
