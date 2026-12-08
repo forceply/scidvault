@@ -535,12 +535,27 @@ impl QueryPages for Session<'_> {
             .and_then(|bits| plan.exact_probe().map(|probe| (bits, probe)));
         // Native ordered selection, bounded file window, lazy body loading.
         let mut reader = self.source.sequential(1 << 20).map_err(source_error)?;
+        let mut prefix = crate::codec::Scratch::default();
         self.ordered(query, request, cancel, |i| {
             let h = self.source.header(i).ok_or(Error::NotFound)?;
             if let Some((bits, probe)) = certified
                 && let Some(yes) = bits.membership(i, h, probe)
             {
                 return Ok(yes);
+            }
+            if let Some((bits, _)) = certified
+                && bits.contains(i)
+            {
+                let target = plan
+                    .exact_target()
+                    .ok_or_else(|| Error::Internal("certified exact plan".into()))?;
+                let body = reader.record_bytes(i).map_err(source_error)?;
+                return Ok(search::native_exact_certified(
+                    body,
+                    target,
+                    &mut prefix,
+                    cancel,
+                )?);
             }
             let mut io_error = None;
             let r = executor.matches(

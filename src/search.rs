@@ -226,11 +226,14 @@ pub(crate) fn compile(query: &Query) -> chessdb::query::Result<Plan> {
     })
 }
 impl Plan {
-    pub fn exact_probe(&self) -> Option<codec::reachability::Probe> {
+    pub fn exact_target(&self) -> Option<&ExactPosition> {
         match &self.specialization {
-            Some(Specialization::Exact(target)) => Some(codec::reachability::Probe::new(target)),
+            Some(Specialization::Exact(target)) => Some(target),
             _ => None,
         }
+    }
+    pub fn exact_probe(&self) -> Option<codec::reachability::Probe> {
+        self.exact_target().map(codec::reachability::Probe::new)
     }
 }
 /// Explicit reference plan: does not compile any native specialization.
@@ -783,6 +786,34 @@ fn native_exact_cancelable(
         },
     )
     .map_err(decode_error)?;
+    Ok(found)
+}
+/// For a previously fully validated immutable record only. Exact
+/// membership does not require decoding any continuation after the hit.
+pub(crate) fn native_exact_certified(
+    bytes: &[u8],
+    target: &ExactPosition,
+    scratch: &mut codec::Scratch,
+    cancel: Cancellation<'_>,
+) -> chessdb::query::Result<bool> {
+    let mut found = false;
+    codec::scan_validated_prefix(
+        bytes,
+        scratch,
+        cancel.0.map(|f| f as &dyn Fn() -> bool),
+        |event| {
+            match event {
+                Event::Start { board, .. }
+                | Event::Move {
+                    depth: 0, board, ..
+                } => found = target.holds(board),
+                _ => {}
+            }
+            found
+        },
+    )
+    .map_err(decode_error)?;
+    cancel.check()?;
     Ok(found)
 }
 #[cfg(test)]

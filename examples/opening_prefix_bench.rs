@@ -106,6 +106,16 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             }
             if bits.contains(id) {
                 assert_eq!(
+                    search::native_exact(h, body, &target, &mut scratch)?,
+                    search::native_exact_certified(
+                        body,
+                        &target,
+                        &mut scratch,
+                        Cancellation::default()
+                    )?
+                );
+
+                assert_eq!(
                     row,
                     opening::first_certified(
                         GameId(id as u64),

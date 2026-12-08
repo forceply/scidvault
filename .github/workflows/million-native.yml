@@ -1,7 +1,7 @@
 name: Million-game native performance qualification
 on:
   push:
-    paths: ['.github/workflows/million-native.yml','scripts/scale/**']
+    paths: ['.github/workflows/million-native.yml','scripts/scale/**','src/codec.rs','src/codec/reachability.rs','src/search.rs','src/opening.rs','src/driver.rs']
   workflow_dispatch:
 permissions:
   contents: read

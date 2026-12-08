@@ -238,3 +238,19 @@ evidence permits actual prefix delivery. Preserve transactional
 generation, errors, cancellation and witness semantics; do not require
 common callback orchestration in ChessDB. Consider independently useful
 first-occurrence primitives only if zero-cost.
+
+F11 extension: exact-position membership now also stops at the actual
+matching board on certified candidates, after the native summary's
+positive/negative proof check. Unprepared, mismatched and custom
+records still use complete physical traversal. Exact plan restriction
+unchanged. Per-record full/prefix membership and opening rows compared
+on all 1339 local records, four targets. Scoped file-backed timings
+(11 paired rounds, latest local run): exact count initial 11.005 ->
+0.0343 ms, e4 10.992 -> 0.1576, d4 10.958 -> 0.3785, c4
+10.990 -> 0.5047; opening count initial 13.318 -> 0.3633,
+e4 13.097 -> 0.2032, d4 13.183 -> 0.5279, c4 13.063 ->
+0.6067. Preparation 16.900 ms, retained 168 B. Exact count, first
+page, opening rows and statistics parity. No claim that differences
+between separate local runs isolate code changes. All 53 local
+tests and strict Clippy pass. Need independent large-corpus and
+unprepared regression qualification before release acceptance.
