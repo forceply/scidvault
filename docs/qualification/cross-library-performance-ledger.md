@@ -15,11 +15,11 @@ arrives; do not create duplicate changes for each finding.
 
 | Repository | Proposal commit | Base |
 | --- | --- | --- |
-| [ChessDB](https://github.com/itshak/chessdb/tree/openspec/share-native-performance-findings/openspec/changes/share-native-performance-findings) | f815411bb686688f012b6f82f03aa646173c2965 | 42d3ff7 |
-| [CBVault](https://github.com/itshak/cbvault/tree/openspec/share-native-performance-findings/openspec/changes/share-native-performance-findings) | 9e17636711a4a22a884e17700bd24b92b711b8bf | fa7e011 |
-| [PlyByte](https://github.com/forceply/plybyte/tree/openspec/share-native-performance-findings/openspec/changes/share-native-performance-findings) | 3b11dc3c825cd7ffd1334522d846b0fa434a85a5 | de40562 (review consolidation; main is initial commit) |
+| [ChessDB](https://github.com/itshak/chessdb/tree/openspec/share-native-performance-findings/openspec/changes/share-native-performance-findings) | b3a49b3fc266440005b666672a8aaca38af5b14f | 42d3ff7 |
+| [CBVault](https://github.com/itshak/cbvault/tree/openspec/share-native-performance-findings/openspec/changes/share-native-performance-findings) | 7fcdf641a141c0d333fdca25c1cd2b2a6f042db7 | fa7e011 |
+| [PlyByte](https://github.com/forceply/plybyte/tree/openspec/share-native-performance-findings/openspec/changes/share-native-performance-findings) | b0e3f8eb240f672aa9b3c78596253275b0fe9124 | de40562 (review consolidation; main is initial commit) |
 | [GigaChess Rust](https://github.com/itshak/gigachess-rs/tree/openspec/share-native-performance-findings/openspec/changes/share-native-performance-findings) | 84128a60558598eaa4000167e845f5ab9aa0ce48 | ece6670 |
-| [PlyBridge](https://github.com/itshak/plybridge/tree/openspec/share-native-performance-findings/openspec/changes/share-native-performance-findings) | 40a768f9b729840994dedd7b65090a7a35833041 | 5c0a724 |
+| [PlyBridge](https://github.com/itshak/plybridge/tree/openspec/share-native-performance-findings/openspec/changes/share-native-performance-findings) | 8d16ed2a4faa15df5773d2ac49001670372a60bb | 5c0a724 |
 
 ## Findings
 
@@ -50,7 +50,14 @@ arrives; do not create duplicate changes for each finding.
   Local synthetic 256-row differential: same/different/absent players,
   event conjunctions, conflicting events, deleted and missing names,
   count-free first page, resumed whole total and count. Local tests
-  passed; real corpus performance pending. No speed claim.
+  passed. Synthetic metadata-only 100k diagnostic, 31 alternating pairs:
+  both-player 4711 matches, first 92.843->2.347 us, count
+  18.949->0.041512 ms; player-event 3599 matches, first
+  203.134->3.622 us, count 16.966->0.119253 ms.
+  Full result enumeration and cursor parity. Generator
+  scripts/comparison/generate_header_fixture.py; raw evidence
+  docs/benchmarks/evidence/header-intersection-synthetic-100000.json.
+  Real corpus performance pending; no speed extrapolation.
 - F08 benchmark corpus representability: SCID4 has a 524287 unique-site
   ceiling; first million Lichess import failed (48014138446, error
   code omitted by old oracle harness). Likely unique game URL ceiling,
@@ -61,6 +68,8 @@ arrives; do not create duplicate changes for each finding.
   or separately annotated corpus claimed.
 
 ## Update discipline
-Record F07/F08 in relevant sibling proposals as hypotheses/workload
-requirements, retain new measured evidence; do not alter reviewed
-implementation branches. OpenSpec validation and review before adoption.
+F07/F08 recorded in CBVault, PlyByte, ChessDB and PlyBridge WIP designs;
+all five exact remote proposal branches fetched and strictly validated.
+GigaChess remains F05/replay-focused. New future evidence must update
+these same changes and ledger; do not alter reviewed implementation
+branches. No implementation approval implied.
