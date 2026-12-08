@@ -88,3 +88,19 @@ This independently expands the verified producer rule. Geometry job
 also passed preserved fixture and freshly generated producer parity.
 Strict Rust checks and OpenSpec passed:
 48133068311 and 48133068440. Further coverage remains pending.
+
+## Independent raw-field oracle
+
+Refreshed discovery admitted micaherne/scid-ts only as an isolated
+raw-row comparator. Run 48133845096 failed upstream strict TypeScript
+build: IndexEntry does not declare the deleted property used by the
+source. Run https://github.com/forceply/scidvault/actions/runs/48134166292
+at 15c7a40 passed after a declaration-only module augmentation in the
+temporary upstream checkout; no executable decoder source changed.
+All 32 scalar fields matched independently for 8,194 arbitrary full
+rows (including all-zero and all-one) and 112 producer rows. Total
+265,792 field comparisons, including full 47-bit offsets, flags, raw
+annotation ratings and home-pawn bytes. This is raw extraction parity,
+not acceptance of malformed or semantically invalid records. Exact
+receipts and upstream build diagnostics are retained in
+qualification/scid5/48134166292/.

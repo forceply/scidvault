@@ -234,7 +234,7 @@ pub(crate) enum InfoKey {
     Flag6,
 }
 impl InfoKey {
-    const ALL: [Self; 9] = [
+    pub(crate) const ALL: [Self; 9] = [
         Self::Type,
         Self::Description,
         Self::Autoload,
@@ -245,7 +245,7 @@ impl InfoKey {
         Self::Flag5,
         Self::Flag6,
     ];
-    fn prefix(self) -> &'static [u8] {
+    pub(crate) fn prefix(self) -> &'static [u8] {
         match self {
             Self::Type => b"type",
             Self::Description => b"description",

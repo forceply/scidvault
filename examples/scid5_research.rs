@@ -19,7 +19,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut args = std::env::args_os().skip(1);
     let first = args.next().ok_or("SI5 index")?;
     let raw_only = first == "--raw-index";
-    let path = if raw_only {
+    let names_only = first == "--raw-names";
+    let path = if raw_only || names_only {
         PathBuf::from(args.next().ok_or("SI5 index")?)
     } else {
         PathBuf::from(first)
@@ -67,10 +68,44 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         return Ok(());
     }
     let mut name_member = Member::open(path.with_extension("sn5"))?;
-    let mut game_member = Member::open(path.with_extension("sg5"))?;
     let sn = name_member.read_all(256 * 1024 * 1024)?;
     let names = si5::Names::parse_bounded(&sn, 10_000_000, 256 * 1024 * 1024)
         .map_err(|e| format!("{e:?}"))?;
+    if names_only {
+        let mut output = BufWriter::new(io::stdout().lock());
+        for kind in 0..4 {
+            let mut id = 0;
+            while let Some(raw) = names.get(kind, id) {
+                write!(output, "N\t{kind}\t{id}\t")?;
+                for byte in raw {
+                    write!(output, "{byte:02x}")?;
+                }
+                writeln!(output)?;
+                id += 1;
+            }
+        }
+        for item in names.info_history() {
+            write!(output, "D\t")?;
+            for byte in item.raw {
+                write!(output, "{byte:02x}")?;
+            }
+            writeln!(output)?;
+        }
+        for key in si5::InfoKey::ALL {
+            if let Some(raw) = names.latest_info(key) {
+                write!(output, "L\t{}\t", std::str::from_utf8(key.prefix())?)?;
+                for byte in raw {
+                    write!(output, "{byte:02x}")?;
+                }
+                writeln!(output)?;
+            }
+        }
+        index_member.check()?;
+        name_member.check()?;
+        output.flush()?;
+        return Ok(());
+    }
+    let mut game_member = Member::open(path.with_extension("sg5"))?;
     let mut body = Vec::new();
     let mut scratch = codec::AnnotationScratch::default();
     let mut output = BufWriter::new(io::stdout().lock());

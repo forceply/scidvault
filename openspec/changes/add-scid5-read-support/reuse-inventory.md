@@ -7,7 +7,7 @@ exact admitted path/revision, attribution, tests and disposition.
 
 | Functionality | Existing solution / first candidate | Initial disposition and next proof |
 | --- | --- | --- |
-| Full SI5 56-byte row | Existing research; official MIT codec_scid5.h | Reused physical layout; selective/full parity extended; complete independent raw-field qualification pending |
+| Full SI5 56-byte row | Existing research; official MIT codec_scid5.h | Reused physical layout; selective/full parity passed; 8,306 rows x 32 raw fields matched independent MIT scid-ts oracle (48134166292); generation dispatch still pending |
 | Varint/namebase and DB info | Existing research + MIT official codec | Reused MIT layout and info-key rules; bounded span admission and latest/history tests passed; independent duplicate semantics and timing pending |
 | >4 GiB access | Existing source members, Coxswain high-offset test | Adapted original sparse test; actual >4 GiB native replay passed 48130629021; source immutability passed 48132419351 |
 | Streaming index / name layout | Existing source; Coxswain streams index; MIT filemap.h | Benchmark bounded access vs permitted alternatives, no wholesale import |
@@ -20,7 +20,7 @@ exact admitted path/revision, attribution, tests and disposition.
 | Native acceleration | Existing name resolution/postings, verified summaries, bounded workers | Reuse only qualified domain; compare prepared/unprepared, never trust raw summaries |
 | Logical conversion from SI5 | Existing shared direct record contract and target writers | Adapt on official baseline, strict target capability/loss qualification |
 | Independent fixtures | Official producers, existing authored/rich/held-out harness, Coxswain test pair | Fixture rights admission before reuse; generate own alternatives |
-| Alternative SI5 solutions | python-scid, Qt port, GPL readers/writers, upstream changes | Clearance or oracle only; no copy before admission; refresh registry |
+| Alternative SI5 solutions | python-scid, Qt port, GPL readers/writers, upstream changes | MIT scid-ts admitted for isolated raw-index comparison only (48134166292); others clearance/oracle only; no code imports |
 | SI5 creation/mutation | Official codec has related functions, other writers exist | Deferred as distinct future capability, not part of this change |
 
 For every admitted external implementation or test, add provenance

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 root="$PWD"
-case_name="${1:?specify authored, geometry, starts960 or rich}"
+case_name="${1:?specify authored, geometry, starts960, rich or metadata}"
 work="$(mktemp -d "${RUNNER_TEMP}/si5.XXXXXX")"
 trap 'rm -rf "$work"' EXIT
 mkdir -p evidence
@@ -59,6 +59,23 @@ case "$case_name" in
     starts960)
         "$py" scripts/scid5/generate_starts.py "$work/starts960.pgn"
         casecheck starts960 "$work/starts960.pgn" 960 ;;
+    metadata)
+        fixture="$root/scripts/conformance/fixtures/annotated.pgn"
+        path="$work/metadata.si5"
+        "$oracle" "$root/scripts/conformance/oracle.tcl" create "$fixture" "$path" SCID5
+        "$oracle" "$root/scripts/scid5/metadata_oracle.tcl" set "$path"
+        "$py" scripts/scid5/metadata_case.py mutate "$path"
+        sha256sum "$work/metadata".{si5,sn5,sg5} > "$work/metadata-source.sha256"
+        cp "$work/metadata".{si5,sn5,sg5} evidence/
+        "$oracle" "$root/scripts/scid5/metadata_oracle.tcl" read "$path" > evidence/metadata-oracle.tsv
+        "$oracle" "$root/scripts/conformance/oracle.tcl" export "$path" "$work/metadata-oracle.pgn" SCID5
+        "$tool" "$path" > evidence/metadata.tsv
+        "$tool" --raw-names "$path" > evidence/metadata-names.tsv
+        "$py" scripts/scid5/metadata_case.py verify "$path" evidence/metadata.tsv evidence/metadata-names.tsv evidence/metadata-oracle.tsv evidence/metadata-parity.json
+        "$py" scripts/scid5/compare.py evidence/metadata.tsv "$work/metadata-oracle.pgn" --output evidence/metadata-reopen-parity.json
+        "$py" scripts/scid5/compare.py evidence/metadata.tsv "$fixture" --output evidence/metadata-input-parity.json
+        sha256sum -c "$work/metadata-source.sha256"
+        ;;
     rich)
         "$py" scripts/conformance/generate_rich.py "$work/rich.pgn" --count 1000
         casecheck rich "$work/rich.pgn" 1000 ;;
