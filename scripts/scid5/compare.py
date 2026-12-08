@@ -79,7 +79,7 @@ def main():
         counts["records"]+=1;counts["chess960"]+=semantic_variant
         counts["moves"]+=sum(x[0]=="M" for x in got["moves"])
         counts["comments"]+=len(got["comments"]);counts["nags"]+=len(got["nags"])
-        h.update(json.dumps([got,m],sort_keys=True).encode())
+        h.update(json.dumps([got,m,semantic_variant],sort_keys=True).encode())
     result={"status":"physical-read-diagnostic-parity","counts":counts,"sha256":h.hexdigest()}
     a.output.write_text(json.dumps(result,indent=2)+"\n");print(result)
 if __name__=="__main__":main()

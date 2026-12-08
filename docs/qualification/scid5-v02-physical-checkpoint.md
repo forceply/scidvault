@@ -1,0 +1,76 @@
+# SCID5 v0.2 physical checkpoint
+
+## Accepted scope and pins
+
+The isolated v0.2 branch started at 2b3f305. The v0.1 integration branch
+remains at 7fddfa3 and has not been accepted or published; keep the current
+development dependency pins until its official shared-contract migration.
+There is no production SI5 dispatch, and SI5 creation/mutation is unsupported.
+
+No new third-party implementation was copied. Rechecked the existing MIT
+codec_scid5.h pin (benini/scid 4a0d935680980ef135db089d7292bac18f76b1ca):
+56-byte rows, typed varints, 47-bit location, 128 KiB block constraints,
+and prefix-concatenated database-info keys (type, description, autoload,
+flag1 through flag6). Known values are last-write-wins; unknown entries
+remain raw evidence. The physical reader retains duplicate sequential
+name entries; independent duplicate-name producer semantics are pending.
+No clean-room or difficult original format research initiated.
+
+## Qualified checkpoints
+
+1a84374: Rust checks https://github.com/forceply/scidvault/actions/runs/48130629021
+passed (61 tests, 2 ignored), including native replay at a Linux sparse
+SG5 offset beyond 4 GiB and a hard per-record read bound. The source's
+file stamp and content were checked; the diagnostic reader uses retained
+read-only handles rather than loading the entire SG5.
+
+f6f4c4ff6800b6723533f48a1cdf62ef26b4c99d:
+- https://github.com/forceply/scidvault/actions/runs/48132386806:
+  fmt, strict Clippy and locked Rust tests passed, 63 tests, 2 ignored.
+- https://github.com/forceply/scidvault/actions/runs/48132419351:
+  independently authored (5), rich (1,000) and geometry (112) records
+  all passed against original input and official reopened export.
+  Source companion checksums remained unchanged.
+  Machine-readable receipts: qualification/scid5/48132419351/.
+- https://github.com/forceply/scidvault/actions/runs/48132386750:
+  deterministic native parser robustness passed (existing coverage,
+  not yet complete SI5 fuzz qualification).
+- https://github.com/forceply/scidvault/actions/runs/48132386767:
+  proposed metadata projection passed (existing generation).
+
+| Case | Records | Chess960 | Moves | Comments | NAGs |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Authored | 5 | 0 | 21 | 19 | 5 |
+| Geometry | 112 | 112 | 336 | 336 | 112 |
+| Rich | 1000 | 0 | 241427 | 177221 | 184200 |
+
+## Chess960 producer behavior
+
+Run 48007857821 originally failed at zero-based record 28. Run
+48130628491 reproduced the failure, capturing original input, official
+export, native members and raw row/body evidence. Rows 28, 34, 84 and
+90 have a cleared physical variant bit with an explicit Chess960 tag
+and standard-compatible castling geometry. Official exports preserve
+Chess960. Row 28 has FEN 3k4/8/8/8/8/8/8/R3K3 w Q - 0 1, equivalent
+to the input's Shredder-FEN A castling right.
+
+The fix retains the raw bit and admits the observed explicit Chess960
+declaration when the cleared bit is consistent with standard geometry;
+nonstandard active geometry with a cleared bit and explicit Standard
+with a set bit are rejected. Native replay retains variant identity.
+No unverified no-FEN exception admitted. Preserved native fixture:
+scripts/scid5/fixtures/geometry-48130628491, with exact checksums.
+The subsequent hosted run passed all 112 cases, including the four
+original discrepancies.
+
+## Remaining independent work
+
+Selective/full field parity is extended to all raw fields; the
+additional tests await hosted verification. The namebase uses bounded
+two-pass span admission and typed raw info history/latest access;
+benchmark against the previous one-pass implementation before adoption.
+Separate diagnostic index/raw-name/span caps are not a final source
+resource policy. All 960 starting positions, historical producer
+compatibility, independent namebase/lifecycle cases, cancellation,
+cross-platform native CI and paired regression gates remain outstanding.
+No task requiring final v0.1 integration or release is closed here.

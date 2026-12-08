@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 root="$PWD"
-case_name="${1:?specify authored, geometry or rich}"
+case_name="${1:?specify authored, geometry, starts960 or rich}"
 work="$(mktemp -d "${RUNNER_TEMP}/si5.XXXXXX")"
 trap 'rm -rf "$work"' EXIT
 mkdir -p evidence
@@ -28,11 +28,11 @@ casecheck(){
     "$oracle" "$root/scripts/conformance/oracle.tcl" export "$work/$label.si5" "$work/$label.oracle.pgn" SCID5
     # Keep the original independently authored geometry and native producer
     # output even on a failure. No private or third-party fixture content.
-    if [[ "$label" == geometry ]]; then
-        cp "$pgn" "evidence/geometry-input.pgn"
-        cp "$work/$label.oracle.pgn" "evidence/geometry-oracle.pgn"
+    if [[ "$label" == geometry || "$label" == starts960 ]]; then
+        cp "$pgn" "evidence/$label-input.pgn"
+        cp "$work/$label.oracle.pgn" "evidence/$label-oracle.pgn"
         cp "$work/$label".{si5,sn5,sg5} evidence/
-        "$py" scripts/scid5/diagnose_geometry.py "$work/$label.si5" > evidence/geometry-raw.json
+        "$py" scripts/scid5/diagnose_geometry.py "$work/$label.si5" > "evidence/$label-raw.json"
     fi
     local status=0
     "$tool" "$work/$label.si5" > "evidence/$label.tsv" 2> "evidence/$label-reader.log" || status=$?
@@ -48,8 +48,17 @@ casecheck(){
 case "$case_name" in
     authored) casecheck authored "$root/scripts/conformance/fixtures/annotated.pgn" 5 ;;
     geometry)
+        fixture="$root/scripts/scid5/fixtures/geometry-48130628491"
+        (cd "$fixture" && sha256sum -c geometry-source.sha256)
+        "$tool" "$fixture/geometry.si5" > evidence/preserved-geometry.tsv
+        "$py" scripts/scid5/compare.py evidence/preserved-geometry.tsv "$fixture/geometry-input.pgn" --output evidence/preserved-input-parity.json
+        "$py" scripts/scid5/compare.py evidence/preserved-geometry.tsv "$fixture/geometry-oracle.pgn" --output evidence/preserved-oracle-parity.json
+        (cd "$fixture" && sha256sum -c geometry-source.sha256)
         "$py" scripts/scid5/generate960.py "$work/geometry.pgn" | tee evidence/geometry-generated.txt
         casecheck geometry "$work/geometry.pgn" "$(cat evidence/geometry-generated.txt)" ;;
+    starts960)
+        "$py" scripts/scid5/generate_starts.py "$work/starts960.pgn"
+        casecheck starts960 "$work/starts960.pgn" 960 ;;
     rich)
         "$py" scripts/conformance/generate_rich.py "$work/rich.pgn" --count 1000
         casecheck rich "$work/rich.pgn" 1000 ;;

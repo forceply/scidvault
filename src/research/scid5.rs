@@ -62,6 +62,41 @@ impl RowView<'_> {
     pub fn dates(self) -> [u32; 2] {
         [self.word(5) & 0xfffff, self.word(6) & 0xfffff]
     }
+    pub fn counts(self) -> [u8; 3] {
+        [
+            (self.word(0) >> 28) as u8,
+            (self.word(1) >> 28) as u8,
+            (self.word(2) >> 28) as u8,
+        ]
+    }
+    pub fn ratings(self) -> [u16; 2] {
+        [(self.word(5) >> 20) as u16, (self.word(6) >> 20) as u16]
+    }
+    pub fn rating_types(self) -> [u8; 2] {
+        let word = self.word(11);
+        [((word >> 21) & 7) as u8, ((word >> 18) & 7) as u8]
+    }
+    pub fn reported_plies(self) -> u16 {
+        (self.word(7) >> 22) as u16
+    }
+    pub fn material(self) -> u32 {
+        self.word(10) & 0xffffff
+    }
+    pub fn stored_line(self) -> u8 {
+        (self.word(10) >> 24) as u8
+    }
+    pub fn home_pawn_data(self) -> [u8; 9] {
+        let mut result = [0u8; 9];
+        result[0] = (self.word(11) >> 24) as u8;
+        result[1..].copy_from_slice(&self.0[48..]);
+        result
+    }
+    pub fn score(self) -> u8 {
+        ((self.word(11) >> 16) & 3) as u8
+    }
+    pub fn eco(self) -> u16 {
+        self.word(11) as u16
+    }
     pub fn decode(self) -> Row {
         Row::decode(self.0)
     }
@@ -389,6 +424,16 @@ mod tests {
             assert_eq!(view.chess960(), row.chess960);
             assert_eq!(view.dates(), row.dates);
             assert_eq!(view.location(), (row.offset, row.length));
+            assert_eq!(view.counts(), row.counts);
+            assert_eq!(view.ratings(), row.ratings);
+            assert_eq!(view.rating_types(), row.rating_types);
+            assert_eq!(view.reported_plies(), row.plies);
+            assert_eq!(view.material(), row.material);
+            assert_eq!(view.stored_line(), row.stored_line);
+            assert_eq!(view.home_pawn_data()[0], row.home_count);
+            assert_eq!(&view.home_pawn_data()[1..], &row.home);
+            assert_eq!(view.score(), row.result);
+            assert_eq!(view.eco(), row.eco);
             assert_eq!(index.row(0), Some(row));
             assert!(index.view(1).is_none());
         }

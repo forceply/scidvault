@@ -21,10 +21,10 @@ inspected. Proposal validation alone does not qualify a codec.
 - [ ] Obtain separate owner approval before essential clean-room or expensive original research; defer nonessential missing functionality.
 
 ## 2. Physical reader and independent early gates
-- [ ] Replace research whole-SG5 access with bounded existing source/IO primitives; prove actual read beyond 4 GiB and unchanged source.
+- [x] Replace research whole-SG5 access with bounded existing source/IO primitives; prove actual read beyond 4 GiB and unchanged source. (48130629021, 48132419351)
 - [ ] Validate all 56-byte row fields, partial rows, checked 47-bit range, native block constraints and generation dispatch; selective/full decoder parity.
 - [ ] Validate typed varint namebase, long names, ID sequence, info history and latest values, unknown keys/types, duplicates, malformed input and exact retained budgets.
-- [ ] Diagnose historical Chess960 record 28 failure using raw index/tag/FEN and independent export; preserve original failing fixture.
+- [x] Diagnose historical Chess960 record 28 failure using raw index/tag/FEN and independent export; preserve original failing fixture. (48130628491, 48132419351)
 - [ ] Qualify independent authored, rich and geometry cases separately; add held-out and applicable historical SI5 producer compatibility.
 - [ ] Document field/variant/encoding coverage and unresolved essential blockers; no public capability activation.
 

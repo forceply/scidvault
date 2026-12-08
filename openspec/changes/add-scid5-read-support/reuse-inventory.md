@@ -7,12 +7,12 @@ exact admitted path/revision, attribution, tests and disposition.
 
 | Functionality | Existing solution / first candidate | Initial disposition and next proof |
 | --- | --- | --- |
-| Full SI5 56-byte row | Existing research; official MIT codec_scid5.h | Reuse and qualify selective access, all raw fields and range boundaries |
-| Varint/namebase and DB info | Existing research + MIT official codec | Reuse; resolve exact identity/update/duplicate semantics and bounded capacities |
-| >4 GiB access | Existing source members, Coxswain high-offset test | Adapt original authored test idea; verify actual bounded positional reads |
+| Full SI5 56-byte row | Existing research; official MIT codec_scid5.h | Reused physical layout; selective/full parity extended; complete independent raw-field qualification pending |
+| Varint/namebase and DB info | Existing research + MIT official codec | Reused MIT layout and info-key rules; bounded span admission and latest/history tests passed; independent duplicate semantics and timing pending |
+| >4 GiB access | Existing source members, Coxswain high-offset test | Adapted original sparse test; actual >4 GiB native replay passed 48130629021; source immutability passed 48132419351 |
 | Streaming index / name layout | Existing source; Coxswain streams index; MIT filemap.h | Benchmark bounded access vs permitted alternatives, no wholesale import |
 | Standard body opcodes and tag decode | Existing qualified SI3/4, official MIT ByteBuffer | Reuse; compare SI5 producer and tag encoding edge cases |
-| Chess960 slot state/castling | Existing experimental fixes, GigaChess, official MIT fields, Coxswain castle handling | Reuse; diagnose known row 28 failure, qualify all geometries and subsequent replay |
+| Chess960 slot state/castling | Existing experimental fixes, GigaChess, official MIT fields, Coxswain castle handling | Reused Board96 and slot primitives; row 28 diagnosis and 112 geometries passed 48132419351; all 960 starts pending |
 | Annotation layout and target traversal | Existing compact matcher and native scan | Reuse; compare full logical attachment parity, no PGN materialization |
 | Header and canonical metadata | Existing typed projection, final ChessDB | Adapt native field widths, absolute dates, variant, rating coverage, raw provenance; official contract gate |
 | Deleted rows and stable identity | Existing lifecycle API, Coxswain deleted-row tests | Reuse existing native IDs, adapt original test idea, never use compacted UI indices |
@@ -33,3 +33,5 @@ Mark each candidate as reused/adapted/already covered/rejected/permission
 pending/deferred; record why. Never require copying merely to satisfy
 a reuse quota. Report uncovered essential functionality before entering
 any clean-room or original-research stage.
+
+Current implementation and evidence: docs/qualification/scid5-v02-physical-checkpoint.md.
