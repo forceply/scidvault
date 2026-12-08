@@ -3,9 +3,6 @@
 #[path = "../src/codec.rs"]
 mod codec;
 #[allow(dead_code)]
-#[path = "../src/research/scid5.rs"]
-mod scid5_research;
-#[allow(dead_code)]
 #[path = "../src/source.rs"]
 mod source;
 #[allow(dead_code)]

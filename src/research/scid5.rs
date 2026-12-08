@@ -34,7 +34,10 @@ pub(crate) struct Row {
 /// Borrowed selective access: no owned header or decoding of unrelated words.
 #[derive(Clone, Copy)]
 pub(crate) struct RowView<'a>(&'a [u8; 56]);
-impl RowView<'_> {
+impl<'a> RowView<'a> {
+    pub fn bytes(self) -> &'a [u8; 56] {
+        self.0
+    }
     fn word(self, i: usize) -> u32 {
         u32::from_le_bytes(self.0[i * 4..i * 4 + 4].try_into().unwrap())
     }

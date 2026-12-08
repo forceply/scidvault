@@ -3,7 +3,9 @@
 //! silently replaced by guessed text or a fabricated record.
 use crate::{
     codec::{self, AnnotatedEvent, Event, IndexRecord, Names},
-    metadata_projection::{HeaderView, rating_kind},
+    metadata_projection::{
+        HeaderView, HeaderView5, NameFacts, NativeHeaderView, RowFacts, rating_kind,
+    },
 };
 use chessdb::{
     GameId,
@@ -20,8 +22,6 @@ use chessdb::{
 };
 use std::collections::BTreeMap;
 type Result<T> = std::result::Result<T, Error>;
-static SI3: ProvenanceSchema = ProvenanceSchema::new("forceply.scidvault", "si3-index", 1);
-static SI4: ProvenanceSchema = ProvenanceSchema::new("forceply.scidvault", "si4-index", 1);
 const TAGS: [&str; 10] = [
     "WhiteCountry",
     "BlackCountry",
@@ -76,7 +76,7 @@ impl ProjectionCoverage for Coverage {
 pub(crate) struct Scratch {
     decoder: codec::AnnotationScratch,
 }
-fn name(view: &HeaderView<'_>, field: TextField) -> Result<Option<String>> {
+fn name(view: &impl MetadataView, field: TextField) -> Result<Option<String>> {
     match view.text(field) {
         Fact::Value(s) => Ok(Some(s.to_owned())),
         Fact::Missing => Ok(None),
@@ -84,7 +84,7 @@ fn name(view: &HeaderView<'_>, field: TextField) -> Result<Option<String>> {
         _ => Err(Error::Unsupported("SCID header field")),
     }
 }
-fn number(view: &HeaderView<'_>, field: NumberField) -> Result<Option<u16>> {
+fn number(view: &impl MetadataView, field: NumberField) -> Result<Option<u16>> {
     match view.number(field) {
         Fact::Value(v) => Ok(Some(u16::try_from(v).map_err(|_| corrupt("rating"))?)),
         Fact::Missing => Ok(None),
@@ -174,8 +174,54 @@ pub(crate) fn project(
     scratch: &mut Scratch,
     cancel: &Cancel,
 ) -> Result<(PlayableRecord, Coverage)> {
+    project_native::<false, _, _>(
+        id,
+        snapshot,
+        HeaderView::new(h, names),
+        names.encoding(),
+        false,
+        body,
+        scratch,
+        cancel,
+    )
+}
+/// Reuse the same owned tree and metadata projector on SI5 native facts.
+/// The common-contract release gate still applies to external activation.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn project5(
+    id: GameId,
+    snapshot: Snapshot,
+    h: codec::si5::RowView<'_>,
+    names: [&[u8]; 5],
+    encoding: codec::TextEncoding,
+    body: &[u8],
+    scratch: &mut Scratch,
+    cancel: &Cancel,
+) -> Result<(PlayableRecord, Coverage)> {
+    project_native::<true, _, _>(
+        id,
+        snapshot,
+        HeaderView5::new5(h, names.map(Some), encoding),
+        encoding,
+        h.chess960(),
+        body,
+        scratch,
+        cancel,
+    )
+}
+#[allow(clippy::too_many_arguments)]
+fn project_native<const SI5: bool, R: RowFacts, N: NameFacts>(
+    id: GameId,
+    snapshot: Snapshot,
+    view: NativeHeaderView<R, N>,
+    encoding: codec::TextEncoding,
+    chess960: bool,
+    body: &[u8],
+    scratch: &mut Scratch,
+    cancel: &Cancel,
+) -> Result<(PlayableRecord, Coverage)> {
     cancel.check()?;
-    let view = HeaderView::new(h, names);
+    let h = view.row();
     let entity = |field| {
         Ok::<_, Error>(Entity {
             id: None,
@@ -214,9 +260,10 @@ pub(crate) fn project(
     let mut failure = None;
     let mut initial = true;
     let mut initials = Vec::new();
-    codec::scan_annotated_cancelable(
+    codec::scan_annotated_variant_cancelable::<SI5>(
         body,
         &mut scratch.decoder,
+        chess960,
         Some(&|| cancel.check().is_err()),
         |item| {
             if failure.is_some() {
@@ -229,7 +276,7 @@ pub(crate) fn project(
                         match event {
                             Event::Tag { code, name, value } => {
                                 let key = match name {
-                                    Some(n) => string(n, names.encoding())?,
+                                    Some(n) => string(n, encoding)?,
                                     None => TAGS
                                         .get(usize::from(code.saturating_sub(241)))
                                         .ok_or(Error::Unsupported("unknown native SCID tag code"))?
@@ -240,13 +287,13 @@ pub(crate) fn project(
                                 if key.eq_ignore_ascii_case("FEN")
                                     || key.eq_ignore_ascii_case("SetUp")
                                 {
-                                    let text = string(value, names.encoding())?;
+                                    let text = string(value, encoding)?;
                                     if header.tags.insert(key, text).is_some() {
                                         return Err(corrupt("duplicate SCID tag"));
                                     }
                                 } else if header
                                     .tags
-                                    .insert(key, string(value, names.encoding())?)
+                                    .insert(key, string(value, encoding)?)
                                     .is_some()
                                 {
                                     return Err(corrupt("duplicate SCID tag"));
@@ -354,13 +401,7 @@ pub(crate) fn project(
     }
     let mut line = lines.pop().unwrap();
     let mut next = 0;
-    attach(
-        &mut line,
-        &comments,
-        &mut next,
-        &mut coverage,
-        names.encoding(),
-    )?;
+    attach(&mut line, &comments, &mut next, &mut coverage, encoding)?;
     if next != comments.len() {
         return Err(corrupt("SCID annotation inventory"));
     }
@@ -370,8 +411,21 @@ pub(crate) fn project(
     // Preserve original extra tags as tags, not guessed supplemental types.
     // Start tags must not contradict the authoritative Board96.
     if let Some(fen) = header.tags.remove("FEN") {
-        let b = gigachess::fen::parse_fen(&fen).map_err(|_| corrupt("SCID FEN tag"))?;
-        if b != start.board()? {
+        let expected = start.board()?;
+        let b = if SI5 {
+            gigachess::fen::parse_fen_with_variant(
+                &fen,
+                if expected.is_chess960() {
+                    gigachess::Variant::Chess960
+                } else {
+                    gigachess::Variant::Standard
+                },
+            )
+        } else {
+            gigachess::fen::parse_fen(&fen)
+        }
+        .map_err(|_| corrupt("SCID FEN tag"))?;
+        if b != expected {
             return Err(corrupt("conflicting SCID FEN tag"));
         }
     }
@@ -411,27 +465,70 @@ pub(crate) fn project(
         }
     }
     attributes.provenance = Some(
-        SourceProvenance::from_static(
-            if h.bytes().len() == 47 { &SI4 } else { &SI3 },
-            Some(id),
-            h.bytes(),
-        )?
-        .with_origin(snapshot),
+        SourceProvenance::from_static(view.schema(), Some(id), h.raw())?.with_origin(snapshot),
     );
-    if names.encoding() != codec::TextEncoding::Utf8 {
+    if encoding != codec::TextEncoding::Utf8 {
         static ENCODING: ProvenanceSchema =
             ProvenanceSchema::new("forceply.scidvault", "text-encoding", 1);
         extra.provenance.push(
-            SourceProvenance::from_static(
-                &ENCODING,
-                Some(id),
-                names.encoding().label().as_bytes(),
-            )?
-            .with_origin(snapshot),
+            SourceProvenance::from_static(&ENCODING, Some(id), encoding.label().as_bytes())?
+                .with_origin(snapshot),
         );
     }
     attributes.additional = Some(Box::new(extra));
     attributes.validate_playable(&game)?;
     cancel.check()?;
     Ok((PlayableRecord { game, attributes }, coverage))
+}
+
+#[cfg(test)]
+mod si5_tests {
+    use super::*;
+    use crate::source5;
+    use std::path::Path;
+
+    #[test]
+    fn owned_geometry_retains_board96_and_native_provenance() {
+        let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("scripts/scid5/fixtures/geometry-48130628491/geometry.si5");
+        let mut db = source5::Source::open(
+            &path,
+            source5::Limits::default(),
+            codec::TextEncoding::Utf8,
+            None,
+        )
+        .unwrap();
+        let mut raw = source5::Scratch::default();
+        let mut owned = Scratch::default();
+        let cancel = Cancel::default();
+        let snapshot = Snapshot {
+            source: [7; 16],
+            generation: 0,
+        };
+        let result = db.read(None, |session| {
+            for id in 0..session.len() {
+                let r = session.record(id, &mut raw, None)?;
+                let (record, coverage) = project5(
+                    GameId(id as u64),
+                    snapshot,
+                    r.row_view(),
+                    r.names(),
+                    r.encoding(),
+                    r.body(),
+                    &mut owned,
+                    &cancel,
+                )
+                .unwrap_or_else(|e| panic!("SI5 owned geometry {id}: {e}"));
+                let board = record.game.start.board().unwrap();
+                assert!(board.is_chess960(), "record {id}");
+                assert_eq!(record.game.header.id, GameId(id as u64));
+                assert_eq!(record.game.line.moves.len(), 3);
+                assert_eq!(coverage.text, 3);
+                assert_eq!(coverage.symbols, 1);
+                record.attributes.validate_playable(&record.game).unwrap();
+            }
+            Ok(())
+        });
+        result.unwrap();
+    }
 }

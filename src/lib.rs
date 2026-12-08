@@ -36,11 +36,6 @@ mod driver;
 #[allow(dead_code)]
 mod opening;
 
-// Internal SI5 source foundation; no public profile before acceptance.
-#[allow(dead_code)]
-#[path = "research/scid5.rs"]
-mod scid5_research;
-
 #[allow(dead_code)]
 mod source5;
 

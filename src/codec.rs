@@ -9,6 +9,9 @@ use gigachess::{
 use std::fmt;
 #[path = "codec/logical_writer.rs"]
 pub(crate) mod logical_writer;
+#[allow(dead_code)]
+#[path = "research/scid5.rs"]
+pub(crate) mod si5;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Error {

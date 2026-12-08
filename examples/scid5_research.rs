@@ -2,10 +2,7 @@
 #[allow(dead_code)]
 #[path = "../src/codec.rs"]
 mod codec;
-#[allow(dead_code)]
-#[path = "../src/research/scid5.rs"]
-mod scid5_research;
-use scid5_research as si5;
+use codec::si5;
 #[allow(dead_code)]
 #[path = "../src/source.rs"]
 mod source;

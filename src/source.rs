@@ -475,7 +475,7 @@ mod tests {
             file.seek(SeekFrom::Start(offset)).unwrap();
             file.write_all(&expected).unwrap();
         }
-        let row = crate::scid5_research::Row {
+        let row = crate::codec::si5::Row {
             offset,
             length: expected.len() as u32,
             ..Default::default()

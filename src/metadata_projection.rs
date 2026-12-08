@@ -11,12 +11,126 @@ use chessdb::{
 };
 use std::cell::OnceCell;
 
-pub(crate) struct HeaderView<'a> {
-    entry: IndexRecord<'a>,
-    names: &'a Names,
-    // Only text requests initialize the inline native ECO representation.
+/// One metadata projection for both physical layouts, statically specialized
+/// by row/name access. Legacy header scans retain their borrowed representation.
+pub(crate) trait RowFacts: Copy {
+    fn name_ids(self) -> [u32; 5];
+    fn flags(self) -> u32;
+    fn dates(self) -> (u32, u32);
+    fn game_date(self) -> u32;
+    fn rating_words(self) -> (u16, u16);
+    fn score(self) -> u8;
+    fn eco(self) -> u16;
+    fn reported_plies(self) -> u16;
+    fn raw(&self) -> &[u8];
+}
+impl RowFacts for IndexRecord<'_> {
+    fn name_ids(self) -> [u32; 5] {
+        self.name_ids()
+    }
+    fn flags(self) -> u32 {
+        self.flags()
+    }
+    fn dates(self) -> (u32, u32) {
+        self.dates()
+    }
+    fn game_date(self) -> u32 {
+        self.game_date()
+    }
+    fn rating_words(self) -> (u16, u16) {
+        self.rating_words()
+    }
+    fn score(self) -> u8 {
+        self.score()
+    }
+    fn eco(self) -> u16 {
+        self.eco()
+    }
+    fn reported_plies(self) -> u16 {
+        self.reported_plies()
+    }
+    fn raw(&self) -> &[u8] {
+        self.bytes()
+    }
+}
+impl RowFacts for crate::codec::si5::RowView<'_> {
+    fn name_ids(self) -> [u32; 5] {
+        self.ids()
+    }
+    fn flags(self) -> u32 {
+        self.flags()
+    }
+    fn dates(self) -> (u32, u32) {
+        let [game, event] = self.dates();
+        (game, event)
+    }
+    fn game_date(self) -> u32 {
+        self.dates()[0]
+    }
+    fn rating_words(self) -> (u16, u16) {
+        let [w, b] = self.ratings();
+        let [wt, bt] = self.rating_types();
+        (w | u16::from(wt) << 12, b | u16::from(bt) << 12)
+    }
+    fn score(self) -> u8 {
+        self.score()
+    }
+    fn eco(self) -> u16 {
+        self.eco()
+    }
+    fn reported_plies(self) -> u16 {
+        self.reported_plies()
+    }
+    fn raw(&self) -> &[u8] {
+        self.bytes()
+    }
+}
+pub(crate) trait NameFacts {
+    fn name(&self, slot: usize, kind: usize, id: u32) -> Fact<&str>;
+}
+impl NameFacts for &Names {
+    fn name(&self, _slot: usize, kind: usize, id: u32) -> Fact<&str> {
+        match self.get(kind, id) {
+            None => Fact::Undecodable,
+            Some(b"" | b"?") => Fact::Missing,
+            Some(raw) => self
+                .decode_name(kind, id, raw)
+                .map_or(Fact::Undecodable, Fact::Value),
+        }
+    }
+}
+/// Only legacy text explicitly requested for a SI5 header needs decoding;
+/// native UTF-8 stays borrowed. No cache allocation on the legacy hot path.
+pub(crate) struct Names5<'a> {
+    raw: [Option<&'a [u8]>; 5],
+    encoding: crate::codec::TextEncoding,
+    decoded: [OnceCell<Option<String>>; 5],
+}
+impl NameFacts for Names5<'_> {
+    fn name(&self, slot: usize, _kind: usize, _id: u32) -> Fact<&str> {
+        let Some(raw) = self.raw[slot] else {
+            return Fact::Undecodable;
+        };
+        if raw == b"" || raw == b"?" {
+            return Fact::Missing;
+        }
+        if self.encoding == crate::codec::TextEncoding::Utf8 || raw.is_ascii() {
+            return std::str::from_utf8(raw).map_or(Fact::Undecodable, Fact::Value);
+        }
+        self.decoded[slot]
+            .get_or_init(|| self.encoding.decode(raw).map(|x| x.into_owned()))
+            .as_deref()
+            .map_or(Fact::Undecodable, Fact::Value)
+    }
+}
+
+pub(crate) struct NativeHeaderView<R, N> {
+    entry: R,
+    names: N,
     eco_text: OnceCell<([u8; 5], usize)>,
 }
+pub(crate) type HeaderView<'a> = NativeHeaderView<IndexRecord<'a>, &'a Names>;
+pub(crate) type HeaderView5<'a> = NativeHeaderView<crate::codec::si5::RowView<'a>, Names5<'a>>;
 
 impl<'a> HeaderView<'a> {
     #[inline]
@@ -25,6 +139,35 @@ impl<'a> HeaderView<'a> {
             entry,
             names,
             eco_text: OnceCell::new(),
+        }
+    }
+}
+impl<'a> HeaderView5<'a> {
+    pub fn new5(
+        entry: crate::codec::si5::RowView<'a>,
+        raw: [Option<&'a [u8]>; 5],
+        encoding: crate::codec::TextEncoding,
+    ) -> Self {
+        Self {
+            entry,
+            names: Names5 {
+                raw,
+                encoding,
+                decoded: Default::default(),
+            },
+            eco_text: OnceCell::new(),
+        }
+    }
+}
+impl<R: RowFacts, N: NameFacts> NativeHeaderView<R, N> {
+    pub fn row(&self) -> R {
+        self.entry
+    }
+    pub fn schema(&self) -> &'static ProvenanceSchema {
+        match self.entry.raw().len() {
+            56 => &SI5,
+            47 => &SI4,
+            _ => &SI3,
         }
     }
     fn eco_text(&self) -> Fact<&str> {
@@ -53,16 +196,6 @@ impl<'a> HeaderView<'a> {
             (t, len)
         });
         std::str::from_utf8(&text[..*len]).map_or(Fact::Undecodable, Fact::Value)
-    }
-    fn name(&self, kind: usize, id: u32) -> Fact<&str> {
-        match self.names.get(kind, id) {
-            None => Fact::Undecodable,
-            Some(b"" | b"?") => Fact::Missing,
-            Some(raw) => self
-                .names
-                .decode_name(kind, id, raw)
-                .map_or(Fact::Undecodable, Fact::Value),
-        }
     }
     pub fn state(&self) -> RecordState {
         if self.entry.flags() & 8 == 0 {
@@ -148,7 +281,8 @@ fn rating(word: u16, kind: RatingKind) -> Fact<u32> {
 }
 static SI3: ProvenanceSchema = ProvenanceSchema::new("forceply.scidvault", "si3-index", 1);
 static SI4: ProvenanceSchema = ProvenanceSchema::new("forceply.scidvault", "si4-index", 1);
-impl BorrowedProvenance for HeaderView<'_> {
+static SI5: ProvenanceSchema = ProvenanceSchema::new("forceply.scidvault", "si5-index", 1);
+impl<R: RowFacts, N: NameFacts> BorrowedProvenance for NativeHeaderView<R, N> {
     fn visit_provenance(
         &self,
         mut visit: impl FnMut(ProvenanceView<'_>) -> Result<(), chessdb::record::Error>,
@@ -156,25 +290,21 @@ impl BorrowedProvenance for HeaderView<'_> {
         // This borrowed view has no snapshot or source-local identity
         // attached yet. Session-level integration must supply both.
         visit(ProvenanceView::from_static(
-            if self.entry.bytes().len() == 47 {
-                &SI4
-            } else {
-                &SI3
-            },
+            self.schema(),
             None,
             None,
-            self.entry.bytes(),
+            self.entry.raw(),
         )?)
     }
 }
-impl MetadataView for HeaderView<'_> {
+impl<R: RowFacts, N: NameFacts> MetadataView for NativeHeaderView<R, N> {
     fn text(&self, field: TextField) -> Fact<&str> {
         match field {
-            TextField::White => self.name(0, self.entry.name_ids()[0]),
-            TextField::Black => self.name(0, self.entry.name_ids()[1]),
-            TextField::Event => self.name(1, self.entry.name_ids()[2]),
-            TextField::Site => self.name(2, self.entry.name_ids()[3]),
-            TextField::Round => self.name(3, self.entry.name_ids()[4]),
+            TextField::White => self.names.name(0, 0, self.entry.name_ids()[0]),
+            TextField::Black => self.names.name(1, 0, self.entry.name_ids()[1]),
+            TextField::Event => self.names.name(2, 1, self.entry.name_ids()[2]),
+            TextField::Site => self.names.name(3, 2, self.entry.name_ids()[3]),
+            TextField::Round => self.names.name(4, 3, self.entry.name_ids()[4]),
             TextField::Eco => self.eco_text(),
             _ => Fact::Unsupported,
         }
@@ -259,6 +389,47 @@ mod tests {
         bytes[8..10].copy_from_slice(&400u16.to_be_bytes());
         bytes[16] = 1;
         bytes
+    }
+    #[test]
+    fn si5_typed_fields_and_explicit_text() {
+        use crate::codec::{TextEncoding, si5};
+        let row = si5::Row {
+            dates: [(2024 << 9) | (2 << 5) | 29, (1900 << 9) | (12 << 5) | 31],
+            ratings: [2400, 2300],
+            rating_types: [0, 4],
+            flags: 8,
+            plies: 1023,
+            result: 3,
+            eco: 120 * 131 + 130 + 1,
+            ..Default::default()
+        };
+        let bytes = row.encode().unwrap();
+        let index = si5::Index::parse(&bytes).unwrap();
+        let raw = [
+            Some(b"Caf\xe9".as_slice()),
+            Some(b"Beta".as_slice()),
+            Some(b"?".as_slice()),
+            None,
+            Some(b"1".as_slice()),
+        ];
+        let view = HeaderView5::new5(index.view(0).unwrap(), raw, TextEncoding::Utf8);
+        assert_eq!(view.text(TextField::White), Fact::Undecodable);
+        assert_eq!(view.text(TextField::Event), Fact::Missing);
+        assert_eq!(view.text(TextField::Site), Fact::Undecodable);
+        assert_eq!(view.text(TextField::Eco), Fact::Value("B20z4"));
+        assert_eq!(view.date(), date(row.dates[0]));
+        assert_eq!(view.event_date(), date(row.dates[1]));
+        assert_eq!(view.number(NumberField::WhiteElo), Fact::Value(2400));
+        assert_eq!(view.number(NumberField::BlackElo), Fact::Missing);
+        assert_eq!(
+            view.rating(PlayerSide::Black, rating_kind(4).unwrap()),
+            Fact::Value(2300)
+        );
+        assert_eq!(view.score(), Fact::Value(Score::Draw));
+        assert_eq!(view.state(), RecordState::MarkedDeleted);
+        assert_eq!(view.reported_plies(), 1023);
+        let explicit = HeaderView5::new5(index.view(0).unwrap(), raw, TextEncoding::Latin1);
+        assert_eq!(explicit.text(TextField::White), Fact::Value("Café"));
     }
     #[test]
     fn no_rating_system_conflation() {

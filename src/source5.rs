@@ -1,7 +1,7 @@
 //! Native SI5 file-backed read foundation, internal until common-contract
 //! integration. Reuses immutable companion stamps and positional I/O.
 use crate::{
-    codec, scid5_research as si5,
+    codec::{self, si5},
     source::{Error, Member},
 };
 use std::path::Path;
@@ -137,13 +137,16 @@ pub(crate) struct Scratch {
 /// A record can only be constructed after full native body validation.
 /// Raw text and native row evidence are available without transcoding.
 pub(crate) struct Record<'a, 's> {
-    row: si5::Row,
+    row: si5::RowView<'a>,
     names: [&'a [u8]; 5],
     body: &'s [u8],
     encoding: codec::TextEncoding,
 }
 impl<'a, 's> Record<'a, 's> {
     pub fn row(&self) -> si5::Row {
+        self.row.decode()
+    }
+    pub fn row_view(&self) -> si5::RowView<'a> {
         self.row
     }
     pub fn names(&self) -> [&'a [u8]; 5] {
@@ -165,7 +168,7 @@ impl<'a, 's> Record<'a, 's> {
         codec::scan_annotated_variant_cancelable::<true>(
             self.body,
             scratch,
-            self.row.chess960,
+            self.row.chess960(),
             stop,
             visit,
         )?;
@@ -198,7 +201,8 @@ impl<'a> Session<'a> {
             None
         };
         check_stop(stop)?;
-        let row = self.row(id).ok_or(codec::Error::InvalidIndex)?.decode();
+        let view = self.row(id).ok_or(codec::Error::InvalidIndex)?;
+        let row = view.decode();
         let mut names = [&[][..]; 5];
         for (out, (kind, native_id)) in names
             .iter_mut()
@@ -221,7 +225,7 @@ impl<'a> Session<'a> {
         )?;
         check_stop(stop)?;
         Ok(Record {
-            row,
+            row: view,
             names,
             body: &scratch.body,
             encoding: self.encoding,
