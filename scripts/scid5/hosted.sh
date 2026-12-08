@@ -48,6 +48,14 @@ casecheck(){
     if [[ "$label" == heldout ]]; then extra+=(--extended); fi
     "$py" scripts/scid5/compare.py "evidence/$label.tsv" "$work/$label.oracle.pgn" "${extra[@]}" --output "evidence/$label-reopen-parity.json"
     "$py" scripts/scid5/compare.py "evidence/$label.tsv" "$pgn" "${extra[@]}" --output "evidence/$label-input-parity.json"
+    # Owned portable projection must independently match the same export.
+    # The raw physical reader remains separately qualified.
+    if [[ "$revision" == 4a0d935680980ef135db089d7292bac18f76b1ca ]]; then
+    "$tool" --owned "$work/$label.si5" > "evidence/$label-owned.tsv"
+    "$py" scripts/scid5/compare.py "evidence/$label-owned.tsv" "$work/$label.oracle.pgn" "${extra[@]}" --output "evidence/$label-owned-reopen-parity.json"
+    "$py" scripts/scid5/compare.py "evidence/$label-owned.tsv" "$pgn" "${extra[@]}" --output "evidence/$label-owned-input-parity.json"
+    fi
+
     sha256sum -c "$work/$label.source.sha256"
     sed "s|$work/||" "$work/$label.source.sha256" > "evidence/$label-source.sha256"
 }
@@ -80,6 +88,9 @@ case "$case_name" in
         "$py" scripts/scid5/metadata_case.py verify "$path" evidence/metadata.tsv evidence/metadata-names.tsv evidence/metadata-oracle.tsv evidence/metadata-parity.json
         "$py" scripts/scid5/compare.py evidence/metadata.tsv "$work/metadata-oracle.pgn" --output evidence/metadata-reopen-parity.json
         "$py" scripts/scid5/compare.py evidence/metadata.tsv "$fixture" --output evidence/metadata-input-parity.json
+        "$tool" --owned "$path" > evidence/metadata-owned.tsv
+        "$py" scripts/scid5/compare.py evidence/metadata-owned.tsv "$work/metadata-oracle.pgn" --output evidence/metadata-owned-reopen-parity.json
+        "$py" scripts/scid5/compare.py evidence/metadata-owned.tsv "$fixture" --output evidence/metadata-owned-input-parity.json
         sha256sum -c "$work/metadata-source.sha256"
         ;;
     heldout)
