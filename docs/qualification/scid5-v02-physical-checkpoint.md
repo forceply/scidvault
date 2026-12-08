@@ -182,3 +182,20 @@ admitted raw namebase fits u32, retaining a full-width fallback for
 larger sources. A short-varint fast path and exact-capacity fallback
 preserve strict format and admission semantics. Benchmark and
 correctness gates must be repeated on the actual finite cap.
+
+## Compact-span candidate: improved but not accepted
+
+Run 48136609070 at f0c8352, same finite budget and paired protocol:
+
+| Entries | A median ms | Compact B median ms | Paired B/A | A2/A | Peak RSS A/B KiB |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 100,000 | 1.816 | 2.117 | 1.167 | 0.998 | 7916 / 6668 |
+| 1,000,000 | 20.155 | 20.942 | 1.038 | 1.001 | 58276 / 46628 |
+
+The compact representation reduces peak RSS by about 16% and 20%,
+respectively. Both timing penalties exceed control drift; the candidate
+is not accepted as the production fast path. Full receipts retained in
+qualification/scid5/48136609070/. Rust correctness/lint, metadata
+projection, and the independent raw-field oracle passed at f0c8352
+(runs 48136609001, 48136609012 and 48136609284). No public support
+claim or performance waiver is made.
