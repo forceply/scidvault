@@ -5,6 +5,9 @@ on:
       - '.github/workflows/comparative-native.yml'
       - 'scripts/comparison/**'
       - 'examples/physical_bench.rs'
+      - 'examples/header_page_bench.rs'
+      - 'src/native_pages.rs'
+      - 'src/postings.rs'
   workflow_dispatch:
 permissions:
   contents: read

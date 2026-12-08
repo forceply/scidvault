@@ -32,3 +32,6 @@ mod logical_reader;
 
 #[allow(dead_code)]
 mod driver;
+
+#[allow(dead_code)]
+mod opening;

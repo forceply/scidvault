@@ -42,8 +42,11 @@ def main():
                 if k in h:h[k]=date(h[k])
             for k in ratings|{"WhiteElo","BlackElo"}:
                 if k in h:
-                    assert h[k].isdecimal()
-                    h[k]=int(h[k])
+                    if h[k] in ("?", "-"):
+                        del h[k]  # Explicit unknown-rating markers, not numeric zero.
+                    else:
+                        assert h[k].isascii() and h[k].isdecimal(), (k,h[k])
+                        h[k]=int(h[k])
             h["tags"]={k:v for k,v in g.headers.items() if k not in roster|ratings|{"FEN","SetUp"}}
             record={"header":h,"fen":g.headers.get("FEN"),"line":line(g,g.board())}
             dst.write(json.dumps(record,ensure_ascii=False,separators=(",",":"))+"\n")

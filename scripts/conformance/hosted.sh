@@ -15,7 +15,7 @@ cmake -S "$work/scid" -B "$work/build" -DCMAKE_BUILD_TYPE=Release -DCMAKE_INTERP
 cmake --build "$work/build" --target scid --parallel 2
 oracle="$work/build/scid"
 tool="$root/target/release/examples/native_conformance"
-cargo build --release --locked --example native_conformance --example search_conformance --example shared_search_bench --example witness_conformance --example calendar_bench --example header_page_bench
+cargo build --release --locked --example native_conformance --example search_conformance --example shared_search_bench --example witness_conformance --example calendar_bench --example header_page_bench --example driver_conformance
 cargo build --release --locked --manifest-path qualification/logical-writer/Cargo.toml
 writer="$root/qualification/logical-writer/target/release/scidvault-logical-writer-qualification"
 python3 -m venv "$work/venv"
@@ -41,6 +41,10 @@ check() {
     test "$(grep -c '^G' "$work/$label.native.tsv")" = "$count"
     if [[ "$semantic" == yes ]]; then
         "$py" scripts/conformance/compare_pgn.py "$work/$label.native.tsv" "$work/$label.oracle.pgn" --count "$count" --output "evidence/$label-parity.json"
+        "$root/target/release/examples/driver_conformance" records "$base.si4" > "$work/$label-driver.tsv"
+        "$py" scripts/conformance/compare_pgn.py "$work/$label-driver.tsv" "$work/$label.oracle.pgn" --count "$count" --output "evidence/$label-driver-parity.json"
+        "$root/target/release/examples/driver_conformance" opening "$base.si4" > "$work/$label-opening.tsv"
+        "$py" scripts/conformance/compare_opening.py "$work/$label-opening.tsv" "$work/$label.oracle.pgn" --output "evidence/$label-opening-parity.json"
         "$root/target/release/examples/search_conformance" "$base.si4" > "$work/$label-search.tsv"
         "$py" scripts/conformance/compare_search.py "$work/$label-search.tsv" "$work/$label.oracle.pgn" --count "$count" --output "evidence/$label-search-parity.json"
         "$root/target/release/examples/shared_search_bench" "$base.si4" > "evidence/$label-exact-modes.json"

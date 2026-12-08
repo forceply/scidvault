@@ -73,7 +73,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         generation: 1,
     };
     let mut engine = native_pages::HeaderEngine::new(&index, &names, snapshot);
+    let build_start = Instant::now();
     engine.build_postings(512 << 20, Cancellation::default())?;
+    let build_ns = build_start.elapsed().as_nanos();
     let range = DateRange {
         from: Some(PartialDate {
             year: 1990,
@@ -115,7 +117,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             }
         }
     }
-    println!("{{\"records\":{},\"workloads\":[", index.len());
+    println!(
+        "{{\"records\":{},\"accelerator_build_ns\":{},\"accelerator_bytes\":{},\"workloads\":[",
+        index.len(),
+        build_ns,
+        engine.accelerator_bytes()
+    );
     let mut printed = false;
     for (name, query) in &queries {
         // Prove complete enumeration and whole-selection counts on real

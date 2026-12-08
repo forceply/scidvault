@@ -138,6 +138,109 @@ impl Postings {
         self.player.bytes() + self.event.bytes()
     }
 }
+/// Compact folded-name dictionary. Exact search is a binary range lookup,
+/// not a per-query fold of every native name. The keys borrow one UTF-8
+/// arena; ambiguous folds are returned as such, never collapsed to one ID.
+#[derive(Clone, Copy)]
+struct FoldedKey {
+    offset: u32,
+    len: u32,
+    id: u32,
+}
+pub(crate) struct FoldedNames {
+    arena: String,
+    keys: Vec<FoldedKey>,
+}
+impl FoldedNames {
+    pub fn build(
+        names: &Names,
+        kind: usize,
+        max_bytes: usize,
+        cancel: Cancellation<'_>,
+    ) -> Result<Option<Self>> {
+        let count = names.count(kind);
+        let key_bytes = count
+            .checked_mul(std::mem::size_of::<FoldedKey>())
+            .ok_or(QueryError::ResourceLimit)?;
+        if key_bytes > max_bytes {
+            return Err(QueryError::ResourceLimit);
+        }
+        let arena_limit = max_bytes - key_bytes;
+        let mut keys = Vec::new();
+        keys.try_reserve_exact(count)
+            .map_err(|_| QueryError::ResourceLimit)?;
+        let mut arena = String::new();
+        let mut scratch = String::new();
+        for id in 0..count {
+            cancel.check()?;
+            let Some(raw) = names.get(kind, id as u32) else {
+                return Ok(None);
+            };
+            if matches!(raw, b"" | b"?") {
+                continue;
+            }
+            let Ok(text) = std::str::from_utf8(raw) else {
+                return Ok(None);
+            };
+            scratch.clear();
+            fold_into(text, &mut scratch);
+            let next = arena
+                .len()
+                .checked_add(scratch.len())
+                .ok_or(QueryError::ResourceLimit)?;
+            if next > arena_limit || next > u32::MAX as usize {
+                return Err(QueryError::ResourceLimit);
+            }
+            if next > arena.capacity() {
+                let cap = next
+                    .max(arena.capacity().saturating_mul(2))
+                    .min(arena_limit);
+                arena
+                    .try_reserve_exact(cap - arena.len())
+                    .map_err(|_| QueryError::ResourceLimit)?;
+            }
+            keys.push(FoldedKey {
+                offset: arena.len() as u32,
+                len: scratch.len() as u32,
+                id: id as u32,
+            });
+            arena.push_str(&scratch);
+        }
+        keys.sort_unstable_by(|a, b| {
+            let text = |k: &FoldedKey| &arena[k.offset as usize..(k.offset + k.len) as usize];
+            text(a).cmp(text(b)).then(a.id.cmp(&b.id))
+        });
+        cancel.check()?;
+        Ok(Some(Self { arena, keys }))
+    }
+    pub fn bytes(&self) -> usize {
+        self.arena.capacity() + self.keys.capacity() * std::mem::size_of::<FoldedKey>()
+    }
+    fn key(&self, k: &FoldedKey) -> &str {
+        &self.arena[k.offset as usize..(k.offset + k.len) as usize]
+    }
+    /// None denotes more than one matching native identity. Some(None)
+    /// denotes no match. Caller must use the complete fallback for ambiguity.
+    pub fn exact_unique(&self, value: &str) -> Result<Option<Option<u32>>> {
+        let mut folded = String::new();
+        fold_into(value.trim(), &mut folded);
+        if folded.is_empty() {
+            return Err(QueryError::Invalid("blank name"));
+        }
+        let start = self.keys.partition_point(|k| self.key(k) < folded.as_str());
+        let Some(k) = self.keys.get(start).filter(|k| self.key(k) == folded) else {
+            return Ok(Some(None));
+        };
+        if self
+            .keys
+            .get(start + 1)
+            .is_some_and(|next| self.key(next) == folded)
+        {
+            return Ok(None);
+        }
+        Ok(Some(Some(k.id)))
+    }
+}
 /// Resolve with the shared text semantics, not Brett's lowercase-only
 /// lookup. Return None on undecodable names: the caller must use shared
 /// evaluation to preserve per-record error/Boolean short circuit semantics.
@@ -220,6 +323,15 @@ mod tests {
             idx.extend_from_slice(&row);
         }
         let index = Index::parse(&idx).unwrap();
+        let folded = FoldedNames::build(&names, 0, 1024, Cancellation::default())
+            .unwrap()
+            .unwrap();
+        assert_eq!(folded.exact_unique(" ÁLPHA ").unwrap(), Some(Some(0)));
+        assert_eq!(folded.exact_unique("absent").unwrap(), Some(None));
+        assert!(matches!(
+            FoldedNames::build(&names, 0, 1, Cancellation::default()),
+            Err(QueryError::ResourceLimit)
+        ));
         let p = Postings::build(&index, &names, 1024, Cancellation::default()).unwrap();
         assert_eq!(p.player(0), [0, 1]);
         assert_eq!(p.player(1), [1, 3]);

@@ -4,7 +4,7 @@
 use crate::{
     codec::{Index, Names},
     metadata_projection::HeaderView,
-    postings::{self, Postings},
+    postings::{self, FoldedNames, Postings},
     search::{self, DateSelection},
 };
 use chessdb::{
@@ -22,6 +22,7 @@ pub(crate) struct HeaderEngine<'s, 'data> {
     names: &'s Names,
     snapshot: Snapshot,
     postings: Option<Postings>,
+    folded: [Option<FoldedNames>; 2],
 }
 impl<'s, 'data> HeaderEngine<'s, 'data> {
     pub fn new(index: &'s Index<'data>, names: &'s Names, snapshot: Snapshot) -> Self {
@@ -30,12 +31,35 @@ impl<'s, 'data> HeaderEngine<'s, 'data> {
             names,
             snapshot,
             postings: None,
+            folded: [None, None],
         }
     }
     pub fn build_postings(&mut self, max_bytes: usize, cancel: Cancellation<'_>) -> Result<()> {
         let p = Postings::build(self.index, self.names, max_bytes, cancel)?;
+        let mut remaining = max_bytes.saturating_sub(p.bytes());
+        let mut folded: [Option<FoldedNames>; 2] = [None, None];
+        for (kind, slot) in folded.iter_mut().enumerate() {
+            match FoldedNames::build(self.names, kind, remaining, cancel) {
+                Ok(Some(index)) => {
+                    remaining = remaining.saturating_sub(index.bytes());
+                    *slot = Some(index);
+                }
+                Ok(None) | Err(QueryError::ResourceLimit) => {}
+                Err(e) => return Err(e),
+            }
+        }
         self.postings = Some(p);
+        self.folded = folded;
         Ok(())
+    }
+    pub fn accelerator_bytes(&self) -> usize {
+        self.postings.as_ref().map_or(0, Postings::bytes)
+            + self
+                .folded
+                .iter()
+                .flatten()
+                .map(FoldedNames::bytes)
+                .sum::<usize>()
     }
     /// Returns None only when the native path is not applicable; never use
     /// it to hide a query error, corrupt header, or cancellation.
@@ -107,15 +131,23 @@ impl<'s, 'data> HeaderEngine<'s, 'data> {
         let Some((kind, value, mode)) = name_shape(query.expression()) else {
             return Ok(None);
         };
-        let Some(ids) = postings::resolve(self.names, kind, value, mode)? else {
-            return Ok(None);
+        let unique = if mode == TextMatch::Exact
+            && let Some(folded) = &self.folded[kind]
+        {
+            let Some(id) = folded.exact_unique(value)? else {
+                return Ok(None);
+            };
+            id
+        } else {
+            let Some(ids) = postings::resolve(self.names, kind, value, mode)? else {
+                return Ok(None);
+            };
+            if ids.len() > 1 {
+                return Ok(None);
+            }
+            ids.first().copied()
         };
-        // A single resolved identity can use a borrowed posting. Do not
-        // materialize a large union for an ambiguous/prefix match.
-        if ids.len() > 1 {
-            return Ok(None);
-        }
-        let list = ids.first().map_or(&[][..], |&id| {
+        let list = unique.map_or(&[][..], |id| {
             if kind == 0 {
                 postings.player(id)
             } else {

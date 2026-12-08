@@ -15,7 +15,11 @@ use chessdb::{
         self, Cancellation, Capabilities, Eligibility, Expr, Page, PageRequest, Projection, Query,
         QueryError, QueryPages, QueryWitnesses, RecordAtom, RecordKind, Snapshot, Sort, Witness,
     },
-    read::{Consistency, DriverDescriptor, ReadDatabase, ReadRecord, ReadSession},
+    read::{
+        Consistency, DatabaseDriver, DriverDescriptor, OpeningCount, OpeningRows,
+        OpeningStatistics, ReadDatabase, ReadRecord, ReadSession, RecordCatalogue, RecordStream,
+        SearchCount,
+    },
     record::{Cancel, Error},
 };
 use std::{
@@ -99,21 +103,24 @@ impl ReadDatabase for Database {
                         self.snapshot,
                     )),
                 };
-                let result = operation(&session);
-                Ok(result.and_then(|v| {
-                    cancel.check()?;
-                    Ok(v)
-                }))
+                // The callback may intentionally observe and handle cancellation.
+                // Source still checks its stamps after the callback returns.
+                Ok(operation(&session))
             })
             .map_err(source_error)?
     }
 }
-const PROFILES: [SupportedProfile; 5] = [
+const PROFILES: [SupportedProfile; 10] = [
     SupportedProfile::experimental(Profile::Read),
     SupportedProfile::experimental(Profile::HeaderProjection),
     SupportedProfile::experimental(Profile::LifecycleRead),
     SupportedProfile::experimental(Profile::QueryPages),
     SupportedProfile::experimental(Profile::QueryWitnesses),
+    SupportedProfile::experimental(Profile::RecordStream),
+    SupportedProfile::experimental(Profile::QueryCount),
+    SupportedProfile::experimental(Profile::OpeningStatistics),
+    SupportedProfile::experimental(Profile::OpeningRows),
+    SupportedProfile::experimental(Profile::OpeningCount),
 ];
 fn selection(scope: Eligibility) -> Result<()> {
     if scope == Eligibility::Games {
@@ -464,6 +471,202 @@ impl QueryWitnesses for Session<'_> {
     }
 }
 
+pub(crate) struct Driver;
+impl DatabaseDriver for Driver {
+    type Source = std::path::PathBuf;
+    type Options = source::Limits;
+    type Database = Database;
+    fn descriptor(&self) -> DriverDescriptor {
+        DriverDescriptor::new("forceply.scidvault", "ScidVault")
+    }
+    fn open(
+        &self,
+        source: Self::Source,
+        options: Self::Options,
+        cancel: &Cancel,
+    ) -> Result<Database> {
+        cancel.check()?;
+        let db = Database::open(&source, options)?;
+        cancel.check()?;
+        Ok(db)
+    }
+}
+impl RecordStream for Session<'_> {
+    fn stream_records(
+        &self,
+        scope: Eligibility,
+        mut visit: impl FnMut(ReadRecord<Self::Coverage>) -> Result<()>,
+    ) -> Result<RecordCatalogue> {
+        selection(scope)?;
+        self.cancel.check()?;
+        let mut catalogue = RecordCatalogue::default();
+        let mut reader = self.source.sequential(1 << 20).map_err(source_error)?;
+        let mut scratch = logical_reader::Scratch::default();
+        for i in 0..self.source.len() {
+            self.cancel.check()?;
+            let id = GameId(i as u64);
+            let h = self.source.header(i).ok_or(Error::NotFound)?;
+            let state = HeaderView::new(h, self.source.names()).state();
+            catalogue.observe_state(Some(RecordKind::Game), state)?;
+            if state != RecordState::Active {
+                continue;
+            }
+            let body = reader.record_bytes(i).map_err(source_error)?;
+            let (record, coverage) = logical_reader::project(
+                id,
+                self.snapshot,
+                h,
+                self.source.names(),
+                body,
+                &mut scratch,
+                self.cancel,
+            )?;
+            visit(ReadRecord {
+                record,
+                coverage,
+                state,
+            })?;
+            catalogue.delivered()?;
+        }
+        self.cancel.check()?;
+        Ok(catalogue)
+    }
+}
+impl SearchCount for Session<'_> {
+    fn query_count(&self, query: &Query) -> Result<u64> {
+        let query = query.clone().with_sort(Sort::Id);
+        self.page(&query, &PageRequest::count_only(), Cancellation::default())?
+            .exact_total
+            .ok_or(Error::Internal("SCID count".into()))
+    }
+}
+impl Session<'_> {
+    /// The callback receives exactly one occurrence for each qualifying game.
+    /// Returning false stops a count-free ordered page after its extra row.
+    fn visit_opening(
+        &self,
+        query: &Query,
+        target: &query::ExactPosition,
+        start: usize,
+        mut visit: impl FnMut(query::ExplorerRow, HeaderView<'_>) -> Result<bool>,
+    ) -> Result<()> {
+        self.cancel.check()?;
+        let selection = crate::opening::Selection::new(query)?;
+        let mut scratch = crate::codec::Scratch::default();
+        let mut text = String::new();
+        let stopped = || self.cancel.check().is_err();
+        let cancel = Cancellation(Some(&stopped));
+        let mut reader = self.source.sequential(1 << 20).map_err(source_error)?;
+        for i in start..self.source.len() {
+            cancel.check()?;
+            let h = self.source.header(i).ok_or(Error::NotFound)?;
+            if !selection.accepts(h, self.source.names(), &mut text)? {
+                continue;
+            }
+            let body = reader.record_bytes(i).map_err(source_error)?;
+            if let Some(row) =
+                crate::opening::first(GameId(i as u64), body, target, &mut scratch, cancel)?
+                && !visit(row, HeaderView::new(h, self.source.names()))?
+            {
+                break;
+            }
+        }
+        self.cancel.check()
+    }
+}
+impl OpeningStatistics for Session<'_> {
+    fn opening_statistics(
+        &self,
+        query: &Query,
+        target: &query::ExactPosition,
+    ) -> Result<query::OpeningStatistics> {
+        let selection = query.clone().with_sort(Sort::Id);
+        let mut continuations =
+            std::collections::BTreeMap::<Option<u16>, query::ExplorerStats>::new();
+        let mut total = 0u64;
+        self.visit_opening(&selection, target, 0, |row, header| {
+            continuations
+                .entry(row.next)
+                .or_default()
+                .observe(&header)?;
+            total = total.checked_add(1).ok_or(Error::ResourceLimit)?;
+            Ok(true)
+        })?;
+        Ok(query::OpeningStatistics {
+            snapshot: self.snapshot,
+            selection,
+            target: target.clone(),
+            continuations,
+            total,
+        })
+    }
+}
+impl OpeningCount for Session<'_> {
+    fn opening_count(&self, query: &Query, target: &query::ExactPosition) -> Result<u64> {
+        let selection = query.clone().with_sort(Sort::Id);
+        let mut total = 0u64;
+        self.visit_opening(&selection, target, 0, |_, _| {
+            total = total.checked_add(1).ok_or(Error::ResourceLimit)?;
+            Ok(true)
+        })?;
+        Ok(total)
+    }
+}
+impl OpeningRows for Session<'_> {
+    fn opening_rows(
+        &self,
+        query: &Query,
+        target: &query::ExactPosition,
+        request: &PageRequest,
+    ) -> Result<query::OpeningRows> {
+        let after = request
+            .validated_boundary(self.snapshot, query, Some(target))?
+            .map(|k| k.id().0);
+        let start = if request.wants_total() {
+            0
+        } else {
+            after.map_or(0, |id| {
+                usize::try_from(id.saturating_add(1)).unwrap_or(usize::MAX)
+            })
+        };
+        let mut keys = Vec::new();
+        let mut rows = Vec::new();
+        keys.try_reserve_exact(request.limit())
+            .map_err(|_| Error::ResourceLimit)?;
+        rows.try_reserve_exact(request.limit())
+            .map_err(|_| Error::ResourceLimit)?;
+        let mut total = 0u64;
+        let mut more = false;
+        self.visit_opening(query, target, start, |row, header| {
+            if request.wants_total() {
+                total += 1;
+            }
+            if request.is_count_only() || after.is_some_and(|a| row.id.0 <= a) {
+                return Ok(true);
+            }
+            if rows.len() == request.limit() {
+                more = true;
+                return Ok(request.wants_total());
+            }
+            keys.push(Sort::Id.key(row.id, &header)?);
+            rows.push(row);
+            Ok(true)
+        })?;
+        let page = request.finish_ordered(
+            self.snapshot,
+            query,
+            Some(target),
+            &keys,
+            more,
+            request.wants_total().then_some(total),
+        )?;
+        Ok(query::OpeningRows {
+            snapshot: self.snapshot,
+            rows,
+            page,
+        })
+    }
+}
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -663,6 +866,35 @@ mod tests {
                         Ok(())
                     }
                 }
+                let start = ExactPosition::from_board(&gigachess::Board::startpos());
+                let q = Query::new(Expr::True);
+                let stats = s.opening_statistics(&q, &start)?;
+                assert_eq!(stats.total, 2);
+                let m = Some(
+                    gigachess::Move::quiet(gigachess::Square(12), gigachess::Square(28)).word(),
+                );
+                assert_eq!(stats.continuations[&m].draws, 2);
+                assert_eq!(stats.continuations[&m].rating_sum, [4800, 0]);
+                assert_eq!(s.opening_count(&q, &start)?, 2);
+                let first = s.opening_rows(&q, &start, &PageRequest::new(1)?)?;
+                assert_eq!(first.rows[0].ply, 0);
+                assert_eq!(first.rows[0].next, m);
+                let resumed = s.opening_rows(
+                    &q,
+                    &start,
+                    &PageRequest::new(1)?.after(first.page.next.unwrap()),
+                )?;
+                assert_eq!(resumed.rows[0].id, GameId(2));
+                assert!(resumed.page.next.is_none());
+                let mut ids = Vec::new();
+                let c = s.stream_records(Eligibility::Games, |r| {
+                    ids.push(r.record.game.header.id);
+                    Ok(())
+                })?;
+                assert_eq!(ids, [GameId(0), GameId(2)]);
+                assert_eq!(c.active.games, 2);
+                assert_eq!(c.marked_deleted.games, 1);
+                assert_eq!(c.selected, 2);
                 let mut visitor = Visitor(vec![]);
                 s.visit_headers(
                     &[GameId(2), GameId(0), GameId(2)],

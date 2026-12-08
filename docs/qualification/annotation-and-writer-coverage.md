@@ -147,3 +147,23 @@ Historical undecodable UTF-8, unknown extra tags, initial NAGs and empty
 variations currently fail strict owned projection; no complete SCID3/4
 read capability is advertised yet. Explicit loss approval and interoperable
 source-provenance handling remain necessary for logical conversion.
+
+## Scoped stream and opening explorer
+
+The experimental session now exposes sequential owned record streaming,
+independent exact search counts, and opening rows/count/statistics as
+separate operations. Opening uses the first exact mainline occurrence
+(including terminal positions) and the ChessDB aggregate primitives; ID
+pages do not aggregate. Metadata-only opening selection is deliberate.
+Ranked ordering beyond IDs is not yet supported. The new driver diagnostic
+checks full owned logical trees and three opening targets independently
+against python-chess. No public format capability is declared yet.
+
+Run 47954954642: six-platform runtime counterpart 47954954786 passed.
+The authored and generated 1,000-game logical writer cases passed exact
+normalized trees, independent reopen and native index/header comparison.
+The overall hosted run failed on a nonnumeric input PGN rating in the
+held-out test-only adapter. Unknown rating markers '?' and '-' are now
+mapped explicitly to missing in that adapter; other malformed ratings
+still fail. Requalification is required. Evidence from the failed run is
+retained without claiming the complete run passed.
