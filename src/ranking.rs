@@ -111,6 +111,7 @@ mod tests {
         metadata::{Fact, MetadataView, NumberField, PartialDate},
         query::{Expr, Sort},
     };
+    use chessdb_exec::query::PageCollector;
     struct Header(usize);
     impl MetadataView for Header {
         fn text(&self, _: chessdb::metadata::TextField) -> Fact<&str> {
@@ -217,5 +218,3 @@ mod tests {
         }
     }
 }
-
-use chessdb_exec::query::PageCollector;

@@ -66,7 +66,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         &metadata_projection::HeaderView::new(h, &names),
                     )?;
                 }
-                Ok(c.finish())
+                c.finish()
             }
         };
         let result = run(&req, true);

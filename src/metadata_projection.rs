@@ -149,22 +149,27 @@ fn rating(word: u16, kind: RatingKind) -> Fact<u32> {
 static SI3: ProvenanceSchema = ProvenanceSchema::new("forceply.scidvault", "si3-index", 1);
 static SI4: ProvenanceSchema = ProvenanceSchema::new("forceply.scidvault", "si4-index", 1);
 impl BorrowedProvenance for HeaderView<'_> {
-    fn visit_provenance(
+    type Error = chessdb::record::Error;
+    fn visit_provenance<V>(
         &self,
-        mut visit: impl FnMut(ProvenanceView<'_>) -> Result<(), chessdb::record::Error>,
-    ) -> Result<(), chessdb::record::Error> {
+        mut visit: impl FnMut(ProvenanceView<'_>) -> Result<(), V>,
+    ) -> Result<(), chessdb::read::VisitError<Self::Error, V>> {
         // This borrowed view has no snapshot or source-local identity
         // attached yet. Session-level integration must supply both.
-        visit(ProvenanceView::from_static(
-            if self.entry.bytes().len() == 47 {
-                &SI4
-            } else {
-                &SI3
-            },
-            None,
-            None,
-            self.entry.bytes(),
-        )?)
+        visit(
+            ProvenanceView::from_static(
+                if self.entry.bytes().len() == 47 {
+                    &SI4
+                } else {
+                    &SI3
+                },
+                None,
+                None,
+                self.entry.bytes(),
+            )
+            .map_err(chessdb::read::VisitError::Driver)?,
+        )
+        .map_err(chessdb::read::VisitError::Visitor)
     }
 }
 impl MetadataView for HeaderView<'_> {

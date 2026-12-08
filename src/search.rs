@@ -267,6 +267,7 @@ pub(crate) struct Executor<'a> {
     annotation_scans: Vec<chessdb_exec::annotation::Scan<'a>>,
     annotation_results: Vec<chessdb::query::Result<Truth>>,
 }
+impl chessdb_exec::query::EvaluationView for HeaderView<'_> {}
 struct AnnotationView<'a, 'b> {
     header: &'a HeaderView<'b>,
     predicates: &'a [&'a chessdb_exec::annotation::Compiled],

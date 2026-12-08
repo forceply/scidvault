@@ -670,7 +670,7 @@ mod intersection_tests {
                         break;
                     }
                 }
-                c.finish()
+                c.finish().unwrap()
             };
             let mut request = PageRequest::new(7).unwrap();
             let mut seen = 0;
