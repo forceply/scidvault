@@ -104,3 +104,23 @@ annotation ratings and home-pawn bytes. This is raw extraction parity,
 not acceptance of malformed or semantically invalid records. Exact
 receipts and upstream build diagnostics are retained in
 qualification/scid5/48134166292/.
+
+## Independent namebase/lifecycle case at e59407b
+
+Run https://github.com/forceply/scidvault/actions/runs/48134704652,
+metadata job passed. The pinned official producer wrote DB-info updates
+and marked physical record 1 deleted. An independently authored fixture
+extension interleaved an unknown info key, a duplicate player entry
+referenced by that record, a final known info update and a 1,000-byte
+UTF-8 name. Official reopen and native decoding agree on the latest
+known info values and deletion flag; all seven raw info entries and
+all typed name IDs survive, including the duplicate. All five games,
+including the marked-deleted physical record, match the input and
+official export; companions unchanged. Receipts:
+qualification/scid5/48134704652/. Strict Rust tests, fmt and Clippy
+passed at 48134705169 (63 tests, two ignored).
+This qualifies physical identity, not yet the public ordinary-query
+filter or ChessDB logical catalogue.
+
+The two-pass namebase candidate is still provisional pending the
+hosted same-runner independent A/A2/B diagnostic against 2b3f305.

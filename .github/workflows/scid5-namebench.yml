@@ -1,0 +1,26 @@
+name: SCID5 paired namebase diagnostics
+on:
+  push:
+    branches: ['openspec/add-scid5-read-support']
+    paths:
+      - '.github/workflows/scid5-namebench.yml'
+      - 'scripts/scid5/namebench*'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  paired:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install 1.97.1 --profile minimal && rustup default 1.97.1
+      - run: bash scripts/scid5/namebench_hosted.sh
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: scid5-namebench
+          path: evidence/
+          retention-days: 30
