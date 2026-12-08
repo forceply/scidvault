@@ -20,11 +20,16 @@ and compaction are out of scope.
 No partial release claims or regression waivers. Continue with the pinned
 ChessDB candidate until the owner announces the official new release.
 
+## v0.2.0 — complete SCID5 read (proposed, WIP)
+
+Owner direction 2026-12-08: permissive-first reuse and polish. See
+[the source audit](research/scid5-permissive-first.md) and OpenSpec
+change add-scid5-read-support on its isolated development branch.
+No partial read release, no new hard reverse engineering without
+approval. The accepted v0.1.0 release takes precedence.
+
 ## Subsequent versions (order, not promised version numbers)
 
-- SCID5 complete read: use isolated research and independently qualify all
-  native fields, Chess960, annotation layouts, legacy encoding, bounded
-  I/O, portable profiles, corpus interoperability and performance.
 - SCID5 complete fresh creation: separate acceptance gate, all representable
   logical records, native companion creation, explicit loss receipts, fault
   recovery and independent reopen. No SI4 intermediary.
