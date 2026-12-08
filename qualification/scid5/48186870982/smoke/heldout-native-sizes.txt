@@ -1,0 +1,4 @@
+ 392 /home/runner/work/_temp/si5-native-capacity.I2gl6y/corpus.si5
+  58 /home/runner/work/_temp/si5-native-capacity.I2gl6y/corpus.sn5
+2408 /home/runner/work/_temp/si5-native-capacity.I2gl6y/corpus.sg5
+2858 total

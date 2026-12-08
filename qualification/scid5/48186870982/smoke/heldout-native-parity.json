@@ -1,0 +1,23 @@
+{
+  "status": "exact-native-canonical-stream-parity",
+  "scope": "exact canonical native header, roster, start, extra tags and annotated tree; owned typed rating facts; standard chess",
+  "expected_records": 7,
+  "matched_bytes": 6636,
+  "records": {
+    "native": {
+      "records": 7,
+      "moves": 28,
+      "comments": 35,
+      "nags": 0,
+      "variations": 0
+    },
+    "official": {
+      "records": 7,
+      "moves": 28,
+      "comments": 35,
+      "nags": 0,
+      "variations": 0
+    }
+  },
+  "sha256": "d58e21f7b9bdbfd6b31d435c55aa5a359f5dc1e05cf763dcc79a7c66639dedb9"
+}

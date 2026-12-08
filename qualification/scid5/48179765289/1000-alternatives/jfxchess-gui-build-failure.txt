@@ -1,0 +1,29 @@
+[ERROR] /home/runner/work/_temp/si5-native-baseline.UUZ9hV/java/src/main/java/org/asdfjkl/jfxchess/gui/View_GameTab.java:[49,19] cannot find symbol
+  symbol:   class DividerDragTracker
+[ERROR] /home/runner/work/_temp/si5-native-baseline.UUZ9hV/java/src/main/java/org/asdfjkl/jfxchess/gui/View_GameTab.java:[50,19] cannot find symbol
+  symbol:   class DividerDragTracker
+[ERROR] /home/runner/work/_temp/si5-native-baseline.UUZ9hV/java/src/main/java/org/asdfjkl/jfxchess/gui/View_GameTab.java:[292,32] cannot find symbol
+  symbol:   class DividerDragTracker
+[ERROR] /home/runner/work/_temp/si5-native-baseline.UUZ9hV/java/src/main/java/org/asdfjkl/jfxchess/gui/View_GameTab.java:[308,47] cannot find symbol
+  symbol:   class DividerDragTracker
+[ERROR] /home/runner/work/_temp/si5-native-baseline.UUZ9hV/java/src/main/java/org/asdfjkl/jfxchess/gui/View_GameTab.java:[331,54] cannot find symbol
+  symbol:   class DividerDragTracker
+[ERROR] /home/runner/work/_temp/si5-native-baseline.UUZ9hV/java/src/main/java/org/asdfjkl/jfxchess/gui/View_GameTab.java:[91,30] cannot find symbol
+  symbol:   class DividerDragTracker
+[ERROR] /home/runner/work/_temp/si5-native-baseline.UUZ9hV/java/src/main/java/org/asdfjkl/jfxchess/gui/View_GameTab.java:[111,28] cannot find symbol
+  symbol:   class DividerDragTracker
+[INFO] BUILD FAILURE
+[ERROR] /home/runner/work/_temp/si5-native-baseline.UUZ9hV/java/src/main/java/org/asdfjkl/jfxchess/gui/View_GameTab.java:[49,19] cannot find symbol
+[ERROR]   symbol:   class DividerDragTracker
+[ERROR] /home/runner/work/_temp/si5-native-baseline.UUZ9hV/java/src/main/java/org/asdfjkl/jfxchess/gui/View_GameTab.java:[50,19] cannot find symbol
+[ERROR]   symbol:   class DividerDragTracker
+[ERROR] /home/runner/work/_temp/si5-native-baseline.UUZ9hV/java/src/main/java/org/asdfjkl/jfxchess/gui/View_GameTab.java:[292,32] cannot find symbol
+[ERROR]   symbol:   class DividerDragTracker
+[ERROR] /home/runner/work/_temp/si5-native-baseline.UUZ9hV/java/src/main/java/org/asdfjkl/jfxchess/gui/View_GameTab.java:[308,47] cannot find symbol
+[ERROR]   symbol:   class DividerDragTracker
+[ERROR] /home/runner/work/_temp/si5-native-baseline.UUZ9hV/java/src/main/java/org/asdfjkl/jfxchess/gui/View_GameTab.java:[331,54] cannot find symbol
+[ERROR]   symbol:   class DividerDragTracker
+[ERROR] /home/runner/work/_temp/si5-native-baseline.UUZ9hV/java/src/main/java/org/asdfjkl/jfxchess/gui/View_GameTab.java:[91,30] cannot find symbol
+[ERROR]   symbol:   class DividerDragTracker
+[ERROR] /home/runner/work/_temp/si5-native-baseline.UUZ9hV/java/src/main/java/org/asdfjkl/jfxchess/gui/View_GameTab.java:[111,28] cannot find symbol
+[ERROR]   symbol:   class DividerDragTracker

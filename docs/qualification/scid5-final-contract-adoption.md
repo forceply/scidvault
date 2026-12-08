@@ -67,3 +67,95 @@ not passed qualification results. The native comparison rebuilds A and A2
 from f098d24 in independent target directories beside B. No production
 optimization is included. Original 5M/10M and 1M owned scale remain pending
 at inspection; no capacity conclusion has been accepted.
+
+## Subsequent inspection and capacity remediation
+
+The original pre-integration 1M physical and owned qualification completed
+(48166094788): 1,000,000 records, 66,636,922 mainline/all moves, 11,676,264
+comments, 3,003,555 NAGs and 7,014,111 extra tags. Exactly 1,000,000 native
+empty-name spellings were explicitly normalized to logical Missing in owned
+projection; physical raw-name comparison was unchanged.
+
+All five preintegration native-comparison tiers (48168495189) passed.
+The 1M scan medians (milliseconds) are:
+
+| Workload | ScidVault | Official SCID |
+| --- | ---: | ---: |
+| header | 557.169 | 405.160 |
+| fast-mainline | 13508.372 | 1530.030 |
+| mainline | 22573.285 | 3820.764 |
+| tree | 24422.183 | 4238.682 |
+
+At the integrated revision 59c00c9, strict Rust tests reported 72 passed,
+zero failed, two ignored. Extended SI5 (8/8), historical SI5, six-platform
+runtime, SI3/4 conformance, fuzzing, local receipt harness, raw-field oracle,
+metadata, native resource and writer qualification passed. Integrated full
+physical and owned real-corpus gates passed 1k/25k/100k; 1M was still running.
+The first two same-runner paired SI5 benchmarks passed all sinks:
+
+| Scan | 1k real B/A | 1k rich B/A |
+| --- | ---: | ---: |
+| header | 0.9906 | 0.9915 |
+| fast-mainline | 0.9943 | 0.9886 |
+| mainline | 1.0082 | 1.0036 |
+| tree | 1.0036 | 1.0009 |
+
+No blanket no-regression verdict: larger tiers and the v0.1 query/session
+comparison remain pending. Integrated SI4 native-copy paired run
+48179765269 on the combined SI5 candidate reports B/A 1.02777 (25k plain)
+and 0.98032 (1k rich); A2/A 1.00076 and 1.00047 respectively. The plain
+direction agrees with the earlier v0.1 experiment's 1.01092 ratio, but
+the revisions differ, so this is not a strict repeat of the same build.
+Both matched exact native output. Retain as an open performance finding.
+
+The full legacy comparative job failed at an unterminated Python string
+in the paired session harness after successful earlier measurements.
+The normalization is now syntax-correct and verified against both exact
+source files; reruns 48186012858 (v0.1 37d9eba) and 48186006029
+(combined d4da615) were submitted.
+
+### Bounded exhaustive native capacity
+
+The original 5M/10M import completed in the owner-observed logs, but the
+subsequent exhaustive Python PGN oracle was silent. Live status alone
+does not prove a deadlock. The old exhaustive PGN workflow is retained
+for explicit dispatch and has added progress logging; already-running
+jobs are untouched. The new separate workflow 48186870982 (0e96f7b)
+compares every canonical record byte from the two independent native
+decoders, without PGN serialization or an unbounded intermediate file.
+It uses bounded chunk queues, records exact matching bytes and SHA-256,
+reports progress, and fails on 180 seconds of no output. The capacity
+timing stage is separately admitted by native parity and deterministic
+256-record PGN samples at the first, each million boundary and final
+window. This is exhaustive native canonical output equality plus
+sampled PGN semantic comparison, not an exhaustive independent PGN
+parser receipt. Standard chess corpus scope; Chess960 is covered by
+the separately qualified geometry/edge/starting-position matrices.
+
+The hosted smoke succeeded:
+- Rich: 1,000 records, 241,427 moves, 177,221 comments, 184,200 NAGs,
+  51,882 variations, 13,429,743 exactly matching canonical bytes.
+- Held-out: 7 records, 28 moves, 35 comments, 49 extra tags checked by
+  full independent PGN parity, 6,636 exactly matching canonical bytes.
+Both smoke corpora also passed complete separate physical and owned PGN
+comparisons. The 5M and 10M jobs are gated behind that success; no
+completed capacity result is asserted yet.
+
+JFXChess's corrected Java 21 Maven invocation reached an unrelated GUI
+compile error (missing DividerDragTracker). Separate hosted admission
+48187649840 builds only the transitively reachable native database
+classes, leaving upstream source unchanged. No rank before output parity.
+
+### Canonical native session follow-up
+
+Separate branch experiment/scid5-native-session, 10ab6b0, adds immutable
+file-backed SI5 read scopes with independent per-caller scratch,
+shared Windows positional I/O synchronization and the actual canonical
+ChessDB RecordBrowse, RecordRead, HeaderProjection, LifecycleRead and
+RecordStream traits. It shares native pagination and snapshot creation
+with SI3/4. The new internal family implementation advertises only
+implemented profiles. Advanced search, opening and witness profiles,
+public activation and performance acceptance remain outstanding.
+Strict and six-platform tests were submitted; no new branch is accepted
+before their actual completion. The pre/post contract benchmark candidate
+remains separate from this follow-up.

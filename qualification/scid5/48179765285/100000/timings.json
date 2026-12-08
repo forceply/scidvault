@@ -1,0 +1,118 @@
+{
+  "status": "independently-qualified-native-read-diagnostics",
+  "binary_sha256": "c2072edb04f308fbb7fa61cd9549ac5773a598230dd9e03e7cfbe3b7a85a6e5a",
+  "independent_receipt": {
+    "status": "physical-read-diagnostic-parity",
+    "counts": {
+      "records": 100000,
+      "chess960": 0,
+      "moves": 6697455,
+      "mainline": 6697455,
+      "comments": 1078123,
+      "nags": 273947,
+      "extra_tags": 701419
+    },
+    "sha256": "f1fa2469d8e21fd0a8cccf39ab8bc3de57f5494157bc5b71a5fced71c1f20082"
+  },
+  "scope": "file-backed validated physical records; validation then annotated traversal; no PGN/text export",
+  "cache": "process fresh; OS cache uncontrolled after oracle gate",
+  "samples": [
+    {
+      "run": 0,
+      "exit": 0,
+      "records": 100000,
+      "mainline": 6697455,
+      "moves": 6697455,
+      "raw_comments": 1078123,
+      "nags": 273947,
+      "raw_tags": 701419,
+      "chess960": 0,
+      "open_ns": 10633593,
+      "header_ns": 2053044,
+      "scan_ns": 1371080860,
+      "peak_rss_kib": 12772
+    },
+    {
+      "run": 1,
+      "exit": 0,
+      "records": 100000,
+      "mainline": 6697455,
+      "moves": 6697455,
+      "raw_comments": 1078123,
+      "nags": 273947,
+      "raw_tags": 701419,
+      "chess960": 0,
+      "open_ns": 10401580,
+      "header_ns": 2069815,
+      "scan_ns": 1368989828,
+      "peak_rss_kib": 12700
+    },
+    {
+      "run": 2,
+      "exit": 0,
+      "records": 100000,
+      "mainline": 6697455,
+      "moves": 6697455,
+      "raw_comments": 1078123,
+      "nags": 273947,
+      "raw_tags": 701419,
+      "chess960": 0,
+      "open_ns": 10279883,
+      "header_ns": 1730471,
+      "scan_ns": 1417422714,
+      "peak_rss_kib": 12700
+    },
+    {
+      "run": 3,
+      "exit": 0,
+      "records": 100000,
+      "mainline": 6697455,
+      "moves": 6697455,
+      "raw_comments": 1078123,
+      "nags": 273947,
+      "raw_tags": 701419,
+      "chess960": 0,
+      "open_ns": 10364952,
+      "header_ns": 2156135,
+      "scan_ns": 1372513437,
+      "peak_rss_kib": 12688
+    },
+    {
+      "run": 4,
+      "exit": 0,
+      "records": 100000,
+      "mainline": 6697455,
+      "moves": 6697455,
+      "raw_comments": 1078123,
+      "nags": 273947,
+      "raw_tags": 701419,
+      "chess960": 0,
+      "open_ns": 10229319,
+      "header_ns": 1708370,
+      "scan_ns": 1377717548,
+      "peak_rss_kib": 12656
+    }
+  ],
+  "summary": {
+    "open_ns": {
+      "median": 10364952,
+      "min": 10229319,
+      "max": 10633593
+    },
+    "header_ns": {
+      "median": 2053044,
+      "min": 1708370,
+      "max": 2156135
+    },
+    "scan_ns": {
+      "median": 1372513437,
+      "min": 1368989828,
+      "max": 1417422714
+    },
+    "peak_rss_kib": {
+      "median": 12700,
+      "min": 12656,
+      "max": 12772
+    }
+  }
+}

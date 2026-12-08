@@ -1,0 +1,438 @@
+{
+  "status": "matched-output-native-baseline-diagnostics",
+  "scope": "fast-mainline",
+  "cache": "fresh processes; warmed filesystem; includes runtime initialization within open; excludes process launch",
+  "source": {
+    ".si5": "1379da25870763e550175e23baac5cb401a43a1ff63839d9487cd551f4a37ac1",
+    ".sn5": "8441096e204a0347bfb03707248405958f463b3bf3613a64453c853605918cad",
+    ".sg5": "33ef4e4e710709a5a90c45f5f9619ccef665e4e79a756518fe5f16e88fa3a25a"
+  },
+  "arms": {
+    "A": [
+      "/home/runner/work/scidvault/scidvault/target/release/examples/scid5_native_baseline"
+    ],
+    "A2": [
+      "/home/runner/work/scidvault/scidvault/target/release/examples/scid5_native_baseline"
+    ],
+    "official": [
+      "/home/runner/work/_temp/si5-native-baseline.ll0Rvp/build/scid_native_bench"
+    ]
+  },
+  "samples": [
+    {
+      "arm": "A",
+      "exit": 0,
+      "records": 1000000,
+      "moves": 66636922,
+      "comments": 0,
+      "nags": 0,
+      "variations": 0,
+      "digest": "adc924c90be5fcef",
+      "open_ns": 72509675,
+      "scan_ns": 13351675820,
+      "peak_rss_kib": 96184,
+      "total_ns": 13424185495,
+      "round": 0
+    },
+    {
+      "arm": "A2",
+      "exit": 0,
+      "records": 1000000,
+      "moves": 66636922,
+      "comments": 0,
+      "nags": 0,
+      "variations": 0,
+      "digest": "adc924c90be5fcef",
+      "open_ns": 76447294,
+      "scan_ns": 14086543988,
+      "peak_rss_kib": 96184,
+      "total_ns": 14162991282,
+      "round": 0
+    },
+    {
+      "arm": "official",
+      "exit": 0,
+      "records": 1000000,
+      "moves": 66636922,
+      "comments": 0,
+      "nags": 0,
+      "variations": 0,
+      "digest": "adc924c90be5fcef",
+      "open_ns": 1505411320,
+      "scan_ns": 1570208850,
+      "peak_rss_kib": 565808,
+      "total_ns": 3075620170,
+      "round": 0
+    },
+    {
+      "arm": "official",
+      "exit": 0,
+      "records": 1000000,
+      "moves": 66636922,
+      "comments": 0,
+      "nags": 0,
+      "variations": 0,
+      "digest": "adc924c90be5fcef",
+      "open_ns": 1449416987,
+      "scan_ns": 1552132015,
+      "peak_rss_kib": 565772,
+      "total_ns": 3001549002,
+      "round": 1
+    },
+    {
+      "arm": "A",
+      "exit": 0,
+      "records": 1000000,
+      "moves": 66636922,
+      "comments": 0,
+      "nags": 0,
+      "variations": 0,
+      "digest": "adc924c90be5fcef",
+      "open_ns": 78817606,
+      "scan_ns": 14247877889,
+      "peak_rss_kib": 96156,
+      "total_ns": 14326695495,
+      "round": 1
+    },
+    {
+      "arm": "A2",
+      "exit": 0,
+      "records": 1000000,
+      "moves": 66636922,
+      "comments": 0,
+      "nags": 0,
+      "variations": 0,
+      "digest": "adc924c90be5fcef",
+      "open_ns": 78326831,
+      "scan_ns": 14158597963,
+      "peak_rss_kib": 96144,
+      "total_ns": 14236924794,
+      "round": 1
+    },
+    {
+      "arm": "official",
+      "exit": 0,
+      "records": 1000000,
+      "moves": 66636922,
+      "comments": 0,
+      "nags": 0,
+      "variations": 0,
+      "digest": "adc924c90be5fcef",
+      "open_ns": 1500406415,
+      "scan_ns": 1530029875,
+      "peak_rss_kib": 565804,
+      "total_ns": 3030436290,
+      "round": 2
+    },
+    {
+      "arm": "A2",
+      "exit": 0,
+      "records": 1000000,
+      "moves": 66636922,
+      "comments": 0,
+      "nags": 0,
+      "variations": 0,
+      "digest": "adc924c90be5fcef",
+      "open_ns": 76184113,
+      "scan_ns": 14065927441,
+      "peak_rss_kib": 96048,
+      "total_ns": 14142111554,
+      "round": 2
+    },
+    {
+      "arm": "A",
+      "exit": 0,
+      "records": 1000000,
+      "moves": 66636922,
+      "comments": 0,
+      "nags": 0,
+      "variations": 0,
+      "digest": "adc924c90be5fcef",
+      "open_ns": 75746357,
+      "scan_ns": 13667495369,
+      "peak_rss_kib": 96056,
+      "total_ns": 13743241726,
+      "round": 2
+    },
+    {
+      "arm": "official",
+      "exit": 0,
+      "records": 1000000,
+      "moves": 66636922,
+      "comments": 0,
+      "nags": 0,
+      "variations": 0,
+      "digest": "adc924c90be5fcef",
+      "open_ns": 1392551140,
+      "scan_ns": 1498439879,
+      "peak_rss_kib": 565808,
+      "total_ns": 2890991019,
+      "round": 3
+    },
+    {
+      "arm": "A2",
+      "exit": 0,
+      "records": 1000000,
+      "moves": 66636922,
+      "comments": 0,
+      "nags": 0,
+      "variations": 0,
+      "digest": "adc924c90be5fcef",
+      "open_ns": 75305449,
+      "scan_ns": 13866898927,
+      "peak_rss_kib": 96076,
+      "total_ns": 13942204376,
+      "round": 3
+    },
+    {
+      "arm": "A",
+      "exit": 0,
+      "records": 1000000,
+      "moves": 66636922,
+      "comments": 0,
+      "nags": 0,
+      "variations": 0,
+      "digest": "adc924c90be5fcef",
+      "open_ns": 75708580,
+      "scan_ns": 13508372374,
+      "peak_rss_kib": 96176,
+      "total_ns": 13584080954,
+      "round": 3
+    },
+    {
+      "arm": "A2",
+      "exit": 0,
+      "records": 1000000,
+      "moves": 66636922,
+      "comments": 0,
+      "nags": 0,
+      "variations": 0,
+      "digest": "adc924c90be5fcef",
+      "open_ns": 74026754,
+      "scan_ns": 13014229304,
+      "peak_rss_kib": 96156,
+      "total_ns": 13088256058,
+      "round": 4
+    },
+    {
+      "arm": "official",
+      "exit": 0,
+      "records": 1000000,
+      "moves": 66636922,
+      "comments": 0,
+      "nags": 0,
+      "variations": 0,
+      "digest": "adc924c90be5fcef",
+      "open_ns": 1239094172,
+      "scan_ns": 1399831700,
+      "peak_rss_kib": 565728,
+      "total_ns": 2638925872,
+      "round": 4
+    },
+    {
+      "arm": "A",
+      "exit": 0,
+      "records": 1000000,
+      "moves": 66636922,
+      "comments": 0,
+      "nags": 0,
+      "variations": 0,
+      "digest": "adc924c90be5fcef",
+      "open_ns": 71718899,
+      "scan_ns": 13009498767,
+      "peak_rss_kib": 96116,
+      "total_ns": 13081217666,
+      "round": 4
+    }
+  ],
+  "verification": {
+    "A": {
+      "arm": "A",
+      "exit": 0,
+      "records": 1000000,
+      "moves": 66636922,
+      "comments": 0,
+      "nags": 0,
+      "variations": 0,
+      "digest": "adc924c90be5fcef",
+      "open_ns": 76879858,
+      "scan_ns": 14383892356,
+      "peak_rss_kib": 96052,
+      "total_ns": 14460772214
+    },
+    "A2": {
+      "arm": "A2",
+      "exit": 0,
+      "records": 1000000,
+      "moves": 66636922,
+      "comments": 0,
+      "nags": 0,
+      "variations": 0,
+      "digest": "adc924c90be5fcef",
+      "open_ns": 78601447,
+      "scan_ns": 13615970889,
+      "peak_rss_kib": 96120,
+      "total_ns": 13694572336
+    },
+    "official": {
+      "arm": "official",
+      "exit": 0,
+      "records": 1000000,
+      "moves": 66636922,
+      "comments": 0,
+      "nags": 0,
+      "variations": 0,
+      "digest": "adc924c90be5fcef",
+      "open_ns": 1395834689,
+      "scan_ns": 1433631992,
+      "peak_rss_kib": 565796,
+      "total_ns": 2829466681
+    }
+  },
+  "control": "same-binary A/A2 baseline diagnostic",
+  "scope_detail": "official GameView versus current ScidVault validated borrowed traversal; same output, different validation scope",
+  "independent_receipt": {
+    "status": "physical-read-diagnostic-parity",
+    "counts": {
+      "records": 1000000,
+      "chess960": 0,
+      "moves": 66636922,
+      "mainline": 66636922,
+      "comments": 11676264,
+      "nags": 3003555,
+      "extra_tags": 7014111
+    },
+    "sha256": "afc53116a5c608a2ad3dd3ecbb5267cad34efab378fefc13d70e90a2fa811d98",
+    "owned_missing_name_normalizations": 1000000
+  },
+  "admitted": [
+    "A",
+    "A2",
+    "official"
+  ],
+  "excluded": {},
+  "summary": {
+    "A": {
+      "open_ns": {
+        "median": 75708580,
+        "p95": 78817606,
+        "p99": 78817606,
+        "min": 71718899,
+        "max": 78817606
+      },
+      "scan_ns": {
+        "median": 13508372374,
+        "p95": 14247877889,
+        "p99": 14247877889,
+        "min": 13009498767,
+        "max": 14247877889
+      },
+      "total_ns": {
+        "median": 13584080954,
+        "p95": 14326695495,
+        "p99": 14326695495,
+        "min": 13081217666,
+        "max": 14326695495
+      },
+      "peak_rss_kib": {
+        "median": 96156,
+        "p95": 96184,
+        "p99": 96184,
+        "min": 96056,
+        "max": 96184
+      }
+    },
+    "A2": {
+      "open_ns": {
+        "median": 76184113,
+        "p95": 78326831,
+        "p99": 78326831,
+        "min": 74026754,
+        "max": 78326831
+      },
+      "scan_ns": {
+        "median": 14065927441,
+        "p95": 14158597963,
+        "p99": 14158597963,
+        "min": 13014229304,
+        "max": 14158597963
+      },
+      "total_ns": {
+        "median": 14142111554,
+        "p95": 14236924794,
+        "p99": 14236924794,
+        "min": 13088256058,
+        "max": 14236924794
+      },
+      "peak_rss_kib": {
+        "median": 96144,
+        "p95": 96184,
+        "p99": 96184,
+        "min": 96048,
+        "max": 96184
+      }
+    },
+    "official": {
+      "open_ns": {
+        "median": 1449416987,
+        "p95": 1505411320,
+        "p99": 1505411320,
+        "min": 1239094172,
+        "max": 1505411320
+      },
+      "scan_ns": {
+        "median": 1530029875,
+        "p95": 1570208850,
+        "p99": 1570208850,
+        "min": 1399831700,
+        "max": 1570208850
+      },
+      "total_ns": {
+        "median": 3001549002,
+        "p95": 3075620170,
+        "p99": 3075620170,
+        "min": 2638925872,
+        "max": 3075620170
+      },
+      "peak_rss_kib": {
+        "median": 565804,
+        "p95": 565808,
+        "p99": 565808,
+        "min": 565728,
+        "max": 565808
+      }
+    }
+  },
+  "paired_scan_ratios": {
+    "A": {
+      "ratios": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "median": 1.0
+    },
+    "A2": {
+      "ratios": [
+        1.055039395646441,
+        0.9937338088734654,
+        1.0291517985734024,
+        1.026541062318512,
+        1.0003636217724237
+      ],
+      "median": 1.026541062318512
+    },
+    "official": {
+      "ratios": [
+        0.11760387768312368,
+        0.10893776793232594,
+        0.11194661740806916,
+        0.11092675249936813,
+        0.10760074043366101
+      ],
+      "median": 0.11092675249936813
+    }
+  }
+}
