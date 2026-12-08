@@ -1,0 +1,33 @@
+{
+  "status": "physical-namebase-info-lifecycle-parity",
+  "records": 5,
+  "deleted_ids": [
+    1
+  ],
+  "name_counts": [
+    12,
+    6,
+    1,
+    5
+  ],
+  "history": [
+    "6465736372697074696f6e6669727374",
+    "7479706537",
+    "6465736372697074696f6e7365636f6e64",
+    "666c61673174616374696373",
+    "6465736372697074696f6e",
+    "6675747572652d6b65796f7061717565",
+    "6465736372697074696f6e66696e616c"
+  ],
+  "latest": {
+    "type": "37",
+    "description": "66696e616c",
+    "flag1": "74616374696373"
+  },
+  "long_name_bytes": 1000,
+  "source_sha256": {
+    ".si5": "0557e05b180b6a248d6dfbb193e7629539874d38044c567b672b494deb35dcb7",
+    ".sn5": "8fc2702f793faaa76b84fe5d23e5703ce6c619530049e6fea8ce1176d6a0d3b4",
+    ".sg5": "596aa8ebf8d353dedef3e8c4d16b44a9ef2f06eef094f2045038bed1a165811c"
+  }
+}

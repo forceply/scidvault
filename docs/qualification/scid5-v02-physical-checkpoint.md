@@ -334,3 +334,59 @@ owned absent-rating semantics, final independent review, and the
 remaining runtime and capacity gates still need completion.
 No namebase tuning or competitive performance claims advanced ahead
 of the full-read correctness milestone.
+
+## Extended owned and historical qualification
+
+48160288217 (4251632) passed 8/8, including authored, geometry,
+starts960, rich, metadata, heldout, batch and edge960. Independent
+owned input/reopen comparison verified 241,427 moves, 177,221 comments
+and 184,200 NAGs in the rich 1,000-record fixture; the edge960 corpus
+verified 29 moves, 34 comments and 16 NAGs across five custom-start
+records. The all-960 fixture verified 21,113 moves and 22,073 comments.
+Compact receipts are retained in qualification/scid5/48160288217/.
+48159444038 passed all six native runtime targets at 278dd62.
+48160737351 passed OpenSpec validation.
+
+Historical producer qualification 48163630429 at d3f5462 passed all
+six jobs with separate reader and producer-loss classifications.
+The original authored SCID 5.0.2 input comparison intentionally fails
+on record zero: WhiteElo 2400 / BlackUSCF 2300 is stored as WhiteRating
+2400 / BlackElo 2300, raw tuple [2400,2300,1,0]. The original failing
+log, exact original input, reopened PGN, native companions, raw rows,
+and both separately classified physical/owned receipts are retained
+in qualification/scid5/48163630429/5.0.2-authored/. Only the exact
+known fixture SHA, producer revision and rating tuple admit this
+classification; every other checked field must still match. No
+automatic rating repair and no general expected-failure waiver.
+The strict original-input result is not lossless. All historical
+producer reopened comparisons pass, and other authored/geometry
+input comparisons pass.
+
+## Benchmark review
+
+48158801632 (b5543c1) confirms bounded-namebase parse median paired
+regression of 14.70% at 100k and 2.04% at 1M; peak process RSS falls
+from 8060 to 6832 KiB and 58420 to 46812 KiB, respectively. The A/A2
+paired median ratios are 0.9944 and 0.9960. Keep the regression open.
+The full samples, revisions and environment are retained in
+qualification/scid5/48158801632/.
+
+48158801645 (b5543c1) passed the existing SI4 comparison including
+Brett. At 25k games native mainline projection medians are ScidVault
+91.397 ms, scidtopgn 707.504 ms, Brett 2161.681 ms and chess-scid-rw
+20787.378 ms. These are specifically mainline parity diagnostics
+with differing representations and validation levels, not SI5
+comparisons or comprehensive release regression acceptance. Exact
+receipts retained in qualification/scid5/48158801645/.
+
+b01926b establishes separate raw-index comparative diagnostics with
+unchanged pinned scid-ts executable code. The existing independent
+32-field comparison must pass before timing. Both tools now consume
+the same input and all 32 physical values (including the complete
+47-bit offset), produce the same dual 32-bit arithmetic digest, and
+report load, scan and peak RSS. The 112-row native geometry fixture
+and deterministic arbitrary 100k/1M row datasets are distinguished;
+the latter are not valid game corpora. Five randomized rounds with
+six samples per arm and fresh processes, A/A2 control (same Rust
+binary), no claim of independently compiled baseline or full logical
+parity. Run 48163899060 has been submitted; results are pending.

@@ -1,0 +1,11 @@
+Traceback (most recent call last):
+  File "/home/runner/work/scidvault/scidvault/scripts/scid5/compare.py", line 172, in <module>
+    if __name__=="__main__":main()
+                            ^^^^^^
+  File "/home/runner/work/scidvault/scidvault/scripts/scid5/compare.py", line 150, in main
+    if a.extended:counts["extra_tags"]+=extended_tags(raw_tags,g.headers,m,i)
+                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/work/scidvault/scidvault/scripts/scid5/compare.py", line 116, in extended_tags
+    assert (m[5 + side], m[3 + side]) == (code, value), (record, "typed rating", name, present, m)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: (0, 'typed rating', 'White', [(0, 2400)], [0, 1036381, 1036352, 2400, 2300, 1, 0, 0, 4, 0, 15851, 10, 3, 3, 6981288])

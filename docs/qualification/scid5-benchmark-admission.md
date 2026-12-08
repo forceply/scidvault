@@ -14,15 +14,16 @@ The owner's current milestone order is explicit:
 
 | Gate | Workflow | Scope |
 | --- | --- | --- |
-| Native independent input/reopen | scid5-research.yml | authored, rich, 112 geometries, all 960 starts, metadata/lifecycle, held-out extended tags/ratings/null moves |
+| Native independent input/reopen | scid5-research.yml | 48160288217 8/8 physical/owned fixture cases including Chess960 EP/promotion/null and bounded batch import |
 | Raw index extraction | scid5-raw-oracle.yml | all 32 scalar fields versus independently compiled scid-ts, real producer and arbitrary rows |
-| Historical producers | historical-scid5.yml | pinned 5.0.2, 5.1.0, 5.2.202603; explicit producer-origin limitation |
+| Raw-field comparative diagnostics | scid5-raw-bench.yml | 48163899060 pending; same scalar digest, 30 samples per arm, same-binary A/A2 control, 112 native and 100k/1M arbitrary rows |
+| Historical producers | historical-scid5.yml | 48163630429 6/6; exact 5.0.2 authored writer-loss classification, strict original-input failure retained, owned/reopen parity |
 | Native cross-platform | native-codec-runtime.yml | six Linux/Windows/macOS architectures; original SI5 fixture consumer test |
 | Robustness | coverage-fuzz.yml, rust-checks.yml | bounded ASan, strict Rust, active cancellation and failure/retry |
 | Real corpus | scid5-scale.yml | exact unnormalized 1k/25k/100k/1M CC0 prefixes; physical parity and diagnostic timings passed 48143215292; expanded owned parity required in 48159940317 |
 | Native capacity | scid5-capacity.yml | 5M/10M exact consecutive archive prefixes, 500k import batches and streaming parity; 48159444428 pending |
 | Private receipt | scid5-private-harness.yml | synthetic-only privacy/repeat/malformed-input gate passed 48160052189 |
-| Namebase diagnostics | scid5-namebench.yml | same-runner A/A2/B with independent result fingerprint and actual finite cap |
+| Namebase diagnostics | scid5-namebench.yml | 48158801632 confirms +14.70%/+2.04% paired parse regression; no waiver |
 
 The real corpus workflow separates source admission, full header scan
 and annotated validated traversal. It retains samples, native file

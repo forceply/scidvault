@@ -1,0 +1,32 @@
+{
+  "status": "reader-parity-with-exact-historical-producer-loss",
+  "counts": {
+    "records": 5,
+    "chess960": 0,
+    "moves": 21,
+    "mainline": 13,
+    "comments": 19,
+    "nags": 5,
+    "extra_tags": 3
+  },
+  "sha256": "dafd59fc01f67d3df9d9e0eaaecb3bb9da714395c1122c00690f28404d31d802",
+  "producer_losses": [
+    {
+      "record": 0,
+      "input": {
+        "WhiteElo": 2400,
+        "BlackUSCF": 2300
+      },
+      "stored": {
+        "WhiteRating": 2400,
+        "BlackElo": 2300
+      },
+      "raw_rating_tuple": [
+        2400,
+        2300,
+        1,
+        0
+      ]
+    }
+  ]
+}

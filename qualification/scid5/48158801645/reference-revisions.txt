@@ -1,0 +1,4 @@
+Lakis01/Brett 61cf21fa7f9a05f7031df5287e20b04741d9a7be
+intermezzo-chess/scidtopgn e962e4dabd40cf40119e70092c14e9a505e57f3a
+Fab2bprog/chess-scid-rw 6253187d211ed872a3b545fc251e85fec88dd8f8
+forceply/scidvault fbe9adf128bc4a8df40c65a3f04ccc67ee93f747

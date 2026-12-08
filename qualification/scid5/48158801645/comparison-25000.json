@@ -1,0 +1,421 @@
+{
+  "schema": 1,
+  "status": "mainline-parity",
+  "workload": "native-decode-mainline-projection",
+  "scope": "Different internal representations and validation levels; not complete logical record parity",
+  "cache": "warm filesystem, fresh process; per-driver first run before cached auxiliary state",
+  "machine": {
+    "platform": "Linux-7.0.0-1018-aws-x86_64-with-glibc2.39",
+    "cpu": "x86_64",
+    "cores": 4
+  },
+  "corpus": {
+    "si4": "fd93fbf3ccda979af39d277a27b65ff77e56b3c38d28faf4d453543520354c1f",
+    "sn4": "29a5e6d191fe0824768ba5461e00de8ca88d7f6c367ef3cbff0972c2f86153e9",
+    "sg4": "1ce1c51465a8cb73b7429f19112bc50006d9e4f39604f40fc60329a548efe62f"
+  },
+  "games": 25000,
+  "pairs": 7,
+  "drivers": {
+    "scidvault": {
+      "binary_sha256": "2b4ea64eddf1e9201173900df9fbd673431640f95459a20e652190e4fdd0938d",
+      "samples": [
+        {
+          "games": 25000,
+          "mainline": 1658987,
+          "all_moves": 1658987,
+          "open_ns": 3374959,
+          "scan_ns": 92135797,
+          "peak_rss_kib": 18952
+        },
+        {
+          "games": 25000,
+          "mainline": 1658987,
+          "all_moves": 1658987,
+          "open_ns": 3264143,
+          "scan_ns": 91005528,
+          "peak_rss_kib": 18952
+        },
+        {
+          "games": 25000,
+          "mainline": 1658987,
+          "all_moves": 1658987,
+          "open_ns": 3323123,
+          "scan_ns": 91472456,
+          "peak_rss_kib": 18952
+        },
+        {
+          "games": 25000,
+          "mainline": 1658987,
+          "all_moves": 1658987,
+          "open_ns": 3349589,
+          "scan_ns": 91169936,
+          "peak_rss_kib": 18952
+        },
+        {
+          "games": 25000,
+          "mainline": 1658987,
+          "all_moves": 1658987,
+          "open_ns": 3275232,
+          "scan_ns": 91396610,
+          "peak_rss_kib": 18952
+        },
+        {
+          "games": 25000,
+          "mainline": 1658987,
+          "all_moves": 1658987,
+          "open_ns": 3373774,
+          "scan_ns": 91325466,
+          "peak_rss_kib": 18952
+        },
+        {
+          "games": 25000,
+          "mainline": 1658987,
+          "all_moves": 1658987,
+          "open_ns": 3381515,
+          "scan_ns": 92081089,
+          "peak_rss_kib": 18952
+        }
+      ],
+      "first_run": {
+        "games": 25000,
+        "mainline": 1658987,
+        "all_moves": 1658987,
+        "open_ns": 3631913,
+        "scan_ns": 92789671,
+        "peak_rss_kib": 18952
+      },
+      "verification": {
+        "sha256": "29330b5098c0530fa5b3751017389f0579b14d52c07f3e053683f4f38d4c7a0a",
+        "games": 25000
+      },
+      "auxiliary_bytes": 0,
+      "summary": {
+        "open_ns": {
+          "median": 3349589,
+          "p95": 3381515,
+          "min": 3264143,
+          "max": 3381515,
+          "stdev": 48664.84991145829
+        },
+        "scan_ns": {
+          "median": 91396610,
+          "p95": 92135797,
+          "min": 91005528,
+          "max": 92135797,
+          "stdev": 435158.7795738908
+        },
+        "peak_rss_kib": {
+          "median": 18952,
+          "p95": 18952,
+          "min": 18952,
+          "max": 18952,
+          "stdev": 0.0
+        }
+      },
+      "counts_consistent": true
+    },
+    "brett": {
+      "binary_sha256": "0b62a1673496f3fca394b581cf15b61ac6928d75c0f645faf9c1c32e5ecae58c",
+      "samples": [
+        {
+          "games": 25000,
+          "mainline": 1658987,
+          "all_moves": 1658987,
+          "open_ns": 46717785,
+          "scan_ns": 2174716454,
+          "peak_rss_kib": 30100
+        },
+        {
+          "games": 25000,
+          "mainline": 1658987,
+          "all_moves": 1658987,
+          "open_ns": 45314915,
+          "scan_ns": 2160577652,
+          "peak_rss_kib": 29836
+        },
+        {
+          "games": 25000,
+          "mainline": 1658987,
+          "all_moves": 1658987,
+          "open_ns": 46329718,
+          "scan_ns": 2157129042,
+          "peak_rss_kib": 30100
+        },
+        {
+          "games": 25000,
+          "mainline": 1658987,
+          "all_moves": 1658987,
+          "open_ns": 44853838,
+          "scan_ns": 2173055334,
+          "peak_rss_kib": 30044
+        },
+        {
+          "games": 25000,
+          "mainline": 1658987,
+          "all_moves": 1658987,
+          "open_ns": 46492565,
+          "scan_ns": 2155105160,
+          "peak_rss_kib": 30080
+        },
+        {
+          "games": 25000,
+          "mainline": 1658987,
+          "all_moves": 1658987,
+          "open_ns": 45459907,
+          "scan_ns": 2161681263,
+          "peak_rss_kib": 29848
+        },
+        {
+          "games": 25000,
+          "mainline": 1658987,
+          "all_moves": 1658987,
+          "open_ns": 47871953,
+          "scan_ns": 2222095814,
+          "peak_rss_kib": 30060
+        }
+      ],
+      "first_run": {
+        "games": 25000,
+        "mainline": 1658987,
+        "all_moves": 1658987,
+        "open_ns": 49483032,
+        "scan_ns": 2180562226,
+        "peak_rss_kib": 32088
+      },
+      "verification": {
+        "sha256": "29330b5098c0530fa5b3751017389f0579b14d52c07f3e053683f4f38d4c7a0a",
+        "games": 25000
+      },
+      "auxiliary_bytes": 151415,
+      "summary": {
+        "open_ns": {
+          "median": 46329718,
+          "p95": 47871953,
+          "min": 44853838,
+          "max": 47871953,
+          "stdev": 1023944.1805301554
+        },
+        "scan_ns": {
+          "median": 2161681263,
+          "p95": 2222095814,
+          "min": 2155105160,
+          "max": 2222095814,
+          "stdev": 23315203.272278704
+        },
+        "peak_rss_kib": {
+          "median": 30060,
+          "p95": 30100,
+          "min": 29836,
+          "max": 30100,
+          "stdev": 116.38687538509126
+        }
+      },
+      "counts_consistent": true
+    },
+    "scidtopgn": {
+      "binary_sha256": "f40b108c865771a027943920f99766e5198eb2cafa4eae7cb77c5233aedaa669",
+      "samples": [
+        {
+          "games": 25000,
+          "mainline": 1658987,
+          "all_moves": 1658987,
+          "open_ns": 11260622,
+          "scan_ns": 710863630,
+          "peak_rss_kib": 18952
+        },
+        {
+          "games": 25000,
+          "mainline": 1658987,
+          "all_moves": 1658987,
+          "open_ns": 11451358,
+          "scan_ns": 706784460,
+          "peak_rss_kib": 18952
+        },
+        {
+          "games": 25000,
+          "mainline": 1658987,
+          "all_moves": 1658987,
+          "open_ns": 11335474,
+          "scan_ns": 710564704,
+          "peak_rss_kib": 18952
+        },
+        {
+          "games": 25000,
+          "mainline": 1658987,
+          "all_moves": 1658987,
+          "open_ns": 11381047,
+          "scan_ns": 707504455,
+          "peak_rss_kib": 18952
+        },
+        {
+          "games": 25000,
+          "mainline": 1658987,
+          "all_moves": 1658987,
+          "open_ns": 11254759,
+          "scan_ns": 706903221,
+          "peak_rss_kib": 18952
+        },
+        {
+          "games": 25000,
+          "mainline": 1658987,
+          "all_moves": 1658987,
+          "open_ns": 11453948,
+          "scan_ns": 707494503,
+          "peak_rss_kib": 18952
+        },
+        {
+          "games": 25000,
+          "mainline": 1658987,
+          "all_moves": 1658987,
+          "open_ns": 11303056,
+          "scan_ns": 711471791,
+          "peak_rss_kib": 18952
+        }
+      ],
+      "first_run": {
+        "games": 25000,
+        "mainline": 1658987,
+        "all_moves": 1658987,
+        "open_ns": 11256919,
+        "scan_ns": 711328667,
+        "peak_rss_kib": 18952
+      },
+      "verification": {
+        "sha256": "29330b5098c0530fa5b3751017389f0579b14d52c07f3e053683f4f38d4c7a0a",
+        "games": 25000
+      },
+      "auxiliary_bytes": 0,
+      "summary": {
+        "open_ns": {
+          "median": 11335474,
+          "p95": 11453948,
+          "min": 11254759,
+          "max": 11453948,
+          "stdev": 83169.53014661995
+        },
+        "scan_ns": {
+          "median": 707504455,
+          "p95": 711471791,
+          "min": 706784460,
+          "max": 711471791,
+          "stdev": 2063739.4229604527
+        },
+        "peak_rss_kib": {
+          "median": 18952,
+          "p95": 18952,
+          "min": 18952,
+          "max": 18952,
+          "stdev": 0.0
+        }
+      },
+      "counts_consistent": true
+    },
+    "chess-scid-rw": {
+      "binary_sha256": "2cf7e2c3d81b9c0d3637b1fdfccb01339fca8cd96b8c8c87b4b1b3747d26470d",
+      "samples": [
+        {
+          "games": 25000,
+          "mainline": 1658987,
+          "all_moves": null,
+          "open_ns": 5989758,
+          "scan_ns": 21610189170,
+          "peak_rss_kib": 18952
+        },
+        {
+          "games": 25000,
+          "mainline": 1658987,
+          "all_moves": null,
+          "open_ns": 6013231,
+          "scan_ns": 20745506265,
+          "peak_rss_kib": 18952
+        },
+        {
+          "games": 25000,
+          "mainline": 1658987,
+          "all_moves": null,
+          "open_ns": 5927022,
+          "scan_ns": 20787378120,
+          "peak_rss_kib": 18952
+        },
+        {
+          "games": 25000,
+          "mainline": 1658987,
+          "all_moves": null,
+          "open_ns": 6598258,
+          "scan_ns": 20855388653,
+          "peak_rss_kib": 18952
+        },
+        {
+          "games": 25000,
+          "mainline": 1658987,
+          "all_moves": null,
+          "open_ns": 5914839,
+          "scan_ns": 20712838477,
+          "peak_rss_kib": 18952
+        },
+        {
+          "games": 25000,
+          "mainline": 1658987,
+          "all_moves": null,
+          "open_ns": 6052454,
+          "scan_ns": 20740675746,
+          "peak_rss_kib": 18952
+        },
+        {
+          "games": 25000,
+          "mainline": 1658987,
+          "all_moves": null,
+          "open_ns": 6020787,
+          "scan_ns": 22878981260,
+          "peak_rss_kib": 18952
+        }
+      ],
+      "first_run": {
+        "games": 25000,
+        "mainline": 1658987,
+        "all_moves": null,
+        "open_ns": 6320311,
+        "scan_ns": 20748281724,
+        "peak_rss_kib": 18952
+      },
+      "verification": {
+        "sha256": "29330b5098c0530fa5b3751017389f0579b14d52c07f3e053683f4f38d4c7a0a",
+        "games": 25000
+      },
+      "auxiliary_bytes": 0,
+      "summary": {
+        "open_ns": {
+          "median": 6013231,
+          "p95": 6598258,
+          "min": 5914839,
+          "max": 6598258,
+          "stdev": 236596.08935161246
+        },
+        "scan_ns": {
+          "median": 20787378120,
+          "p95": 22878981260,
+          "min": 20712838477,
+          "max": 22878981260,
+          "stdev": 809365566.4270186
+        },
+        "peak_rss_kib": {
+          "median": 18952,
+          "p95": 18952,
+          "min": 18952,
+          "max": 18952,
+          "stdev": 0.0
+        }
+      },
+      "counts_consistent": true
+    }
+  },
+  "mainline_parity": true,
+  "mainline_count_parity": true,
+  "full_tree_counts": {
+    "scidvault": 1658987,
+    "brett": 1658987,
+    "scidtopgn": 1658987,
+    "chess-scid-rw": null
+  }
+}

@@ -1,0 +1,69 @@
+[Event "ForcePly annotation oracle"]
+[Site "Test"]
+[Date "2024.02.29"]
+[Round "1.2"]
+[White "Alpha"]
+[Black "Beta"]
+[Result "*"]
+[WhiteRating "2400"]
+[BlackElo "2300"]
+[ECO "B20z4"]
+[EventDate "2024.02.??"]
+[Annotator "Independent fixture"]
+[Source "ForcePly"]
+[CustomTag "Unicode café"]
+
+{root annotation} 
+1.e4 $1 {main e4 [%clk 0:05:00]} ( {before d4} 1.d4 $2 {alternative d4} 1...d5 ( {before Nf6} 1...Nf6 $14 {nested Nf6} ) 2.c4 {alternative c4} ) ( {before c4} 1.c4 {sibling c4} ) 1...c5 {main c5 [%eval 0.25]} 2.Nf3 d6 *
+
+
+[Event "Castling"]
+[Site "Test"]
+[Date "2024.??.??"]
+[Round "2"]
+[White "Gamma"]
+[Black "Delta"]
+[Result "*"]
+[SetUp "1"]
+[FEN "r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1"]
+
+{custom start} 
+1.O-O {white castle} 1...O-O-O $3 {black castle} *
+
+
+[Event "Promotion"]
+[Site "Test"]
+[Date "????.??.??"]
+[Round "3"]
+[White "Epsilon"]
+[Black "Zeta"]
+[Result "*"]
+[SetUp "1"]
+[FEN "7k/P7/8/8/8/8/8/7K w - - 0 1"]
+
+1.a8=N $5 {knight promotion} ( 1.a8=Q+ {queen promotion} ) ( 1.a8=R+ {rook promotion} ) ( 1.a8=B {bishop promotion} ) *
+
+
+[Event "En passant"]
+[Site "Test"]
+[Date "2024.01.01"]
+[Round "4"]
+[White "Eta"]
+[Black "Theta"]
+[Result "*"]
+
+1.e4 a6 2.e5 d5 3.exd6 {en passant} 3...cxd6 *
+
+
+[Event "Empty record"]
+[Site "Test"]
+[Date "2024.01.01"]
+[Round "5"]
+[White "Iota"]
+[Black "Kappa"]
+[Result "*"]
+
+{only root comment} 
+*
+
+

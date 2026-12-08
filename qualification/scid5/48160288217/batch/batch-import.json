@@ -1,0 +1,27 @@
+{
+  "records": 6,
+  "archive_records": 7,
+  "input_bytes": 4063,
+  "input_sha256": "e4846122e9bb33e6385a9a365f7994f8d09263ae378564f2fe2b11e61a7c38eb",
+  "projection": "none; exact consecutive archive prefix",
+  "batches": [
+    {
+      "first": 0,
+      "end": 2,
+      "bytes": 1353,
+      "sha256": "0188ef0cc359b49324e7d6090cdbe8316e7eff736914c20c67e497d2111c738b"
+    },
+    {
+      "first": 2,
+      "end": 4,
+      "bytes": 1356,
+      "sha256": "1e0095f7a326d7bc5ea321d2219ca80831bfe1aecd52fd16902a130899910440"
+    },
+    {
+      "first": 4,
+      "end": 6,
+      "bytes": 1354,
+      "sha256": "76782d80ebae28a8ec9fa52762725f42f9f8ebef6eafc4bc3e1b9f2b2082023b"
+    }
+  ]
+}
