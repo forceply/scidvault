@@ -5,7 +5,11 @@ case_name="${1:?specify authored, geometry, starts960, rich or metadata}"
 work="$(mktemp -d "${RUNNER_TEMP}/si5.XXXXXX")"
 trap 'rm -rf "$work"' EXIT
 mkdir -p evidence
-revision=4a0d935680980ef135db089d7292bac18f76b1ca
+revision="${SCID_ORACLE_REVISION:-4a0d935680980ef135db089d7292bac18f76b1ca}"
+case "$revision" in
+    4a0d935680980ef135db089d7292bac18f76b1ca|ab013bd078d7a4d1afb1460f5111f366dc5679a4|22aba17c8e41791637a7ca81c17e790394cba744|ad78554b4678c62652a9f3632d3dc762ae167965) ;;
+    *) echo "unqualified oracle revision" >&2; exit 2 ;;
+esac
 git init -q "$work/scid"
 git -C "$work/scid" fetch --depth=1 https://github.com/benini/scid.git "$revision"
 git -C "$work/scid" checkout --detach FETCH_HEAD

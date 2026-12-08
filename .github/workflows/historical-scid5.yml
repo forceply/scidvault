@@ -1,0 +1,39 @@
+name: Historical SCID5 producer conformance
+on:
+  push:
+    branches: ['openspec/add-scid5-read-support']
+    paths:
+      - '.github/workflows/historical-scid5.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  CARGO_BUILD_JOBS: 2
+  CARGO_INCREMENTAL: 0
+jobs:
+  producer:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        producer:
+          - {label: '5.0.2', revision: ab013bd078d7a4d1afb1460f5111f366dc5679a4}
+          - {label: '5.1.0', revision: 22aba17c8e41791637a7ca81c17e790394cba744}
+          - {label: '5.2.202603', revision: ad78554b4678c62652a9f3632d3dc762ae167965}
+        case: [authored, geometry]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install 1.97.1 --profile minimal && rustup default 1.97.1
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends cmake tcl-dev python3-venv
+      - run: bash scripts/scid5/hosted.sh ${{ matrix.case }}
+        env:
+          SCID_ORACLE_REVISION: ${{ matrix.producer.revision }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: scid5-producer-${{ matrix.producer.label }}-${{ matrix.case }}
+          path: evidence/
+          retention-days: 30
