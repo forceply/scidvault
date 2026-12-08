@@ -12,6 +12,8 @@ on:
       - 'scripts/scid5/generate_*.py'
       - 'scripts/scid5/generate960.py'
       - 'scripts/scid5/metadata_*'
+      - 'scripts/scid5/capacity_import.py'
+      - 'scripts/conformance/oracle.tcl'
       - 'scripts/scid5/fixtures/**'
       - 'scripts/scid5/hosted.sh'
       - '.github/workflows/scid5-research.yml'
@@ -26,6 +28,8 @@ on:
       - 'scripts/scid5/generate_*.py'
       - 'scripts/scid5/generate960.py'
       - 'scripts/scid5/metadata_*'
+      - 'scripts/scid5/capacity_import.py'
+      - 'scripts/conformance/oracle.tcl'
       - 'scripts/scid5/fixtures/**'
       - 'scripts/scid5/hosted.sh'
       - '.github/workflows/scid5-research.yml'
@@ -42,7 +46,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        case: [authored, geometry, starts960, rich, metadata, heldout]
+        case: [authored, geometry, starts960, rich, metadata, heldout, batch]
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:

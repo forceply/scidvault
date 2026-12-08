@@ -93,6 +93,22 @@ case "$case_name" in
         "$py" scripts/scid5/compare.py evidence/metadata-owned.tsv "$fixture" --output evidence/metadata-owned-input-parity.json
         sha256sum -c "$work/metadata-source.sha256"
         ;;
+    batch)
+        "$py" scripts/scid5/generate_heldout.py "$work/full.pgn"
+        "$py" scripts/scid5/scale_prefix.py "$work/expected.pgn" evidence/batch-prefix.json --count 6 < "$work/full.pgn"
+        "$py" scripts/scid5/capacity_import.py "$oracle" "$root/scripts/conformance/oracle.tcl" "$work/batch.si5" "$work" evidence/batch-import.json --count 6 --batch 2 < "$work/full.pgn"
+        sha256sum "$work/batch".{si5,sn5,sg5} > "$work/batch.sha256"
+        mkfifo "$work/batch-oracle.pgn"
+        "$oracle" "$root/scripts/conformance/oracle.tcl" export "$work/batch.si5" "$work/batch-oracle.pgn" SCID5 > evidence/batch-oracle-count.txt &
+        pid=$!
+        trap 'kill "$pid" 2>/dev/null || true; rm -rf "$work"' EXIT
+        "$tool" "$work/batch.si5" | "$py" scripts/scid5/compare.py /dev/stdin "$work/batch-oracle.pgn" --extended --output evidence/batch-reopen-parity.json
+        wait "$pid"
+        trap 'rm -rf "$work"' EXIT
+        test "$(tail -1 evidence/batch-oracle-count.txt)" = 6
+        "$tool" --owned "$work/batch.si5" | "$py" scripts/scid5/compare.py /dev/stdin "$work/expected.pgn" --extended --output evidence/batch-owned-input-parity.json
+        sha256sum -c "$work/batch.sha256"
+        ;;
     heldout)
         "$py" scripts/scid5/generate_heldout.py "$work/heldout.pgn"
         casecheck heldout "$work/heldout.pgn" 7 ;;
