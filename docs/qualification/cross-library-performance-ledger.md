@@ -15,9 +15,9 @@ arrives; do not create duplicate changes for each finding.
 
 | Repository | Proposal commit | Base |
 | --- | --- | --- |
-| [ChessDB](https://github.com/itshak/chessdb/tree/openspec/share-native-performance-findings/openspec/changes/share-native-performance-findings) | b46f067cc8d45fd140d599cd21d2169f18433591 | 42d3ff7 |
-| [CBVault](https://github.com/itshak/cbvault/tree/openspec/share-native-performance-findings/openspec/changes/share-native-performance-findings) | d9ced546fab2bab94c6a06c0d6fae5b8147166e9 | fa7e011 |
-| [PlyByte](https://github.com/forceply/plybyte/tree/openspec/share-native-performance-findings/openspec/changes/share-native-performance-findings) | 48e58bb2a5f065508f5c0b822ce481c3062809e2 | de40562 (review consolidation; main is initial commit) |
+| [ChessDB](https://github.com/itshak/chessdb/tree/openspec/share-native-performance-findings/openspec/changes/share-native-performance-findings) | 566e4a006377ab04802ba803cbca6b511722bc70 | 42d3ff7 |
+| [CBVault](https://github.com/itshak/cbvault/tree/openspec/share-native-performance-findings/openspec/changes/share-native-performance-findings) | a88cbe706ee8ca66537cd87423ac6774b4901bb6 | fa7e011 |
+| [PlyByte](https://github.com/forceply/plybyte/tree/openspec/share-native-performance-findings/openspec/changes/share-native-performance-findings) | 70dc002da597a2715052719faef39ed4baa54419 | de40562 (review consolidation; main is initial commit) |
 | [GigaChess Rust](https://github.com/itshak/gigachess-rs/tree/openspec/share-native-performance-findings/openspec/changes/share-native-performance-findings) | 84128a60558598eaa4000167e845f5ab9aa0ce48 | ece6670 |
 | [PlyBridge](https://github.com/itshak/plybridge/tree/openspec/share-native-performance-findings/openspec/changes/share-native-performance-findings) | 8d16ed2a4faa15df5773d2ac49001670372a60bb | 5c0a724 |
 
@@ -449,3 +449,20 @@ cancellation during large lists, scratch reuse on rejection.
 Hosted Rust 48101825772 and storage-full 48101825741 passed.
 Independent native writer A/A/B and Scid vs. PC 4.27 gate pending;
 see v0.1-preintegration.md. No performance ranking for unequal outputs.
+
+
+## F16/F18 recovered qualification
+Native rating coverage corrected in acaf007: seven supported rating
+kinds; unsupported kinds rejected by capabilities and borrowed metadata.
+Supported absence and undecodable values remain distinct. Owned coverage
+requires official ChessDB. Hosted tests pending at that revision.
+Writer paired gate 48102222950: all 180 samples exact physical and loss
+receipt parity, source unchanged. Copy B/A 1.005268 / 1.008413 (25k
+plain / 1k rich), A2/A .999404 / 1.003289. Central observed baseline
+ratio spread .989768–1.008749 / .990630–1.017628. No material regression
+established by this run; small positive median shifts retained for
+repeat on final integrated revision. All three output files matched.
+Scid vs. PC 4.27 headless independent read and copy-reopen gate
+48102639907 passed 1005 games, 241448 moves, 51888 variations,
+177240 comments, 184205 NAGs. Own 25k writer passed 48099904722,
+Brett 134 comment mismatches per sample; no competitive speed ranking.

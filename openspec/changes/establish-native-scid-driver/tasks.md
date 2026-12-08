@@ -37,7 +37,8 @@
 - [x] Record selected codec history, locked dependency declarations, private local harness and current support/loss matrix.
 - [x] Implement incremental writer inventory limits; hosted correctness and storage-full rerun passed.
 - [x] Add 5M/10M capacity, independently compiled writer A/A/B, Scid vs. PC 4.27 cross-reader/writer and refreshed interchange jobs.
-- [ ] Inspect outstanding hosted capacity, comparative writer, paired writer regression, Scid vs. PC and interchange results; resolve defects and retain evidence.
+- [x] Inspect and retain Scid vs. PC, 25k writer and paired writer regression evidence; all native output parity checks passed.
+- [ ] Inspect outstanding hosted capacity, refreshed comparative and interchange results and native rating coverage correction; resolve defects and retain evidence.
 - [ ] Actual authorized private-corpus comparison where available; no inferred or fabricated interoperability claim.
 - [ ] Official ChessDB migration, final logical coverage and capability audit, public API/CLI/package and coordinated acceptance remain separate.
 See docs/qualification/v0.1-preintegration.md for exact runs, scope and limitations.
