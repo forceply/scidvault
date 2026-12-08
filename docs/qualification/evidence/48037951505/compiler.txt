@@ -1,0 +1,7 @@
+rustc 1.102.0-nightly (75a3786af 2026-11-30)
+binary: rustc
+commit-hash: 75a3786afbc93bbddf2c0259033b63957b45ace1
+commit-date: 2026-11-30
+host: x86_64-unknown-linux-gnu
+release: 1.102.0-nightly
+LLVM version: 23.1.6

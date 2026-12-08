@@ -114,3 +114,35 @@ Hosted pinned nightly/cargo-fuzz ASan run capped at 200000 iterations or
 180 seconds, input length 131072, 2048 MiB RSS limit, 5 s input timeout.
 No new production dependency. Inspect hosted result before qualification;
 coverage-guided tests are bounded diagnostics, not exhaustive proof.
+
+## Native writer and sanitizer follow-up
+Coverage-guided hosted run 48037951505 passed 200,000 iterations with
+ASan, 1167 coverage edges, 3172 features, 655 generated corpus inputs,
+261 MiB reported fuzzer RSS. Retained aggregate logs under
+docs/qualification/evidence/48037951505. This is a bounded run on
+synthetic seeds, not exhaustive safety qualification.
+
+Native streaming copy benchmark consumes owned canonical ChessDB
+records one at a time from bounded native file windows, with source
+provenance omission explicitly approved and reported-count changes
+refused. No PGN intermediary. Local historical 1339-game fixture
+with explicit Latin1: 38.987353 ms copy/finalization, 0.259338 ms
+open, 300663 output bytes, 11944 KiB process peak RSS; 1339
+source-evidence omissions, zero reported-count losses. Same-reader
+reopened logical tree and roster TSV exactly matched the source.
+Single diagnostic run, no independent throughput claim.
+
+New hosted paired writer comparison uses pinned Brett, pinned official
+SCID and python-chess. Same real 1k and generated rich 1k source
+triples, seven rotated pairs each, fresh destinations, independent
+SCID reopen of every output; compare headers, starting position,
+moves/variations, comment attachment and NAG semantics, with PGN
+normalization only in the verification oracle. Record errors and
+mismatch categories, copy/open timing, bytes, peak process RSS and
+source/output hashes. Refuse speed ranking when any output fails
+semantic parity. This compares end-to-end native read/write pipelines,
+not isolated writer algorithms or identical durability guarantees.
+SCID flags and nonsemantic physical fields are outside this logical
+comparison; existing strict independent summary/index gates remain.
+25k and larger writer performance, durability comparison and actual
+multi-handle resource admission remain outstanding.

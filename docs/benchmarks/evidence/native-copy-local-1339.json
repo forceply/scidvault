@@ -1,0 +1,13 @@
+{
+  "records": 1339,
+  "open_ns": 259338,
+  "copy_ns": 38987353,
+  "bytes": 300663,
+  "source_evidence_records": 1339,
+  "reported_count_records": 0,
+  "peak_rss_kib": 11944,
+  "logical_tree_sha256": "db587a87a17c0deee0f85925b6856d0888aa482cff02503328969d96a3702ce3",
+  "logical_tree_parity": true,
+  "encoding": "explicit Latin1",
+  "scope": "local same-reader tree and roster diagnostic; independent reopen pending"
+}
