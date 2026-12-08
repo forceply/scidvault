@@ -15,9 +15,9 @@ arrives; do not create duplicate changes for each finding.
 
 | Repository | Proposal commit | Base |
 | --- | --- | --- |
-| [ChessDB](https://github.com/itshak/chessdb/tree/openspec/share-native-performance-findings/openspec/changes/share-native-performance-findings) | 98f8039523eb8b03a5047071131794b96b7524c0 | 42d3ff7 |
-| [CBVault](https://github.com/itshak/cbvault/tree/openspec/share-native-performance-findings/openspec/changes/share-native-performance-findings) | a3bba82cce9476cc31cec4e8af4d03427a4cea55 | fa7e011 |
-| [PlyByte](https://github.com/forceply/plybyte/tree/openspec/share-native-performance-findings/openspec/changes/share-native-performance-findings) | 77d57c2a5b7812bcb7936acf5371bbf5df327730 | de40562 (review consolidation; main is initial commit) |
+| [ChessDB](https://github.com/itshak/chessdb/tree/openspec/share-native-performance-findings/openspec/changes/share-native-performance-findings) | d7470dd91646969dccc6e92836a675c58ad14660 | 42d3ff7 |
+| [CBVault](https://github.com/itshak/cbvault/tree/openspec/share-native-performance-findings/openspec/changes/share-native-performance-findings) | 5aefe1181f8ce75e3924c4f79a9ca2269de13417 | fa7e011 |
+| [PlyByte](https://github.com/forceply/plybyte/tree/openspec/share-native-performance-findings/openspec/changes/share-native-performance-findings) | c33a00aaad6083f076466ff8442da6b0d30a1755 | de40562 (review consolidation; main is initial commit) |
 | [GigaChess Rust](https://github.com/itshak/gigachess-rs/tree/openspec/share-native-performance-findings/openspec/changes/share-native-performance-findings) | 84128a60558598eaa4000167e845f5ab9aa0ce48 | ece6670 |
 | [PlyBridge](https://github.com/itshak/plybridge/tree/openspec/share-native-performance-findings/openspec/changes/share-native-performance-findings) | 8d16ed2a4faa15df5773d2ac49001670372a60bb | 5c0a724 |
 
