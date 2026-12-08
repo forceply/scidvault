@@ -147,3 +147,38 @@ per-kind preflight only when geometric slack would exhaust admission.
 The updated benchmark exercises the actual finite production-style
 span budget (256 MiB), not only the unlimited diagnostic wrapper.
 Do not accept either timing or memory before inspecting the paired rerun.
+
+## Historical producers
+
+Historical run 48135598879: all three pinned release versions passed
+the 112 Chess960 geometry cases. SCID 5.1.0 and 5.2.202603 also passed
+authored input/reopen parity. SCID 5.0.2 passed all five authored
+records against the official reopened export, but input parity failed
+at the original WhiteElo tag in record 0. The original MIT
+codec_scid5.h at ab013bd078d7a4d1afb1460f5111f366dc5679a4 shifts
+the black rating type by three rather than two when writing the packed
+word; its own decoder uses the two-bit shift. This overlaps white's
+rating field. The stored record and official reader agree with our
+decoded raw type values (white 1, black 0). Later producers fix the
+packing. A headerless file cannot identify the producer or reconstruct
+the original overwritten bits; do not guess or normalize them.
+Preserve source facts and the failed input comparison. This is a
+producer-origin fidelity limitation, not grounds for waiving other
+historical checks. Evidence: qualification/scid5/48135598879/.
+
+## Single-pass candidate still rejected
+
+Run 48135985877 at af6a67f, explicit finite span cap 256 MiB:
+
+| Entries | A median ms | Single-pass B median ms | Paired B/A | A2/A |
+| ---: | ---: | ---: | ---: | ---: |
+| 100,000 | 1.285 | 1.630 | 1.265 | 0.997 |
+| 1,000,000 | 22.719 | 25.024 | 1.106 | 1.046 |
+
+The smaller tier is a reproducible regression and the larger tier
+does not establish non-regression. No production acceptance.
+Next candidate stores two 32-bit offsets per span when the entire
+admitted raw namebase fits u32, retaining a full-width fallback for
+larger sources. A short-varint fast path and exact-capacity fallback
+preserve strict format and admission semantics. Benchmark and
+correctness gates must be repeated on the actual finite cap.

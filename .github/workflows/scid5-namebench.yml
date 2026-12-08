@@ -5,6 +5,7 @@ on:
     paths:
       - '.github/workflows/scid5-namebench.yml'
       - 'scripts/scid5/namebench*'
+      - 'src/research/scid5.rs'
   workflow_dispatch:
 permissions:
   contents: read

@@ -274,21 +274,68 @@ impl<'a> InfoEntry<'a> {
     }
 }
 
+/// Compact directory for admitted namebases up to 4 GiB. Larger sources
+/// keep full-width offsets; no truncation or hidden physical format limit.
+trait Span: Clone {
+    fn from_range(range: Range<usize>) -> Self;
+    fn range(&self) -> Range<usize>;
+}
+impl Span for Range<u32> {
+    #[inline]
+    fn from_range(range: Range<usize>) -> Self {
+        debug_assert!(range.end <= u32::MAX as usize);
+        range.start as u32..range.end as u32
+    }
+    #[inline]
+    fn range(&self) -> Range<usize> {
+        self.start as usize..self.end as usize
+    }
+}
+impl Span for Range<usize> {
+    #[inline]
+    fn from_range(range: Range<usize>) -> Self {
+        range
+    }
+    #[inline]
+    fn range(&self) -> Range<usize> {
+        self.clone()
+    }
+}
+struct Directory<S> {
+    names: [Vec<S>; 4],
+    info: Vec<S>,
+}
+enum NameDirectory {
+    Compact(Directory<Range<u32>>),
+    Wide(Directory<Range<usize>>),
+}
 pub(crate) struct Names<'a> {
     bytes: &'a [u8],
-    names: [Vec<Range<usize>>; 4],
-    info: Vec<Range<usize>>,
+    directory: NameDirectory,
 }
+#[inline]
 fn varint(bytes: &[u8], pos: &mut usize) -> Result<u64> {
-    let mut n = 0u64;
-    for i in 0..10 {
+    // Most name entries fit one or two bytes. Handle these directly while
+    // preserving the existing checked 64-bit fallback and malformed policy.
+    let first = *bytes.get(*pos).ok_or(Error::Name)?;
+    *pos += 1;
+    if first < 128 {
+        return Ok(u64::from(first));
+    }
+    let second = *bytes.get(*pos).ok_or(Error::Name)?;
+    *pos += 1;
+    let mut n = u64::from(first & 127) | (u64::from(second & 127) << 7);
+    if second < 128 {
+        return Ok(n);
+    }
+    for i in 2..10 {
         let b = *bytes.get(*pos).ok_or(Error::Name)?;
         *pos += 1;
         if i == 9 && b > 1 {
             return Err(Error::Name);
         }
         n |= u64::from(b & 127) << (i * 7);
-        if b & 128 == 0 {
+        if b < 128 {
             return Ok(n);
         }
     }
@@ -311,40 +358,40 @@ fn name_entry(bytes: &[u8], pos: &mut usize) -> Result<(usize, Range<usize>)> {
     *pos = end;
     Ok((kind, range))
 }
-impl<'a> Names<'a> {
-    pub fn parse(bytes: &'a [u8], max_spans: usize) -> Result<Self> {
-        Self::parse_bounded(bytes, max_spans, usize::MAX)
-    }
-    /// Admit actual retained capacity, with a fast single-pass path and an
-    /// exact-count fallback for tight budgets. Never reject a valid layout
-    /// solely because unused geometric capacity exhausted its budget.
-    pub fn parse_bounded(bytes: &'a [u8], max_spans: usize, max_span_bytes: usize) -> Result<Self> {
-        let max_slots = max_span_bytes / std::mem::size_of::<Range<usize>>();
-        let max_entries = max_spans.min(max_slots);
-        let mut n = Self {
-            bytes,
+impl<S: Span> Directory<S> {
+    fn empty() -> Self {
+        Self {
             names: Default::default(),
             info: vec![],
-        };
+        }
+    }
+    #[inline]
+    fn group(&mut self, kind: usize) -> &mut Vec<S> {
+        match kind {
+            0..=3 => &mut self.names[kind],
+            4 => &mut self.info,
+            _ => unreachable!("validated name kind"),
+        }
+    }
+    fn parse(bytes: &[u8], max_spans: usize, max_span_bytes: usize) -> Result<Self> {
+        let max_slots = max_span_bytes / std::mem::size_of::<S>();
+        let max_entries = max_spans.min(max_slots);
+        let mut directory = Self::empty();
         let mut pos = 0;
-        let mut count = 0usize;
+        let mut count = 0;
         let mut allocated = 0usize;
         while pos < bytes.len() {
             let (kind, range) = name_entry(bytes, &mut pos)?;
-            count = count.checked_add(1).ok_or(Error::Limit)?;
-            if count > max_entries {
+            if count == max_entries {
                 return Err(Error::Limit);
             }
-            let spans = if kind == 4 {
-                &mut n.info
-            } else {
-                &mut n.names[kind]
-            };
+            count += 1;
+            let spans = directory.group(kind);
             if spans.len() == spans.capacity() {
                 let old = spans.capacity();
                 let room = max_slots - allocated;
                 if room == 0 {
-                    drop(n);
+                    drop(directory);
                     return Self::parse_exact(bytes, max_entries, max_span_bytes);
                 }
                 let growth = old.max(4).min(room);
@@ -353,69 +400,46 @@ impl<'a> Names<'a> {
                     .checked_add(spans.capacity() - old)
                     .ok_or(Error::Limit)?;
                 if allocated > max_slots {
-                    drop(n);
+                    drop(directory);
                     return Self::parse_exact(bytes, max_entries, max_span_bytes);
                 }
             }
-            spans.push(range);
+            spans.push(S::from_range(range));
         }
-        Ok(n)
+        Ok(directory)
     }
-
-    /// On tight admission only, count exact per-kind requirements first.
-    /// No partially populated directory escapes or survives into fallback.
-    fn parse_exact(bytes: &'a [u8], max_spans: usize, max_span_bytes: usize) -> Result<Self> {
+    fn parse_exact(bytes: &[u8], max_entries: usize, max_span_bytes: usize) -> Result<Self> {
         let mut counts = [0usize; 5];
         let mut pos = 0;
-        let mut total = 0usize;
+        let mut total = 0;
         while pos < bytes.len() {
             let (kind, _) = name_entry(bytes, &mut pos)?;
-            total = total.checked_add(1).ok_or(Error::Limit)?;
-            if total > max_spans
-                || total
-                    .checked_mul(std::mem::size_of::<Range<usize>>())
-                    .ok_or(Error::Limit)?
-                    > max_span_bytes
-            {
+            if total == max_entries {
                 return Err(Error::Limit);
             }
+            total += 1;
             counts[kind] += 1;
         }
-        let mut n = Self {
-            bytes,
-            names: Default::default(),
-            info: vec![],
-        };
-        for (spans, count) in n
+        let mut directory = Self::empty();
+        for (spans, count) in directory
             .names
             .iter_mut()
-            .chain(std::iter::once(&mut n.info))
+            .chain(std::iter::once(&mut directory.info))
             .zip(counts)
         {
             spans.try_reserve_exact(count).map_err(|_| Error::Limit)?;
         }
-        if n.retained_span_bytes()? > max_span_bytes {
+        if directory.retained_span_bytes()? > max_span_bytes {
             return Err(Error::Limit);
         }
         let mut pos = 0;
         while pos < bytes.len() {
             let (kind, range) = name_entry(bytes, &mut pos)?;
-            if kind == 4 {
-                n.info.push(range);
-            } else {
-                n.names[kind].push(range);
-            }
+            directory.group(kind).push(S::from_range(range));
         }
-        Ok(n)
+        Ok(directory)
     }
-    pub fn get(&self, kind: usize, id: u32) -> Option<&'a [u8]> {
-        self.bytes
-            .get(self.names.get(kind)?.get(id as usize)?.clone())
-    }
-    pub fn info(&self) -> impl Iterator<Item = &'a [u8]> + '_ {
-        self.info.iter().map(|r| &self.bytes[r.clone()])
-    }
-    pub fn retained_span_bytes(&self) -> Result<usize> {
+    fn retained_span_bytes(&self) -> Result<usize> {
         self.names
             .iter()
             .chain(std::iter::once(&self.info))
@@ -423,16 +447,58 @@ impl<'a> Names<'a> {
                 sum.checked_add(
                     spans
                         .capacity()
-                        .checked_mul(std::mem::size_of::<Range<usize>>())
+                        .checked_mul(std::mem::size_of::<S>())
                         .ok_or(Error::Limit)?,
                 )
                 .ok_or(Error::Limit)
             })
     }
+}
+impl<'a> Names<'a> {
+    pub fn parse(bytes: &'a [u8], max_spans: usize) -> Result<Self> {
+        Self::parse_bounded(bytes, max_spans, usize::MAX)
+    }
+    /// Bound actual retained span capacity. Use the compact directory only
+    /// after proving every offset fits u32; exact preflight is a tight-budget
+    /// fallback, not the normal parsing path.
+    pub fn parse_bounded(bytes: &'a [u8], max_spans: usize, max_span_bytes: usize) -> Result<Self> {
+        let directory = if bytes.len() <= u32::MAX as usize {
+            NameDirectory::Compact(Directory::parse(bytes, max_spans, max_span_bytes)?)
+        } else {
+            NameDirectory::Wide(Directory::parse(bytes, max_spans, max_span_bytes)?)
+        };
+        Ok(Self { bytes, directory })
+    }
+    pub fn get(&self, kind: usize, id: u32) -> Option<&'a [u8]> {
+        let id = id as usize;
+        let range = match &self.directory {
+            NameDirectory::Compact(d) => d.names.get(kind)?.get(id)?.range(),
+            NameDirectory::Wide(d) => d.names.get(kind)?.get(id)?.range(),
+        };
+        self.bytes.get(range)
+    }
+    fn info_at(&self, id: usize) -> &'a [u8] {
+        let range = match &self.directory {
+            NameDirectory::Compact(d) => d.info[id].range(),
+            NameDirectory::Wide(d) => d.info[id].range(),
+        };
+        &self.bytes[range]
+    }
+    pub fn info(&self) -> impl DoubleEndedIterator<Item = &'a [u8]> + '_ {
+        let count = match &self.directory {
+            NameDirectory::Compact(d) => d.info.len(),
+            NameDirectory::Wide(d) => d.info.len(),
+        };
+        (0..count).map(|id| self.info_at(id))
+    }
+    pub fn retained_span_bytes(&self) -> Result<usize> {
+        match &self.directory {
+            NameDirectory::Compact(d) => d.retained_span_bytes(),
+            NameDirectory::Wide(d) => d.retained_span_bytes(),
+        }
+    }
     pub fn info_history(&self) -> impl DoubleEndedIterator<Item = InfoEntry<'a>> + '_ {
-        self.info
-            .iter()
-            .map(|r| InfoEntry::decode(&self.bytes[r.clone()]))
+        self.info().map(InfoEntry::decode)
     }
     pub fn latest_info(&self, key: InfoKey) -> Option<&'a [u8]> {
         self.info_history()
@@ -557,7 +623,7 @@ mod tests {
             bytes.push((raw.len() as u8) * 8 + kind);
             bytes.extend(raw);
         }
-        let budget = 7 * std::mem::size_of::<Range<usize>>();
+        let budget = 7 * std::mem::size_of::<Range<u32>>();
         assert!(matches!(
             Names::parse_bounded(&bytes, 7, budget - 1),
             Err(Error::Limit)
@@ -589,6 +655,19 @@ mod tests {
             names.info_history().collect::<Vec<_>>()
         );
         assert!(generous.retained_span_bytes().unwrap() <= 4096);
+        let wide = Names {
+            bytes: &bytes,
+            directory: NameDirectory::Wide(Directory::parse(&bytes, 7, 4096).unwrap()),
+        };
+        for kind in 0..4 {
+            for id in 0..8 {
+                assert_eq!(wide.get(kind, id), names.get(kind, id));
+            }
+        }
+        assert_eq!(
+            wide.info_history().collect::<Vec<_>>(),
+            names.info_history().collect::<Vec<_>>()
+        );
     }
     #[test]
     fn names_longer_than_legacy_and_multibyte_length() {
