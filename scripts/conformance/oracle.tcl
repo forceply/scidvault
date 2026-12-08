@@ -2,16 +2,18 @@
 proc progressCallBack {args} {return}
 proc run {} {
     global argv
-    lassign $argv mode input output
+    lassign $argv mode input output format
+    if {$format eq ""} {set format SCID4}
+    if {$format ni {SCID4 SCID5}} {error "unsupported oracle format"}
     if {$mode eq "create"} {
         set src [sc_base open PGN $input]
-        set dst [sc_base create SCID4 $output]
+        set dst [sc_base create $format $output]
         sc_base copygames $src dbfilter $dst
         puts [sc_base numGames $dst]
         sc_base close $dst
         sc_base close $src
     } elseif {$mode eq "export"} {
-        set src [sc_base open SCID4 $input]
+        set src [sc_base open $format $input]
         set out [open $output w]
         fconfigure $out -encoding utf-8 -translation lf
         set n [sc_base numGames $src]

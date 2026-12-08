@@ -35,3 +35,8 @@ mod driver;
 
 #[allow(dead_code)]
 mod opening;
+
+// Research only: no production source dispatch or public profile.
+#[allow(dead_code)]
+#[path = "research/scid5.rs"]
+mod scid5_research;

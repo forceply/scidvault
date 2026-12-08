@@ -428,11 +428,23 @@ impl PieceLists {
             if let Some(v) = captured {
                 self.remove(1 - c, v.square)?;
             }
-            // Standard SCID3/4 only: rook and king origins/destinations disjoint.
             if let Some(r) = castle_rook {
-                self.relocate(c, r.from, r.to)?;
+                // Resolve both slots before changing either square. Chess960
+                // can swap origins or leave one of the pieces stationary.
+                let king_slot = self.slot(c, from)?;
+                let rook_slot = self.slot(c, r.from)?;
+                if king_slot == rook_slot || to == r.to {
+                    return Err(Error::InvalidMove);
+                }
+                self.slots[from.index()] = 255;
+                self.slots[r.from.index()] = 255;
+                self.squares[c][king_slot] = to.0;
+                self.squares[c][rook_slot] = r.to.0;
+                self.slots[to.index()] = king_slot as u8;
+                self.slots[r.to.index()] = rook_slot as u8;
+            } else {
+                self.relocate(c, from, to)?;
             }
-            self.relocate(c, from, to)?;
         }
         Ok(())
     }
@@ -603,6 +615,14 @@ pub(crate) enum AnnotatedEvent<'a, 'b> {
 pub(crate) fn scan_annotated<'a>(
     bytes: &'a [u8],
     scratch: &mut AnnotationScratch,
+    visit: impl for<'b> FnMut(AnnotatedEvent<'a, 'b>),
+) -> Result<()> {
+    scan_annotated_with_variant::<false>(bytes, scratch, false, visit)
+}
+pub(crate) fn scan_annotated_with_variant<'a, const SI5: bool>(
+    bytes: &'a [u8],
+    scratch: &mut AnnotationScratch,
+    chess960: bool,
     mut visit: impl for<'b> FnMut(AnnotatedEvent<'a, 'b>),
 ) -> Result<()> {
     scratch.marks.clear();
@@ -612,7 +632,7 @@ pub(crate) fn scan_annotated<'a>(
     let mut variation = false;
     let mut tail = &[][..];
     let mut failure = None;
-    scan(bytes, &mut scratch.moves, |event| {
+    scan_with_variant::<SI5>(bytes, &mut scratch.moves, chess960, |event| {
         if failure.is_some() {
             return;
         }
@@ -699,6 +719,16 @@ pub(crate) fn scan_annotated<'a>(
 pub(crate) fn scan<'a>(
     bytes: &'a [u8],
     scratch: &mut Scratch,
+    visit: impl for<'b> FnMut(Event<'a, 'b>),
+) -> Result<()> {
+    scan_with_variant::<false>(bytes, scratch, false, visit)
+}
+/// Isolated SI5 research path: the index variant is authoritative.
+/// Const specialization keeps legacy per-move execution unchanged.
+pub(crate) fn scan_with_variant<'a, const SI5: bool>(
+    bytes: &'a [u8],
+    scratch: &mut Scratch,
+    chess960: bool,
     mut visit: impl for<'b> FnMut(Event<'a, 'b>),
 ) -> Result<()> {
     scratch.stack.clear();
@@ -720,8 +750,16 @@ pub(crate) fn scan<'a>(
             && !value.eq_ignore_ascii_case(b"Standard")
             && !value.eq_ignore_ascii_case(b"Chess")
             && !value.is_empty()
+            && !(SI5 && chess960 && value.eq_ignore_ascii_case(b"Chess960"))
         {
             return Err(Error::UnsupportedVariant);
+        }
+        if SI5
+            && name.is_some_and(|n| n.eq_ignore_ascii_case(b"Variant"))
+            && !value.is_empty()
+            && (value.eq_ignore_ascii_case(b"Chess960") != chess960)
+        {
+            return Err(Error::InvalidStart);
         }
         if name.is_some_and(|n| n.eq_ignore_ascii_case(b"FEN")) {
             tag_fen = Some(value);
@@ -735,12 +773,28 @@ pub(crate) fn scan<'a>(
         tag_fen
     };
     let board = if let Some(fen) = fen {
-        gigachess::fen::parse_fen(std::str::from_utf8(fen).map_err(|_| Error::InvalidStart)?)
+        let fen = std::str::from_utf8(fen).map_err(|_| Error::InvalidStart)?;
+        if SI5 {
+            gigachess::fen::parse_fen_with_variant(
+                fen,
+                if chess960 {
+                    gigachess::Variant::Chess960
+                } else {
+                    gigachess::Variant::Standard
+                },
+            )
             .map_err(|_| Error::InvalidStart)?
+        } else {
+            gigachess::fen::parse_fen(fen).map_err(|_| Error::InvalidStart)?
+        }
     } else {
         Board::startpos()
     };
-    if board.is_chess960() {
+    if SI5 {
+        if board.is_chess960() != chess960 {
+            return Err(Error::InvalidStart);
+        }
+    } else if board.is_chess960() {
         return Err(Error::UnsupportedVariant);
     }
     let lists = if fen.is_some() {
@@ -844,11 +898,15 @@ fn encode_word(lists: &PieceLists, facts: MoveEvent, out: &mut Vec<u8>) -> Resul
     let dr = i32::from(to.rank()) - i32::from(from.rank());
     let delta = i32::from(to.0) - i32::from(from.0);
     let mut extension = None;
-    let code = if castle_rook.is_some() {
+    let code = if let Some(rook) = castle_rook {
         if slot != 0 {
             return Err(Error::InvalidMove);
         }
-        if df > 0 { 10 } else { 9 }
+        if rook.from.file() > from.file() {
+            10
+        } else {
+            9
+        }
     } else {
         match mover.role {
             Role::Pawn => {
@@ -1731,5 +1789,87 @@ mod index_encoder_tests {
             let e = decode_entry(&raw, 400);
             assert_eq!(encode_index4(e).unwrap(), raw);
         }
+    }
+}
+
+#[cfg(test)]
+mod si5_castle_research_tests {
+    use super::*;
+    #[test]
+    fn chess960_castle_slot_geometry() {
+        // Stationary king, stationary rook, swapped king/rook, and ordinary
+        // displacement on both wings. Each position is independently checked
+        // by GigaChess; re-encoding and slot identity must agree after castle.
+        let mut checked = 0;
+        for king in 0..8u8 {
+            for rook in 0..8u8 {
+                if king == rook {
+                    continue;
+                }
+                let mut rank = String::new();
+                let mut empty = 0;
+                for f in 0..8 {
+                    if f == king || f == rook {
+                        if empty > 0 {
+                            rank.push(char::from(b'0' + empty));
+                            empty = 0;
+                        }
+                        rank.push(if f == king { 'K' } else { 'R' });
+                    } else {
+                        empty += 1;
+                    }
+                }
+                if empty > 0 {
+                    rank.push(char::from(b'0' + empty));
+                }
+                let fen = format!("4k3/8/8/8/8/8/8/{rank} w {} - 0 1", char::from(b'A' + rook));
+                let Ok(mut board) =
+                    gigachess::fen::parse_fen_with_variant(&fen, gigachess::Variant::Chess960)
+                else {
+                    continue;
+                };
+                let mut slots = PieceLists::from_board(&board).unwrap();
+                let mv = Move::quiet(Square(king), Square(rook));
+                let Some(facts) = MoveEvent::legal(&board, mv) else {
+                    continue;
+                };
+                let mut encoded = vec![];
+                encode_word(&slots, facts, &mut encoded).unwrap();
+                assert_eq!(encoded, [if rook > king { 10 } else { 9 }]);
+                board.play(mv).unwrap();
+                slots.apply(facts).unwrap();
+                for role in [Role::King, Role::Rook] {
+                    let sq = Square(board.piece_bb(Color::White, role).trailing_zeros() as u8);
+                    let slot = slots.slot(0, sq).unwrap();
+                    assert_eq!(slots.get(0, slot).unwrap(), sq);
+                    if role == Role::King {
+                        assert_eq!(slot, 0);
+                    }
+                }
+                let mut body = vec![0, 1];
+                body.extend(fen.as_bytes());
+                body.push(0);
+                body.extend(encoded);
+                body.push(15);
+                let mut got = 0;
+                scan_with_variant::<true>(&body, &mut Scratch::default(), true, |e| {
+                    if let Event::Move {
+                        word,
+                        board: actual,
+                        ..
+                    } = e
+                    {
+                        assert_eq!(word, mv);
+                        assert_eq!(*actual, board);
+                        got += 1;
+                    }
+                })
+                .unwrap();
+                assert_eq!(got, 1);
+                checked += 1;
+            }
+        }
+        assert!(checked >= 30, "only {checked} legal geometries");
+        eprintln!("Chess960 legal castle geometries checked: {checked}");
     }
 }
