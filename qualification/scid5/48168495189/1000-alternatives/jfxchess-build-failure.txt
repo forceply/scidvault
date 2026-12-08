@@ -1,0 +1,6 @@
+[ERROR] Source option 5 is no longer supported. Use 8 or later.
+[ERROR] Target option 5 is no longer supported. Use 8 or later.
+[INFO] BUILD FAILURE
+[ERROR] Failed to execute goal org.apache.maven.plugins:maven-compiler-plugin:3.1:compile (default-compile) on project jfxchess: Compilation failure: Compilation failure:
+[ERROR] Source option 5 is no longer supported. Use 8 or later.
+[ERROR] Target option 5 is no longer supported. Use 8 or later.
