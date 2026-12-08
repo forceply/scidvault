@@ -159,3 +159,40 @@ public activation and performance acceptance remain outstanding.
 Strict and six-platform tests were submitted; no new branch is accepted
 before their actual completion. The pre/post contract benchmark candidate
 remains separate from this follow-up.
+
+### Completed intermediate integration evidence
+
+Both obsolete exhaustive-PGN capacity runs (48159444428 and
+48179765323) were explicitly cancelled at the owner's request. All
+four jobs reached cancelled status. The replacement native capacity
+jobs 48186870982 started after the successful smoke gate.
+
+The canonical native session checkpoint 10ab6b0 passed strict Rust
+(75 passed, 0 failed, 2 ignored; 48188168629) and the entire six-platform
+runtime matrix (48188168425). Subsequent query checkpoint 9a94294
+shares the existing ChessDB ReplayPlan, annotation matcher, replay tree,
+pagination, and variant-specialized scanner across SCID families. It
+does not enable legacy-only reachability certificates on SI5. Native
+Chess960 query/witness parity tests against owned Board96 replay were
+added. Qualification 48189955292 and cross-platform 48189955232 are
+pending. This is still an internal experimental session; opening
+profiles and complete independently qualified query coverage remain
+outstanding.
+
+The integrated SI5 25k and 100k paired comparisons completed
+(48179765289), with exact output equality for every admitted arm:
+
+| Workload | 25k paired B/A | 100k paired B/A |
+| --- | ---: | ---: |
+| header | 1.00241 | 0.99955 |
+| fast-mainline | 0.99514 | 0.99444 |
+| mainline | 1.00950 | 1.00141 |
+| tree | 1.01174 | 1.00034 |
+
+A/A2 controls were stable. The 25k mainline/tree increases remain
+visible, not waived. The 1M paired tier is still pending. The
+independent Java library admission passed (48187649840): rich 1k
+mainline median latency 84.052ms ScidVault, 25.132ms official SCID,
+515.603ms JFXChess; matched output, fresh-process JVM execution,
+not a steady-state JIT comparison. The isolated sourcepath build
+avoids the unrelated missing GUI class. No Java source modification.

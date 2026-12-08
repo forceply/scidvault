@@ -1,0 +1,4 @@
+ 1400000 /home/runner/work/_temp/si5-native-baseline.5fGPNg/corpus.si5
+  821370 /home/runner/work/_temp/si5-native-baseline.5fGPNg/corpus.sn5
+ 9910944 /home/runner/work/_temp/si5-native-baseline.5fGPNg/corpus.sg5
+12132314 total
