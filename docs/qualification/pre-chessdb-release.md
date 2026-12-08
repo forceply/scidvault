@@ -146,3 +146,45 @@ SCID flags and nonsemantic physical fields are outside this logical
 comparison; existing strict independent summary/index gates remain.
 25k and larger writer performance, durability comparison and actual
 multi-handle resource admission remain outstanding.
+
+## Recovered hosted results (2026-12-08)
+48037567142: both 5M and 10M independent scidtopgn imports reported
+the exact requested counts, with actual projected name cardinalities
+81,291/4,776 and 121,103/8,960 player/event names respectively.
+The harness incorrectly expected a bare integer instead of the pinned
+CLI's "<count> games" output. Corrected assertion against both retained
+receipts; no scan or preparation qualification completed on that run.
+Rerun both tiers; do not call this a capacity pass until post-import
+fingerprints and measurements complete. Raw failure evidence retained.
+
+48037567043 passed one-million session and prefix qualification.
+All 1M certified, 125,000 B bitmap, preparation 4504.464 ms.
+Exact count initial 4212.943->6.951 ms, e4 4444.905->264.742,
+d4 4395.483->174.272, c4 4297.850->84.209. Opening count e4
+4834.647->259.014, d4 4794.856->170.256, c4 4690.172->86.943.
+Actual source-bound sessions, preparation separately measured,
+exact result parity. Retained full hosted evidence.
+
+48039216731 passed 100k independent unprepared control. Metadata
+count median 6.386624->1.686598 ms, paired B/A 0.263416,
+A2/A 1.002251. F17 closes the replicated regression for the tested
+single-event count; no blanket claim about other metadata shapes.
+Other five paired ratios 0.999323 exact count, 0.994292 opening count,
+0.991613 statistics, 0.999044 opening first, 1.002318 exact first.
+Exact-first +0.23% close to A/A +0.17%; retain raw evidence.
+Parallel count on 4 available logical CPUs, 100k: exact
+428.955/215.788/166.204/174.094 ms for 1/2/4/8 workers;
+mixed 1093.966/544.121/433.863/441.876. All six workloads
+four-worker median best; eight oversubscribes this runner.
+Preparation 427.035/214.489/168.499/175.851 ms, identical 12,504 B.
+Explicit policy remains default; choose no fixed global worker count.
+
+48039216849 independent native writer passed every ScidVault output
+(7 rounds each on plain/rich 1k) with exact normalized logical facts.
+Plain copy median 15.588 ms, open 0.090 ms, RSS 4056 KiB;
+rich copy 86.101 ms, open 0.064 ms, RSS 4796 KiB. Brett plain
+returns success but loses/differs in comments on seven games in
+each output; rich fails with "SCID piece list has no piece on g2".
+Do not rank performance because operations are not semantically equal.
+Retain failure evidence and investigate reproducible public fixture
+for separate upstream communication subject to owner authorization.

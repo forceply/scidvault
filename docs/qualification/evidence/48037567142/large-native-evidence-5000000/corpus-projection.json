@@ -1,0 +1,15 @@
+{
+  "records": 5000000,
+  "source_prefix_sha256": "160e339d95f89c2751ee99018f87d38f7105e984cc51b576ecdfe56ba1b1460a",
+  "projected_pgn_sha256": "326718db5147879b7aed8a0ba9f8aed55c25ee204a37e184350267c7041bb78b",
+  "original_distinct_sites": 5000000,
+  "site_name_limit": 524287,
+  "normalized_site_rows": 5000000,
+  "projected_unique_names": {
+    "Player": 81291,
+    "Event": 4776,
+    "Site": 1,
+    "Round": 0
+  },
+  "projection": "Only Site tags normalized to https://lichess.org; all remaining source bytes retained. Benchmark corpus, not a fidelity claim about original URLs."
+}

@@ -1,0 +1,221 @@
+{
+  "source": {
+    ".si4": "edec22d63ace8f407152c284fe45240a5bb4871f7e1dec0a994dd183677f831c",
+    ".sn4": "e47d1dcd96e66e23e6e9a404e0f12ac800a6dc5a4624399e3c6529bea2839de3",
+    ".sg4": "bef71ca94ad2b762ebb02f5dd4199e742ea56f22b5919a71ccc10397d00a7c89"
+  },
+  "records": 1000,
+  "pairs": 7,
+  "samples": [
+    {
+      "pair": 0,
+      "driver": "brett",
+      "exit": 1,
+      "diagnostic": "Error: SCID piece list has no piece on g2\n"
+    },
+    {
+      "pair": 0,
+      "driver": "scidvault",
+      "exit": 0,
+      "records": 1000,
+      "open_ns": 64089,
+      "copy_ns": 87033993,
+      "bytes": 7764094,
+      "source_evidence_records": 1000,
+      "reported_count_records": 0,
+      "peak_rss_kib": 4824,
+      "output_hashes": {
+        ".si4": "055d108eb47016498301de5e3fb013363239068de78c8c8c4cbc1d2ba204f33a",
+        ".sn4": "e47d1dcd96e66e23e6e9a404e0f12ac800a6dc5a4624399e3c6529bea2839de3",
+        ".sg4": "4cbb60434f766d3edfc039f76e27c8eccb19b4aeed8c9b652a60d22b6816565e"
+      },
+      "semantic": {
+        "records_compared": 1000,
+        "mismatches": {},
+        "equal": true
+      }
+    },
+    {
+      "pair": 1,
+      "driver": "brett",
+      "exit": 1,
+      "diagnostic": "Error: SCID piece list has no piece on g2\n"
+    },
+    {
+      "pair": 1,
+      "driver": "scidvault",
+      "exit": 0,
+      "records": 1000,
+      "open_ns": 62463,
+      "copy_ns": 85062030,
+      "bytes": 7764094,
+      "source_evidence_records": 1000,
+      "reported_count_records": 0,
+      "peak_rss_kib": 4796,
+      "output_hashes": {
+        ".si4": "055d108eb47016498301de5e3fb013363239068de78c8c8c4cbc1d2ba204f33a",
+        ".sn4": "e47d1dcd96e66e23e6e9a404e0f12ac800a6dc5a4624399e3c6529bea2839de3",
+        ".sg4": "4cbb60434f766d3edfc039f76e27c8eccb19b4aeed8c9b652a60d22b6816565e"
+      },
+      "semantic": {
+        "records_compared": 1000,
+        "mismatches": {},
+        "equal": true
+      }
+    },
+    {
+      "pair": 2,
+      "driver": "scidvault",
+      "exit": 0,
+      "records": 1000,
+      "open_ns": 76494,
+      "copy_ns": 88618821,
+      "bytes": 7764094,
+      "source_evidence_records": 1000,
+      "reported_count_records": 0,
+      "peak_rss_kib": 4756,
+      "output_hashes": {
+        ".si4": "055d108eb47016498301de5e3fb013363239068de78c8c8c4cbc1d2ba204f33a",
+        ".sn4": "e47d1dcd96e66e23e6e9a404e0f12ac800a6dc5a4624399e3c6529bea2839de3",
+        ".sg4": "4cbb60434f766d3edfc039f76e27c8eccb19b4aeed8c9b652a60d22b6816565e"
+      },
+      "semantic": {
+        "records_compared": 1000,
+        "mismatches": {},
+        "equal": true
+      }
+    },
+    {
+      "pair": 2,
+      "driver": "brett",
+      "exit": 1,
+      "diagnostic": "Error: SCID piece list has no piece on g2\n"
+    },
+    {
+      "pair": 3,
+      "driver": "scidvault",
+      "exit": 0,
+      "records": 1000,
+      "open_ns": 62152,
+      "copy_ns": 86101498,
+      "bytes": 7764094,
+      "source_evidence_records": 1000,
+      "reported_count_records": 0,
+      "peak_rss_kib": 4808,
+      "output_hashes": {
+        ".si4": "055d108eb47016498301de5e3fb013363239068de78c8c8c4cbc1d2ba204f33a",
+        ".sn4": "e47d1dcd96e66e23e6e9a404e0f12ac800a6dc5a4624399e3c6529bea2839de3",
+        ".sg4": "4cbb60434f766d3edfc039f76e27c8eccb19b4aeed8c9b652a60d22b6816565e"
+      },
+      "semantic": {
+        "records_compared": 1000,
+        "mismatches": {},
+        "equal": true
+      }
+    },
+    {
+      "pair": 3,
+      "driver": "brett",
+      "exit": 1,
+      "diagnostic": "Error: SCID piece list has no piece on g2\n"
+    },
+    {
+      "pair": 4,
+      "driver": "brett",
+      "exit": 1,
+      "diagnostic": "Error: SCID piece list has no piece on g2\n"
+    },
+    {
+      "pair": 4,
+      "driver": "scidvault",
+      "exit": 0,
+      "records": 1000,
+      "open_ns": 67465,
+      "copy_ns": 86552243,
+      "bytes": 7764094,
+      "source_evidence_records": 1000,
+      "reported_count_records": 0,
+      "peak_rss_kib": 4796,
+      "output_hashes": {
+        ".si4": "055d108eb47016498301de5e3fb013363239068de78c8c8c4cbc1d2ba204f33a",
+        ".sn4": "e47d1dcd96e66e23e6e9a404e0f12ac800a6dc5a4624399e3c6529bea2839de3",
+        ".sg4": "4cbb60434f766d3edfc039f76e27c8eccb19b4aeed8c9b652a60d22b6816565e"
+      },
+      "semantic": {
+        "records_compared": 1000,
+        "mismatches": {},
+        "equal": true
+      }
+    },
+    {
+      "pair": 5,
+      "driver": "scidvault",
+      "exit": 0,
+      "records": 1000,
+      "open_ns": 71191,
+      "copy_ns": 85350967,
+      "bytes": 7764094,
+      "source_evidence_records": 1000,
+      "reported_count_records": 0,
+      "peak_rss_kib": 4728,
+      "output_hashes": {
+        ".si4": "055d108eb47016498301de5e3fb013363239068de78c8c8c4cbc1d2ba204f33a",
+        ".sn4": "e47d1dcd96e66e23e6e9a404e0f12ac800a6dc5a4624399e3c6529bea2839de3",
+        ".sg4": "4cbb60434f766d3edfc039f76e27c8eccb19b4aeed8c9b652a60d22b6816565e"
+      },
+      "semantic": {
+        "records_compared": 1000,
+        "mismatches": {},
+        "equal": true
+      }
+    },
+    {
+      "pair": 5,
+      "driver": "brett",
+      "exit": 1,
+      "diagnostic": "Error: SCID piece list has no piece on g2\n"
+    },
+    {
+      "pair": 6,
+      "driver": "brett",
+      "exit": 1,
+      "diagnostic": "Error: SCID piece list has no piece on g2\n"
+    },
+    {
+      "pair": 6,
+      "driver": "scidvault",
+      "exit": 0,
+      "records": 1000,
+      "open_ns": 57329,
+      "copy_ns": 85323975,
+      "bytes": 7764094,
+      "source_evidence_records": 1000,
+      "reported_count_records": 0,
+      "peak_rss_kib": 4764,
+      "output_hashes": {
+        ".si4": "055d108eb47016498301de5e3fb013363239068de78c8c8c4cbc1d2ba204f33a",
+        ".sn4": "e47d1dcd96e66e23e6e9a404e0f12ac800a6dc5a4624399e3c6529bea2839de3",
+        ".sg4": "4cbb60434f766d3edfc039f76e27c8eccb19b4aeed8c9b652a60d22b6816565e"
+      },
+      "semantic": {
+        "records_compared": 1000,
+        "mismatches": {},
+        "equal": true
+      }
+    }
+  ],
+  "drivers": {
+    "scidvault": {
+      "all_outputs_equal": true,
+      "median_open_ns": 64089,
+      "median_copy_ns": 86101498,
+      "median_bytes": 7764094,
+      "median_peak_rss_kib": 4796
+    },
+    "brett": {
+      "all_outputs_equal": false
+    }
+  },
+  "source_unchanged": true,
+  "performance_comparable": false
+}

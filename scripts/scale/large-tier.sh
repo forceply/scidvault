@@ -43,7 +43,8 @@ df -h "$work" >> evidence/environment.txt
 # Independent strict native writer; fail if a native bound is exceeded.
 "$work/scidtopgn/target/release/scidtopgn" import "$work/projected.pgn" -o "$work/corpus" --on-error=abort > evidence/import.txt 2>&1
 "$work/scidtopgn/target/release/scidtopgn" "$work/corpus" --count >> evidence/import.txt
-test "$(tail -1 evidence/import.txt)" = "$n"
+# Pinned scidtopgn CLI reports "<count> games", not a bare integer.
+test "$(tail -1 evidence/import.txt)" = "$n games"
 rm "$work/projected.pgn"
 sha256sum "$work/corpus".{si4,sn4,sg4} > "$work/before.sha256"
 # File-backed only: do not allocate the entire multi-gigabyte game file.

@@ -420,3 +420,18 @@ Previous 100k independent run 48027946914 reproduced the small
 metadata-count regression (B/A 1.01777); all other five cells improved.
 Do not close regression until hosted paired results. See
 pre-chessdb-release.md for integrity and robustness work.
+
+## F17 closure and F14/F15 hosted scaling
+100k run 48039216731 exact fingerprints: metadata count paired
+B/A 0.263416 vs A/A 1.002251 (6.387->1.687 ms); earlier
+replicated +1.8% regression closed for this workload. Four logical
+CPUs: all six parallel count cells best at four, eight workers
+slower; exact 428.955/215.788/166.204/174.094 ms, mixed
+1093.966/544.121/433.863/441.876. Parallel preparation
+427.035/214.489/168.499/175.851 ms, identical 12504 B.
+Million integrated preparation 4504.464 ms, 125000 B;
+exact e4 4444.905->264.742 ms, c4 4297.850->84.209 ms.
+Evidence supports hardware-aware bounded policy, not fixed 8.
+Native writer comparison 48039216849: all own logical outputs
+equal; Brett plain comments mismatch and rich writer failure,
+no valid speed ranking. See pre-chessdb-release.md.
