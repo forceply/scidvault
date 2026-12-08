@@ -133,7 +133,7 @@ impl Sink {
 }
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let path = PathBuf::from(std::env::args_os().nth(1).ok_or("index")?);
-    let mut db = source5::Source::open(
+    let db = source5::Source::open(
         &path,
         source5::Limits::capacity(),
         codec::TextEncoding::Utf8,

@@ -68,7 +68,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         return Err("expected SI5 index".into());
     }
     if !raw_only && !names_only {
-        let mut db = source5::Source::open(
+        let db = source5::Source::open(
             &path,
             if std::env::var_os("SCID5_LARGE_CORPUS").as_deref() == Some(std::ffi::OsStr::new("1"))
             {
@@ -137,7 +137,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 fn export(
-    session: &mut source5::Session<'_>,
+    session: &source5::Session<'_>,
     owned: bool,
     range: Option<(usize, usize)>,
 ) -> Result<(), Box<dyn std::error::Error>> {

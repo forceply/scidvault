@@ -111,22 +111,22 @@ impl Source {
     /// Borrow a stable directory for the whole read scope. Caller must
     /// prevent external mutation; stamp checks are not transactional locks.
     pub fn read<T>(
-        &mut self,
+        &self,
         stop: Option<&dyn Fn() -> bool>,
-        f: impl FnOnce(&mut Session<'_>) -> Result<T>,
+        f: impl FnOnce(&Session<'_>) -> Result<T>,
     ) -> Result<T> {
         self.check()?;
         check_stop(stop)?;
         let result = {
-            let mut session = Session {
+            let session = Session {
                 index: si5::Index::parse(&self.index_bytes).map_err(physical_error)?,
                 names: self.names.view(),
-                game: &mut self.game,
+                game: &self.game,
                 body_limit: self.limits.body_bytes.min(MAX_BODY),
                 encoding: self.encoding,
                 stop,
             };
-            f(&mut session)
+            f(&session)
         };
         self.check()?;
         check_stop(stop)?;
@@ -137,7 +137,7 @@ impl Source {
 pub(crate) struct Session<'a> {
     index: si5::Index<'a>,
     names: si5::Names<'a>,
-    game: &'a mut Member,
+    game: &'a Member,
     body_limit: usize,
     encoding: codec::TextEncoding,
     stop: Option<&'a dyn Fn() -> bool>,
@@ -198,10 +198,13 @@ impl<'a> Session<'a> {
     pub fn names(&self) -> &si5::Names<'a> {
         &self.names
     }
+    pub fn encoding(&self) -> codec::TextEncoding {
+        self.encoding
+    }
     /// Full structural validation before returning a record. Cancellation or
     /// malformed annotations cannot leak a partial successful record.
     pub fn record<'s>(
-        &mut self,
+        &self,
         id: usize,
         scratch: &'s mut Scratch,
         stop: Option<&dyn Fn() -> bool>,
@@ -290,7 +293,7 @@ mod tests {
     fn scoped_record_and_cancellation() {
         let temp = Temp::new();
         let p = temp.fixture();
-        let mut db = open(&p, Limits::default()).unwrap();
+        let db = open(&p, Limits::default()).unwrap();
         let mut scratch = Scratch::default();
         assert!(matches!(
             db.read(Some(&|| true), |_| Ok(())),
@@ -332,7 +335,7 @@ mod tests {
             ),
             Err(Error::Codec(codec::Error::Cancelled))
         ));
-        let mut db = open(&p, Limits::default()).unwrap();
+        let db = open(&p, Limits::default()).unwrap();
         let stop = AtomicUsize::new(0);
         let cancellation = || stop.fetch_add(1, Ordering::Relaxed) >= 2;
         assert!(matches!(
@@ -367,7 +370,7 @@ mod tests {
         game.seek(SeekFrom::Start(offset)).unwrap();
         game.write_all(&[0, 0, 15]).unwrap();
         drop(game);
-        let mut db = open(&p, Limits::default()).unwrap();
+        let db = open(&p, Limits::default()).unwrap();
         db.read(None, |s| {
             let mut scratch = Scratch::default();
             let record = s.record(0, &mut scratch, None)?;
@@ -382,7 +385,7 @@ mod tests {
         let path = Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("scripts/scid5/fixtures/geometry-48130628491/geometry.si5");
         let before = ["si5", "sn5", "sg5"].map(|ext| fs::read(path.with_extension(ext)).unwrap());
-        let mut db = open(&path, Limits::default()).unwrap();
+        let db = open(&path, Limits::default()).unwrap();
         let mut scratch = Scratch::default();
         let mut annotations = codec::AnnotationScratch::default();
         let (mut starts, mut moves, mut comments, mut nags) = (0, 0, 0, 0);
@@ -412,6 +415,40 @@ mod tests {
     }
 
     #[test]
+    fn concurrent_immutable_scopes_use_independent_scratch() {
+        let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("scripts/scid5/fixtures/geometry-48130628491/geometry.si5");
+        let db = open(&path, Limits::default()).unwrap();
+        std::thread::scope(|scope| {
+            let handles = (0..4)
+                .map(|worker| {
+                    let db = &db;
+                    scope.spawn(move || {
+                        let mut scratch = Scratch::default();
+                        db.read(None, |s| {
+                            let mut count = 0;
+                            for i in (worker..s.len()).step_by(4) {
+                                let r = s.record(i, &mut scratch, None)?;
+                                assert_eq!(r.row(), s.row(i).unwrap().decode());
+                                count += 1;
+                            }
+                            Ok(count)
+                        })
+                        .unwrap()
+                    })
+                })
+                .collect::<Vec<_>>();
+            assert_eq!(
+                handles
+                    .into_iter()
+                    .map(|h| h.join().unwrap())
+                    .sum::<usize>(),
+                112
+            );
+        });
+    }
+
+    #[test]
     fn malformed_record_scratch_reuse_and_scope_change() {
         let temp = Temp::new();
         let p = temp.fixture();
@@ -430,7 +467,7 @@ mod tests {
         .unwrap();
         fs::write(&p, [first, second].concat()).unwrap();
         fs::write(p.with_extension("sg5"), [0, 0, 207, 12, 15, 0, 0, 15]).unwrap();
-        let mut db = open(&p, Limits::default()).unwrap();
+        let db = open(&p, Limits::default()).unwrap();
         let mut scratch = Scratch::default();
         db.read(None, |s| {
             assert!(matches!(
@@ -464,7 +501,7 @@ mod tests {
             ),
             Err(Error::ResourceLimit)
         ));
-        let mut db = open(
+        let db = open(
             &p,
             Limits {
                 body_bytes: 2,
@@ -479,7 +516,7 @@ mod tests {
             Err(Error::ResourceLimit)
         ));
         fs::write(p.with_extension("sg5"), [0, 0, 0]).unwrap();
-        let mut db = open(&p, Limits::default()).unwrap();
+        let db = open(&p, Limits::default()).unwrap();
         assert!(matches!(
             db.read(None, |s| s
                 .record(0, &mut Scratch::default(), None)

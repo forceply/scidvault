@@ -34,6 +34,9 @@ mod logical_reader;
 mod driver;
 
 #[allow(dead_code)]
+mod driver5;
+
+#[allow(dead_code)]
 mod opening;
 
 #[allow(dead_code)]
@@ -56,7 +59,7 @@ mod si5_tests {
     fn owned_geometry_retains_board96_and_native_provenance() {
         let path = Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("scripts/scid5/fixtures/geometry-48130628491/geometry.si5");
-        let mut db = source5::Source::open(
+        let db = source5::Source::open(
             &path,
             source5::Limits::default(),
             codec::TextEncoding::Utf8,

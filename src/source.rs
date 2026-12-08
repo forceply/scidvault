@@ -82,6 +82,8 @@ pub(crate) struct Member {
     path: PathBuf,
     file: File,
     stamp: Stamp,
+    #[cfg(windows)]
+    positional_read: std::sync::Mutex<()>,
 }
 impl Member {
     pub(crate) fn open(path: PathBuf) -> Result<Self> {
@@ -91,7 +93,13 @@ impl Member {
         if initial != stamp {
             return Err(Error::Changed);
         }
-        Ok(Self { path, file, stamp })
+        Ok(Self {
+            path,
+            file,
+            stamp,
+            #[cfg(windows)]
+            positional_read: std::sync::Mutex::new(()),
+        })
     }
     pub(crate) fn check(&self) -> Result<()> {
         if self.stamp != Stamp::from_metadata(&self.file.metadata()?)?
@@ -104,10 +112,21 @@ impl Member {
     pub(crate) fn len(&self) -> u64 {
         self.stamp.len
     }
-    /// Exclusive access permits the same positional implementation on Windows
-    /// without adding another lock. No allocation proportional to the offset.
+    /// Share the same positional I/O contract for all SCID families.
+    /// Windows seek_read uses a shared file pointer; serialize only that I/O.
+    #[inline]
+    fn read_positional(&self, bytes: &mut [u8], offset: u64) -> Result<()> {
+        #[cfg(windows)]
+        let _guard = self
+            .positional_read
+            .lock()
+            .map_err(|_| Error::Io(io::Error::other("game read lock poisoned")))?;
+        read_at(&self.file, bytes, offset)?;
+        Ok(())
+    }
+    /// No allocation proportional to the offset; caller owns scratch.
     pub(crate) fn read_bounded_at(
-        &mut self,
+        &self,
         range: std::ops::Range<u64>,
         max: usize,
         bytes: &mut Vec<u8>,
@@ -129,8 +148,7 @@ impl Member {
                 .map_err(|_| Error::ResourceLimit)?;
         }
         bytes.resize(len, 0);
-        read_at(&self.file, bytes, range.start)?;
-        Ok(())
+        self.read_positional(bytes, range.start)
     }
     /// Checked admission with cooperative cancellation between bounded I/O
     /// chunks. Does not expose a partially read member.
@@ -189,8 +207,6 @@ pub(crate) struct Source {
     game: Member,
     index_bytes: Vec<u8>,
     names: Names,
-    #[cfg(windows)]
-    game_read: std::sync::Mutex<()>,
 }
 impl Source {
     pub fn open(path: &Path, limits: Limits) -> Result<Self> {
@@ -235,8 +251,6 @@ impl Source {
             game,
             index_bytes,
             names,
-            #[cfg(windows)]
-            game_read: std::sync::Mutex::new(()),
         };
         source.check()?;
         Ok(source)
@@ -295,14 +309,7 @@ impl<'a> Session<'a> {
         Ok((offset, length as usize))
     }
     fn read_game_at(&self, body: &mut [u8], offset: u64) -> Result<()> {
-        #[cfg(windows)]
-        let _guard = self
-            .source
-            .game_read
-            .lock()
-            .map_err(|_| Error::Io(io::Error::other("game read lock poisoned")))?;
-        read_at(&self.source.game.file, body, offset)?;
-        Ok(())
+        self.source.game.read_positional(body, offset)
     }
     fn fill(&self, id: usize, body: &mut Vec<u8>) -> Result<()> {
         let (offset, len) = self.location(id)?;
@@ -480,7 +487,7 @@ mod tests {
             length: expected.len() as u32,
             ..Default::default()
         };
-        let mut member = Member::open(path.clone()).unwrap();
+        let member = Member::open(path.clone()).unwrap();
         let mut body = Vec::new();
         let range = row.body_range(member.len()).unwrap();
         assert!(matches!(

@@ -36,18 +36,36 @@ use std::{
 };
 type Result<T> = std::result::Result<T, Error>;
 static NEXT: AtomicU64 = AtomicU64::new(1);
-fn source_error(e: source::Error) -> Error {
+pub(crate) fn source_error(e: source::Error) -> Error {
     match e {
         source::Error::Io(e) => Error::Io(e.to_string()),
         source::Error::Changed => Error::Conflict,
         source::Error::ResourceLimit => Error::ResourceLimit,
         source::Error::UnsupportedFamily => Error::Unsupported("SCID family"),
         source::Error::Codec(crate::codec::Error::ResourceLimit) => Error::ResourceLimit,
+        source::Error::Codec(crate::codec::Error::Cancelled) => Error::Cancelled,
         source::Error::Codec(
             crate::codec::Error::UnsupportedVersion | crate::codec::Error::UnsupportedVariant,
         ) => Error::Unsupported("SCID version or variant"),
         source::Error::Codec(e) => Error::Corrupt(e.to_string()),
     }
+}
+pub(crate) fn new_snapshot() -> Result<Snapshot> {
+    // Unique within this process; opaque handle-local snapshot namespace,
+    // not a content hash or a persistent cursor contract across reopen.
+    let clock = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_err(|_| Error::Internal("system clock".into()))?
+        .as_nanos() as u64;
+    let namespace = clock ^ u64::from(std::process::id()).rotate_left(32);
+    let id = NEXT.fetch_add(1, Ordering::Relaxed);
+    let mut bytes = [0u8; 16];
+    bytes[..8].copy_from_slice(&namespace.to_le_bytes());
+    bytes[8..].copy_from_slice(&id.to_le_bytes());
+    Ok(Snapshot {
+        source: bytes,
+        generation: 0,
+    })
 }
 pub(crate) struct Database {
     source: source::Source,
@@ -68,17 +86,7 @@ impl Database {
         encoding: crate::codec::TextEncoding,
     ) -> Result<Self> {
         let source = source::Source::open_encoded(path, limits, encoding).map_err(source_error)?;
-        // Unique within this process; opaque handle-local snapshot namespace,
-        // not a content hash or a persistent cursor contract across reopen.
-        let clock = SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .map_err(|_| Error::Internal("system clock".into()))?
-            .as_nanos() as u64;
-        let namespace = clock ^ u64::from(std::process::id()).rotate_left(32);
-        let id = NEXT.fetch_add(1, Ordering::Relaxed);
-        let mut bytes = [0u8; 16];
-        bytes[..8].copy_from_slice(&namespace.to_le_bytes());
-        bytes[8..].copy_from_slice(&id.to_le_bytes());
+        let snapshot = new_snapshot()?;
         Ok(Self {
             source,
             accelerator: OnceLock::new(),
@@ -86,10 +94,7 @@ impl Database {
             reachability: OnceLock::new(),
             reachability_lock: Mutex::new(()),
             parallel_lock: Mutex::new(()),
-            snapshot: Snapshot {
-                source: bytes,
-                generation: 0,
-            },
+            snapshot,
         })
     }
 }
@@ -151,7 +156,7 @@ const PROFILES: [SupportedProfile; 11] = [
     SupportedProfile::experimental(Profile::OpeningRows),
     SupportedProfile::experimental(Profile::OpeningCount),
 ];
-fn selection(scope: Eligibility) -> Result<()> {
+pub(crate) fn selection(scope: Eligibility) -> Result<()> {
     if scope == Eligibility::Games {
         Ok(())
     } else {
@@ -440,78 +445,20 @@ impl Session<'_> {
         query: &Query,
         request: &PageRequest,
         cancel: Cancellation<'_>,
-        mut selected: impl FnMut(usize) -> Result<bool>,
+        selected: impl FnMut(usize) -> Result<bool>,
     ) -> Result<Page> {
-        if query.sort() != Sort::Id {
-            let mut ranked = crate::ranking::Ranked::new(self.snapshot, query, request, None)?;
-            for i in 0..self.source.len() {
-                cancel.check()?;
-                if !selected(i)? {
-                    continue;
-                }
-                if request.is_count_only() {
-                    ranked.count()?;
-                } else {
-                    let id = GameId(i as u64);
-                    let h = self.source.header(i).ok_or(Error::NotFound)?;
-                    ranked.push(
-                        query
-                            .sort()
-                            .key(id, &HeaderView::new(h, self.source.names()))?,
-                        (),
-                    )?;
-                }
-            }
-            cancel.check()?;
-            return Ok(ranked.finish()?.0);
-        }
-        let after = request
-            .validated_boundary(self.snapshot, query, None)?
-            .map(|k| k.id().0);
-        let start = if request.wants_total() {
-            0
-        } else {
-            after.map_or(0, |id| {
-                usize::try_from(id.saturating_add(1)).unwrap_or(usize::MAX)
-            })
-        };
-        let mut keys = Vec::new();
-        keys.try_reserve_exact(request.limit())
-            .map_err(|_| Error::ResourceLimit)?;
-        let mut total = 0u64;
-        let mut more = false;
-        for i in start..self.source.len() {
-            cancel.check()?;
-            if !selected(i)? {
-                continue;
-            }
-            if request.wants_total() {
-                total += 1;
-            }
-            if request.is_count_only() || after.is_some_and(|a| i as u64 <= a) {
-                continue;
-            }
-            if keys.len() == request.limit() {
-                more = true;
-                if !request.wants_total() {
-                    break;
-                }
-            } else {
-                let h = self.source.header(i).ok_or(Error::NotFound)?;
-                keys.push(
-                    Sort::Id.key(GameId(i as u64), &HeaderView::new(h, self.source.names()))?,
-                );
-            }
-        }
-        cancel.check()?;
-        Ok(request.finish_ordered(
+        ordered_page(
             self.snapshot,
             query,
-            None,
-            &keys,
-            more,
-            request.wants_total().then_some(total),
-        )?)
+            request,
+            self.source.len(),
+            cancel,
+            selected,
+            |i, sort| {
+                let h = self.source.header(i).ok_or(Error::NotFound)?;
+                Ok(sort.key(GameId(i as u64), &HeaderView::new(h, self.source.names()))?)
+            },
+        )
     }
     fn read_any(
         &self,
@@ -541,6 +488,80 @@ impl Session<'_> {
         })
     }
 }
+/// Common native ordered selection. The family-specific header accessor and
+/// predicate remain statically dispatched; there is no intermediate ID list.
+#[inline]
+pub(crate) fn ordered_page(
+    snapshot: Snapshot,
+    query: &Query,
+    request: &PageRequest,
+    len: usize,
+    cancel: Cancellation<'_>,
+    mut selected: impl FnMut(usize) -> Result<bool>,
+    mut key: impl FnMut(usize, Sort) -> Result<query::SortKey>,
+) -> Result<Page> {
+    if query.sort() != Sort::Id {
+        let mut ranked = crate::ranking::Ranked::new(snapshot, query, request, None)?;
+        for i in 0..len {
+            cancel.check()?;
+            if !selected(i)? {
+                continue;
+            }
+            if request.is_count_only() {
+                ranked.count()?;
+            } else {
+                ranked.push(key(i, query.sort())?, ())?;
+            }
+        }
+        cancel.check()?;
+        return Ok(ranked.finish()?.0);
+    }
+    let after = request
+        .validated_boundary(snapshot, query, None)?
+        .map(|k| k.id().0);
+    let start = if request.wants_total() {
+        0
+    } else {
+        after.map_or(0, |id| {
+            usize::try_from(id.saturating_add(1)).unwrap_or(usize::MAX)
+        })
+    };
+    let mut keys = Vec::new();
+    keys.try_reserve_exact(request.limit())
+        .map_err(|_| Error::ResourceLimit)?;
+    let mut total = 0u64;
+    let mut more = false;
+    for i in start..len {
+        cancel.check()?;
+        if !selected(i)? {
+            continue;
+        }
+        if request.wants_total() {
+            total += 1;
+        }
+        if request.is_count_only() || after.is_some_and(|a| i as u64 <= a) {
+            continue;
+        }
+        if keys.len() == request.limit() {
+            more = true;
+            if !request.wants_total() {
+                break;
+            }
+        } else {
+            keys.push(key(i, Sort::Id)?);
+        }
+    }
+    cancel.check()?;
+    Ok(request.finish_ordered(
+        snapshot,
+        query,
+        None,
+        &keys,
+        more,
+        request.wants_total().then_some(total),
+    )?)
+}
+
 impl SessionContract for Session<'_> {
     type Error = Error;
     fn driver(&self) -> DriverDescriptor {

@@ -134,7 +134,7 @@ fn qualify5(
     encoding: TextEncoding,
 ) -> Result<(), Box<dyn std::error::Error>> {
     let t = Instant::now();
-    let mut db = source5::Source::open(
+    let db = source5::Source::open(
         path,
         source5::Limits {
             index_bytes: max,

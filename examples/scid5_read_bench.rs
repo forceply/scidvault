@@ -15,7 +15,7 @@ use std::{hint::black_box, path::PathBuf, time::Instant};
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let path = PathBuf::from(std::env::args_os().nth(1).ok_or("SI5 index")?);
     let start = Instant::now();
-    let mut db = source5::Source::open(
+    let db = source5::Source::open(
         &path,
         if std::env::var_os("SCID5_LARGE_CORPUS").as_deref() == Some(std::ffi::OsStr::new("1")) {
             source5::Limits::capacity()

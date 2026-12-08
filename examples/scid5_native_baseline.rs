@@ -139,7 +139,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         return Err("mode".into());
     }
     let t = Instant::now();
-    let mut db = source5::Source::open(
+    let db = source5::Source::open(
         &path,
         source5::Limits::default(),
         codec::TextEncoding::Utf8,
