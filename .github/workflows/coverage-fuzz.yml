@@ -1,7 +1,7 @@
 name: Coverage-guided native parser qualification
 on:
   push:
-    paths: ['qualification/fuzz/**', '.github/workflows/coverage-fuzz.yml']
+    paths: ['qualification/fuzz/**', 'src/codec.rs', 'src/research/scid5.rs', '.github/workflows/coverage-fuzz.yml']
   workflow_dispatch:
 permissions:
   contents: read

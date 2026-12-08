@@ -9,6 +9,7 @@ pub(crate) enum Error {
     Name,
     Range,
     Limit,
+    Cancelled,
 }
 type Result<T> = std::result::Result<T, Error>;
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -322,8 +323,13 @@ pub(crate) struct OwnedNames {
     directory: NameDirectory,
 }
 impl OwnedNames {
-    pub fn parse(bytes: Vec<u8>, max_spans: usize, max_span_bytes: usize) -> Result<Self> {
-        let directory = Names::parse_bounded(&bytes, max_spans, max_span_bytes)?
+    pub fn parse(
+        bytes: Vec<u8>,
+        max_spans: usize,
+        max_span_bytes: usize,
+        stop: Option<&dyn Fn() -> bool>,
+    ) -> Result<Self> {
+        let directory = Names::parse_cancelable(&bytes, max_spans, max_span_bytes, stop)?
             .directory
             .into_owned();
         Ok(Self { bytes, directory })
@@ -396,6 +402,14 @@ impl<S: Span> Directory<S> {
         }
     }
     fn parse(bytes: &[u8], max_spans: usize, max_span_bytes: usize) -> Result<Self> {
+        Self::parse_control::<false>(bytes, max_spans, max_span_bytes, &|| false)
+    }
+    fn parse_control<const CHECK: bool>(
+        bytes: &[u8],
+        max_spans: usize,
+        max_span_bytes: usize,
+        stop: &dyn Fn() -> bool,
+    ) -> Result<Self> {
         let max_slots = max_span_bytes / std::mem::size_of::<S>();
         let max_entries = max_spans.min(max_slots);
         let mut directory = Self::empty();
@@ -403,6 +417,9 @@ impl<S: Span> Directory<S> {
         let mut count = 0;
         let mut allocated = 0usize;
         while pos < bytes.len() {
+            if CHECK && count & 255 == 0 && stop() {
+                return Err(Error::Cancelled);
+            }
             let (kind, range) = name_entry(bytes, &mut pos)?;
             if count == max_entries {
                 return Err(Error::Limit);
@@ -414,7 +431,7 @@ impl<S: Span> Directory<S> {
                 let room = max_slots - allocated;
                 if room == 0 {
                     drop(directory);
-                    return Self::parse_exact(bytes, max_entries, max_span_bytes);
+                    return Self::parse_exact::<CHECK>(bytes, max_entries, max_span_bytes, stop);
                 }
                 let growth = old.max(4).min(room);
                 spans.try_reserve_exact(growth).map_err(|_| Error::Limit)?;
@@ -423,18 +440,29 @@ impl<S: Span> Directory<S> {
                     .ok_or(Error::Limit)?;
                 if allocated > max_slots {
                     drop(directory);
-                    return Self::parse_exact(bytes, max_entries, max_span_bytes);
+                    return Self::parse_exact::<CHECK>(bytes, max_entries, max_span_bytes, stop);
                 }
             }
             spans.push(S::from_range(range));
         }
+        if CHECK && stop() {
+            return Err(Error::Cancelled);
+        }
         Ok(directory)
     }
-    fn parse_exact(bytes: &[u8], max_entries: usize, max_span_bytes: usize) -> Result<Self> {
+    fn parse_exact<const CHECK: bool>(
+        bytes: &[u8],
+        max_entries: usize,
+        max_span_bytes: usize,
+        stop: &dyn Fn() -> bool,
+    ) -> Result<Self> {
         let mut counts = [0usize; 5];
         let mut pos = 0;
         let mut total = 0;
         while pos < bytes.len() {
+            if CHECK && total & 255 == 0 && stop() {
+                return Err(Error::Cancelled);
+            }
             let (kind, _) = name_entry(bytes, &mut pos)?;
             if total == max_entries {
                 return Err(Error::Limit);
@@ -455,9 +483,17 @@ impl<S: Span> Directory<S> {
             return Err(Error::Limit);
         }
         let mut pos = 0;
+        let mut count = 0;
         while pos < bytes.len() {
+            if CHECK && count & 255 == 0 && stop() {
+                return Err(Error::Cancelled);
+            }
             let (kind, range) = name_entry(bytes, &mut pos)?;
             directory.group(kind).push(S::from_range(range));
+            count += 1;
+        }
+        if CHECK && stop() {
+            return Err(Error::Cancelled);
         }
         Ok(directory)
     }
@@ -488,6 +524,38 @@ impl<'a> Names<'a> {
             NameDirectory::Compact(Directory::parse(bytes, max_spans, max_span_bytes)?)
         } else {
             NameDirectory::Wide(Directory::parse(bytes, max_spans, max_span_bytes)?)
+        };
+        Ok(Self {
+            bytes,
+            directory: std::borrow::Cow::Owned(directory),
+        })
+    }
+    pub fn parse_cancelable(
+        bytes: &'a [u8],
+        max_spans: usize,
+        max_span_bytes: usize,
+        stop: Option<&dyn Fn() -> bool>,
+    ) -> Result<Self> {
+        let Some(stop) = stop else {
+            return Self::parse_bounded(bytes, max_spans, max_span_bytes);
+        };
+        if stop() {
+            return Err(Error::Cancelled);
+        }
+        let directory = if bytes.len() <= u32::MAX as usize {
+            NameDirectory::Compact(Directory::parse_control::<true>(
+                bytes,
+                max_spans,
+                max_span_bytes,
+                stop,
+            )?)
+        } else {
+            NameDirectory::Wide(Directory::parse_control::<true>(
+                bytes,
+                max_spans,
+                max_span_bytes,
+                stop,
+            )?)
         };
         Ok(Self {
             bytes,

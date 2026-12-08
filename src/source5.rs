@@ -31,6 +31,7 @@ impl Default for Limits {
 fn physical_error(e: si5::Error) -> Error {
     match e {
         si5::Error::Limit => Error::ResourceLimit,
+        si5::Error::Cancelled => codec::Error::Cancelled.into(),
         si5::Error::Name => codec::Error::InvalidName.into(),
         si5::Error::Index | si5::Error::Range => codec::Error::InvalidIndex.into(),
     }
@@ -69,12 +70,12 @@ impl Source {
         let mut index = Member::open(path.to_owned())?;
         let mut name = Member::open(path.with_extension("sn5"))?;
         let game = Member::open(path.with_extension("sg5"))?;
-        let index_bytes = index.read_all(limits.index_bytes)?;
+        let index_bytes = index.read_all_cancelable(limits.index_bytes, stop)?;
         si5::Index::parse(&index_bytes).map_err(physical_error)?;
         check_stop(stop)?;
-        let raw_names = name.read_all(limits.raw_name_bytes)?;
+        let raw_names = name.read_all_cancelable(limits.raw_name_bytes, stop)?;
         check_stop(stop)?;
-        let names = si5::OwnedNames::parse(raw_names, limits.name_spans, limits.span_bytes)
+        let names = si5::OwnedNames::parse(raw_names, limits.name_spans, limits.span_bytes, stop)
             .map_err(physical_error)?;
         check_stop(stop)?;
         let result = Self {
@@ -110,6 +111,7 @@ impl Source {
                 game: &mut self.game,
                 body_limit: self.limits.body_bytes.min(MAX_BODY),
                 encoding: self.encoding,
+                stop,
             };
             f(&mut session)
         };
@@ -125,6 +127,7 @@ pub(crate) struct Session<'a> {
     game: &'a mut Member,
     body_limit: usize,
     encoding: codec::TextEncoding,
+    stop: Option<&'a dyn Fn() -> bool>,
 }
 #[derive(Default)]
 pub(crate) struct Scratch {
@@ -187,6 +190,13 @@ impl<'a> Session<'a> {
         scratch: &'s mut Scratch,
         stop: Option<&dyn Fn() -> bool>,
     ) -> Result<Record<'a, 's>> {
+        let scope_stop = self.stop;
+        let combined = || scope_stop.is_some_and(|f| f()) || stop.is_some_and(|f| f());
+        let stop: Option<&dyn Fn() -> bool> = if scope_stop.is_some() || stop.is_some() {
+            Some(&combined)
+        } else {
+            None
+        };
         check_stop(stop)?;
         let row = self.row(id).ok_or(codec::Error::InvalidIndex)?.decode();
         let mut names = [&[][..]; 5];
@@ -287,6 +297,68 @@ mod tests {
         .unwrap();
         fs::write(p.with_extension("sg5"), [0, 0, 15, 0]).unwrap();
         assert!(matches!(db.read(None, |_| Ok(())), Err(Error::Changed)));
+    }
+    #[test]
+    fn active_open_cancellation_and_retry() {
+        let temp = Temp::new();
+        let p = temp.fixture();
+        let raw = b"\x08P\x09E\x0aS\x0bR".repeat(140_000);
+        fs::write(p.with_extension("sn5"), raw).unwrap();
+        let checks = AtomicUsize::new(0);
+        let stop = || checks.fetch_add(1, Ordering::Relaxed) >= 9;
+        assert!(matches!(
+            Source::open(
+                &p,
+                Limits::default(),
+                codec::TextEncoding::Utf8,
+                Some(&stop)
+            ),
+            Err(Error::Codec(codec::Error::Cancelled))
+        ));
+        let mut db = open(&p, Limits::default()).unwrap();
+        let stop = AtomicUsize::new(0);
+        let cancellation = || stop.fetch_add(1, Ordering::Relaxed) >= 2;
+        assert!(matches!(
+            db.read(Some(&cancellation), |s| s
+                .record(0, &mut Scratch::default(), None)
+                .map(|_| ())),
+            Err(Error::Codec(codec::Error::Cancelled))
+        ));
+        db.read(None, |s| {
+            assert_eq!(
+                s.record(0, &mut Scratch::default(), None)?.body(),
+                [0, 0, 15]
+            );
+            Ok(())
+        })
+        .unwrap();
+    }
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn full_source_reads_actual_sparse_high_offset() {
+        use std::io::{Seek, SeekFrom, Write};
+        let temp = Temp::new();
+        let p = temp.fixture();
+        let offset = (1u64 << 32) + 131072;
+        let row = si5::Row {
+            offset,
+            length: 3,
+            ..Default::default()
+        };
+        fs::write(&p, row.encode().unwrap()).unwrap();
+        let mut game = fs::File::create(p.with_extension("sg5")).unwrap();
+        game.seek(SeekFrom::Start(offset)).unwrap();
+        game.write_all(&[0, 0, 15]).unwrap();
+        drop(game);
+        let mut db = open(&p, Limits::default()).unwrap();
+        db.read(None, |s| {
+            let mut scratch = Scratch::default();
+            let record = s.record(0, &mut scratch, None)?;
+            assert_eq!(record.row().offset, offset);
+            assert_eq!(record.body(), [0, 0, 15]);
+            Ok(())
+        })
+        .unwrap();
     }
     #[test]
     fn malformed_and_budget_errors_do_not_return_records() {

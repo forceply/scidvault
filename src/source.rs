@@ -132,6 +132,41 @@ impl Member {
         read_at(&self.file, bytes, range.start)?;
         Ok(())
     }
+    /// Checked admission with cooperative cancellation between bounded I/O
+    /// chunks. Does not expose a partially read member.
+    pub(crate) fn read_all_cancelable(
+        &mut self,
+        max: usize,
+        stop: Option<&dyn Fn() -> bool>,
+    ) -> Result<Vec<u8>> {
+        let Some(stop) = stop else {
+            return self.read_all(max);
+        };
+        if stop() {
+            return Err(codec::Error::Cancelled.into());
+        }
+        let len = usize::try_from(self.stamp.len).map_err(|_| Error::ResourceLimit)?;
+        if len > max {
+            return Err(Error::ResourceLimit);
+        }
+        let mut bytes = Vec::new();
+        bytes
+            .try_reserve_exact(len)
+            .map_err(|_| Error::ResourceLimit)?;
+        for start in (0..len).step_by(1 << 20) {
+            if stop() {
+                return Err(codec::Error::Cancelled.into());
+            }
+            let end = start.saturating_add(1 << 20).min(len);
+            bytes.resize(end, 0);
+            self.file.read_exact(&mut bytes[start..end])?;
+        }
+        self.check()?;
+        if stop() {
+            return Err(codec::Error::Cancelled.into());
+        }
+        Ok(bytes)
+    }
     pub(crate) fn read_all(&mut self, max: usize) -> Result<Vec<u8>> {
         let len = usize::try_from(self.stamp.len).map_err(|_| Error::ResourceLimit)?;
         if len > max {
