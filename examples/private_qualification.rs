@@ -196,6 +196,9 @@ fn qualify5(
         }
         Ok((s.len(), s.names().info().count()))
     })?;
-    println!("{{"version":500,"records":{records},"active":{active},"deleted":{deleted},"mainline_moves":{mainline},"all_moves":{moves},"variations":{variations},"comments":{comments},"nags":{nags},"undecodable_text_observations":{invalid_text},"chess960":{chess960},"database_info_items":{info},"open_ns":{open_ns},"scan_ns":{}}}", t.elapsed().as_nanos());
+    println!(
+        r#"{{"version":500,"records":{records},"active":{active},"deleted":{deleted},"mainline_moves":{mainline},"all_moves":{moves},"variations":{variations},"comments":{comments},"nags":{nags},"undecodable_text_observations":{invalid_text},"chess960":{chess960},"database_info_items":{info},"open_ns":{open_ns},"scan_ns":{}}}"#,
+        t.elapsed().as_nanos()
+    );
     Ok(())
 }
