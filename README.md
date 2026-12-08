@@ -2,7 +2,9 @@
 
 Native SCID database interoperability for Rust and the ChessDB ecosystem, maintained by ForcePly.
 
-**Status: planning — no driver or format support released yet.**
+**Status: implementation and qualification — no driver or format support released yet.**
+
+See [pre-release readiness](docs/qualification/pre-chessdb-release.md), [performance evidence](docs/qualification/cross-library-performance-ledger.md), and [private local qualification](docs/qualification/private-local.md).
 
 ## Acknowledgments
 

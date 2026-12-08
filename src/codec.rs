@@ -87,8 +87,11 @@ impl<'a> Index<'a> {
             .ok_or(Error::ResourceLimit)?;
         let header = bytes.get(..header_len).ok_or(Error::Truncated)?;
         let entries = bytes.get(header_len..end).ok_or(Error::Truncated)?;
-        // Trailing bytes are retained at the source layer; their disposition
-        // must be established before format qualification.
+        // SCID's native reader rejects rows beyond the declared count.
+        // Refuse partial trailing rows as well; do not silently lose data.
+        if end != bytes.len() {
+            return Err(Error::InvalidIndex);
+        }
         Ok(Self {
             version,
             entries,
@@ -1812,6 +1815,17 @@ mod tests {
             assert_eq!(view.record(0, b"abcd"), Err(Error::InvalidIndex));
             assert!(view.entry(usize::MAX).is_none());
             assert!(Index::parse(&bytes[..bytes.len() - 1]).is_err());
+            bytes.push(0);
+            assert_eq!(Index::parse(&bytes).err(), Some(Error::InvalidIndex));
+        }
+    }
+    #[test]
+    fn version_envelope_is_explicit() {
+        for version in [0u16, 299, 401, 500, u16::MAX] {
+            let mut bytes = vec![0; 182];
+            bytes[..8].copy_from_slice(b"Scid.si\0");
+            bytes[8..10].copy_from_slice(&version.to_be_bytes());
+            assert_eq!(Index::parse(&bytes).err(), Some(Error::UnsupportedVersion));
         }
     }
     #[test]
@@ -2240,3 +2254,7 @@ mod cancellation_tests {
 
 #[path = "codec/reachability.rs"]
 pub(crate) mod reachability;
+
+#[cfg(test)]
+#[path = "codec/robustness.rs"]
+mod robustness;
