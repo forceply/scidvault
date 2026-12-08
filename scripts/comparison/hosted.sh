@@ -88,9 +88,9 @@ PY
     python3 - "$work/session-baseline/examples/unprepared_query_bench.rs" "$root/examples/unprepared_query_bench.rs" <<'PYCOMPARE'
 import pathlib, sys
 a, b = [pathlib.Path(p).read_text() for p in sys.argv[1:]]
-b = b.replace("read::{
+b = b.replace("""read::{
         Database as DatabaseContract, OpeningCount, OpeningRows, OpeningStatistics, SearchCount,
-    },", "read::{OpeningCount, OpeningRows, OpeningStatistics, ReadDatabase, SearchCount},")
+    },""", "read::{OpeningCount, OpeningRows, OpeningStatistics, ReadDatabase, SearchCount},")
 assert a == b, "session benchmark workload changed"
 PYCOMPARE
     (cd "$work/session-baseline" && cargo build --release --locked --example unprepared_query_bench)
