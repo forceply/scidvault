@@ -5,15 +5,24 @@ import chess,chess.pgn
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"conformance"))
 import compare_pgn
 def from_native(path):
-    meta=[];games=[];game=None
+    """One record at a time, including from a pipe; bounded corpus memory."""
+    game=None
+    meta=None
+    records=0
     with path.open() as f:
         for line in f:
             kind,*v=line.rstrip("\n").split("\t")
             if kind=="G":
-                assert int(v[0])==len(games)
+                if game is not None:
+                    assert meta is not None and game["start"] is not None
+                    yield game,meta
+                assert int(v[0])==records
+                records+=1
                 game={"names":[],"moves":[],"nags":[],"comments":[],"start":None,"tags":[]}
-                games.append(game)
-            elif kind=="I":meta.append(list(map(int,v)))
+                meta=None
+            elif kind=="I":
+                assert game is not None and meta is None
+                meta=list(map(int,v))
             elif kind=="H":game["names"].append(bytes.fromhex(v[1]).decode("utf-8"))
             elif kind=="T":
                 game["tags"].append((int(v[0]), bytes.fromhex(v[1]), bytes.fromhex(v[2])))
@@ -25,7 +34,9 @@ def from_native(path):
             elif kind=="N":game["nags"].append((int(v[0]),int(v[1])))
             elif kind=="C":game["comments"].append((int(v[0]),bytes.fromhex(v[1]).decode("utf-8")))
             else:raise ValueError(kind)
-    return meta,games
+    if game is not None:
+        assert meta is not None and game["start"] is not None
+        yield game,meta
 def expected(path):
     with path.open(encoding="utf-8-sig") as f:
         while (g:=chess.pgn.read_game(f)) is not None:
@@ -109,12 +120,12 @@ def extended_tags(tags, headers, m, record):
 
 def main():
     p=argparse.ArgumentParser();p.add_argument("native",type=Path);p.add_argument("oracle",type=Path);p.add_argument("--output",type=Path,required=True);p.add_argument("--extended",action="store_true");a=p.parse_args()
-    meta,actual=from_native(a.native)
-    counts={"records":0,"chess960":0,"moves":0,"comments":0,"nags":0}
+    counts={"records":0,"chess960":0,"moves":0,"mainline":0,"comments":0,"nags":0}
     if a.extended:counts["extra_tags"]=0
     h=hashlib.sha256()
-    for i,(got,exp,m) in enumerate(itertools.zip_longest(actual,expected(a.oracle),meta)):
-        assert got is not None and exp is not None and m is not None
+    for i,(native,exp) in enumerate(itertools.zip_longest(from_native(a.native),expected(a.oracle))):
+        assert native is not None and exp is not None
+        got,m=native
         g,game=exp
         # GigaChess null Display is 0000 or --, normalize both only.
         got["moves"]=[(*x[:3],"0000") if x[0]=="M" and x[3] in ("--","0000") else x for x in got["moves"]]
@@ -133,6 +144,7 @@ def main():
                 assert m[3+j]==int(g.headers[k]) and m[5+j]==0,(i,k)
         counts["records"]+=1;counts["chess960"]+=semantic_variant
         counts["moves"]+=sum(x[0]=="M" for x in got["moves"])
+        counts["mainline"]+=sum(x[0]=="M" and x[2]==0 for x in got["moves"])
         counts["comments"]+=len(got["comments"]);counts["nags"]+=len(got["nags"])
         h.update(json.dumps([got,m,semantic_variant,[(c,n.hex(),v.hex()) for c,n,v in raw_tags]],sort_keys=True).encode())
     result={"status":"physical-read-diagnostic-parity","counts":counts,"sha256":h.hexdigest()}
