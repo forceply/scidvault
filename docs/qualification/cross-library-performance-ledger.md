@@ -15,9 +15,9 @@ arrives; do not create duplicate changes for each finding.
 
 | Repository | Proposal commit | Base |
 | --- | --- | --- |
-| [ChessDB](https://github.com/itshak/chessdb/tree/openspec/share-native-performance-findings/openspec/changes/share-native-performance-findings) | 5b237f3499c2aefb19b751c2dea6f904aa1592f1 | 42d3ff7 |
-| [CBVault](https://github.com/itshak/cbvault/tree/openspec/share-native-performance-findings/openspec/changes/share-native-performance-findings) | 6a49d7aca050f7e9ceeb620efa369090c61939c6 | fa7e011 |
-| [PlyByte](https://github.com/forceply/plybyte/tree/openspec/share-native-performance-findings/openspec/changes/share-native-performance-findings) | eb61f65d086ba2b20dfdc0dbf7dd270779b9e0b7 | de40562 (review consolidation; main is initial commit) |
+| [ChessDB](https://github.com/itshak/chessdb/tree/openspec/share-native-performance-findings/openspec/changes/share-native-performance-findings) | b46f067cc8d45fd140d599cd21d2169f18433591 | 42d3ff7 |
+| [CBVault](https://github.com/itshak/cbvault/tree/openspec/share-native-performance-findings/openspec/changes/share-native-performance-findings) | d9ced546fab2bab94c6a06c0d6fae5b8147166e9 | fa7e011 |
+| [PlyByte](https://github.com/forceply/plybyte/tree/openspec/share-native-performance-findings/openspec/changes/share-native-performance-findings) | 48e58bb2a5f065508f5c0b822ce481c3062809e2 | de40562 (review consolidation; main is initial commit) |
 | [GigaChess Rust](https://github.com/itshak/gigachess-rs/tree/openspec/share-native-performance-findings/openspec/changes/share-native-performance-findings) | 84128a60558598eaa4000167e845f5ab9aa0ce48 | ece6670 |
 | [PlyBridge](https://github.com/itshak/plybridge/tree/openspec/share-native-performance-findings/openspec/changes/share-native-performance-findings) | 8d16ed2a4faa15df5773d2ac49001670372a60bb | 5c0a724 |
 
@@ -435,3 +435,17 @@ Evidence supports hardware-aware bounded policy, not fixed 8.
 Native writer comparison 48039216849: all own logical outputs
 equal; Brett plain comments mismatch and rich writer failure,
 no valid speed ranking. See pre-chessdb-release.md.
+
+
+## F18 and hosted resource closure
+Run 48099904798 measured count at 1/2/4/8 workers on 100k
+607.595/306.494/247.071/255.230 ms and RSS
+9156/10176/12344/16444 KiB; preparation
+607.815/303.617/258.769/263.208 ms and RSS
+9168/10180/12280/16304 KiB. All eight deadline tests cancelled
+and retried successfully; no partial cache, source unchanged.
+F18 incremental record size bound before tag/NAG accumulation,
+cancellation during large lists, scratch reuse on rejection.
+Hosted Rust 48101825772 and storage-full 48101825741 passed.
+Independent native writer A/A/B and Scid vs. PC 4.27 gate pending;
+see v0.1-preintegration.md. No performance ranking for unequal outputs.

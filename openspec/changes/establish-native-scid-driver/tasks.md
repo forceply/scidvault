@@ -29,3 +29,15 @@
 - [ ] Maintain docs/benchmarks/ reproduction, corpus manifest, driver/format matrix, workloads, exact revisions, baseline/latest/history, limitations and CI evidence links.
 - [ ] Fully qualify SCID3/4 read and SCID4 creation/export; decide complete SCID5 read/write separately, reject unqualified support and isolate any deferred research.
 - [ ] Execute and inspect every applicable workflow, provide exact Actions URLs, comparative reports and independent local instructions before requesting review; no script-only acceptance, archival or publication.
+
+## Pre-integration checkpoint (not release acceptance)
+- [x] Implement and execute native parser deterministic and bounded coverage-guided qualification; retain aggregate evidence.
+- [x] Recover 100k metadata regression remediation, million-game prepared search and parallel resource/cancellation receipts.
+- [x] Establish pinned native writer comparison, strict loss receipts and independent semantic reopen on 1k ordinary/rich fixtures.
+- [x] Record selected codec history, locked dependency declarations, private local harness and current support/loss matrix.
+- [x] Implement incremental writer inventory limits; hosted correctness and storage-full rerun passed.
+- [x] Add 5M/10M capacity, independently compiled writer A/A/B, Scid vs. PC 4.27 cross-reader/writer and refreshed interchange jobs.
+- [ ] Inspect outstanding hosted capacity, comparative writer, paired writer regression, Scid vs. PC and interchange results; resolve defects and retain evidence.
+- [ ] Actual authorized private-corpus comparison where available; no inferred or fabricated interoperability claim.
+- [ ] Official ChessDB migration, final logical coverage and capability audit, public API/CLI/package and coordinated acceptance remain separate.
+See docs/qualification/v0.1-preintegration.md for exact runs, scope and limitations.
