@@ -1284,12 +1284,16 @@ mod tests {
             let target = |fen| ExactPosition::from_board(&gigachess::fen::parse_fen(fen).unwrap());
             let captured = target("rnbqkbnr/ppp1pppp/8/3P4/8/8/PPPP1PPP/RNBQKBNR b KQkq - 0 2");
             let nested = target("rnbqkbnr/pp1ppppp/8/2p5/3P4/8/PPP1PPPP/RNBQKBNR w KQkq c6 0 2");
-            let mut difference = MaterialCondition::default();
-            difference.difference = true;
+            let mut difference = MaterialCondition {
+                difference: true,
+                ..Default::default()
+            };
             difference.black.pawns = Some(Count::exactly(-1));
-            let mut mirrored = MaterialCondition::default();
+            let mut mirrored = MaterialCondition {
+                ignore_colours: true,
+                ..Default::default()
+            };
             mirrored.white.pawns = Some(Count::exactly(7));
-            mirrored.ignore_colours = true;
             let mut seven = MaterialCondition::default();
             seven.black.pawns = Some(Count::exactly(7));
             let pawn = |square, color| (square, Man::Piece(color, Role::Pawn));
