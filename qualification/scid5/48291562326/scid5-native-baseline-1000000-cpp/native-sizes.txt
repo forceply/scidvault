@@ -1,0 +1,4 @@
+ 56000000 /home/runner/work/_temp/si5-native-baseline.VOtBI3/corpus.si5
+ 30483794 /home/runner/work/_temp/si5-native-baseline.VOtBI3/corpus.sn5
+393924375 /home/runner/work/_temp/si5-native-baseline.VOtBI3/corpus.sg5
+480408169 total

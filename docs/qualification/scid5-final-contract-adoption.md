@@ -531,3 +531,41 @@ Corrected 1f259df moves query bounds to driver5, leaving codec
 independent. Rerun writer-fault, independent SI5 fixture and material
 performance workflow (48306940542) submitted. No acceleration
 claim until receipts. No source-level clean-room findings accessed.
+
+### Phase 1 continuation — million-game consolidated receipt and adaptive I/O
+
+All five consolidated C++ tiers 48291562326 completed successfully.
+1M paired deltas against 746091a: header -4.221%, fast-mainline -14.537%,
+owned mainline -17.939%, tree -17.534%. Median ms B/official/Qt:
+header 401.199/331.688/339.088; fast 5102.730/1373.400/1291.695;
+owned mainline 12426.015/3327.163/21616.271; tree
+12837.479/3613.086/21891.175. All admitted sinks match. Validation and
+materialization scope differences preclude a general engine-speed claim.
+No inference that full latest experimental stack has passed 1M yet.
+
+Corrected material candidate 1f259df: writer storage exhaustion
+48307115971 and all eight independent SI5 cases 48307121631 passed.
+Rich 48306940542: 998 certified, 128 bitmap bytes, 20.052242ms
+preparation. All six counts equal. Unprepared/prepared medians ms:
+queenless 16.580/0.400 (5 matches); rookless 16.537/0.243 (0);
+low material 17.102/0.240 (0); mirrored pawn persistence 17.039/1.836
+(1); difference 16.268/1.183 (37); all variations fallback
+28.384/28.434 (12). Very selective and impossible queries show the
+largest gains; preparation is separate; no general material speedup
+claim. 25k pending. Runtime 4 of 6 passed, macOS pending.
+
+20a79db adaptive I/O candidate starts with 4KiB or full selected body,
+increases to 128KiB then configured ceiling after close consecutive
+selected ranges, resets density on large/backward gaps. Retains checked
+range, max body, cancellation, immutable source and bounded buffers.
+Only SI5 page/opening query paths opt in; fixed full streams and legacy
+policy unchanged. Independent same-binary fixed/adaptive/positional
+read test across strides 1/4/16/64/256/1024 verifies exact byte digest
+and selected length; separate end-to-end paired query benchmark against
+1f259df. Workflows 48308436690 and 48308444310, strict 48308437933.
+No automatic adoption or performance claim.
+
+2f920be re-applies earlier qualified 4e5a592 variation-parent retention
+onto the newer material/parallel/borrowed stack, isolated from adaptive
+I/O. Focused C++ paired comparison and independent fixture suite
+submitted to re-establish benefit after integration.
