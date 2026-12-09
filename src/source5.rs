@@ -368,6 +368,71 @@ mod tests {
         })
         .unwrap();
     }
+    #[test]
+    fn demand_specialization_preserves_native_events_and_live_board_state() {
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("scripts/scid5/fixtures/geometry-48130628491/geometry.si5");
+        let db = Source::open(&path, Limits::default(), codec::TextEncoding::Utf8, None).unwrap();
+        db.read(None, |s| {
+            let mut raw = Scratch::default();
+            let mut full = codec::AnnotationScratch::default();
+            let mut fast = codec::AnnotationScratch::default();
+            for i in 0..s.len() {
+                let r = s.record_input(i, &mut raw)?;
+                fn describe(e: codec::AnnotatedEvent<'_, '_>) -> String {
+                    use codec::{AnnotatedEvent, Event};
+                    match e {
+                        AnnotatedEvent::Physical { target, event } => {
+                            let value = match event {
+                                Event::Start { flags, board } => {
+                                    format!("S {flags} {}", board.to_fen())
+                                }
+                                Event::Move {
+                                    word,
+                                    ply,
+                                    depth,
+                                    before,
+                                    board,
+                                    facts,
+                                } => format!(
+                                    "M {word} {ply} {depth} {} {} {facts:?}",
+                                    before.to_fen(),
+                                    board.to_fen()
+                                ),
+                                Event::VariationStart { board, ply } => {
+                                    format!("V {ply} {}", board.to_fen())
+                                }
+                                Event::VariationEnd { board, ply } => {
+                                    format!("E {ply} {}", board.to_fen())
+                                }
+                                Event::CommentBytes { bytes, board, ply } => {
+                                    format!("B {bytes:?} {ply} {}", board.to_fen())
+                                }
+                                other => format!("{other:?}"),
+                            };
+                            format!("{} {value}", target.0)
+                        }
+                        AnnotatedEvent::Comment { target, bytes } => {
+                            format!("C {} {bytes:?}", target.0)
+                        }
+                    }
+                }
+                let mut a = Vec::new();
+                let mut b = Vec::new();
+                r.scan(&mut full, None, |e| a.push(describe(e)))?;
+                codec::scan_projection_cancelable::<true>(
+                    r.body(),
+                    &mut fast,
+                    r.row_view().chess960(),
+                    None,
+                    |e| b.push(describe(e)),
+                )?;
+                assert_eq!(a, b, "native record {i}");
+            }
+            Ok(())
+        })
+        .unwrap();
+    }
     static NEXT: AtomicUsize = AtomicUsize::new(0);
     struct Temp(PathBuf);
     impl Temp {

@@ -827,7 +827,7 @@ pub(crate) fn scan_annotated_with_variant<'a, const SI5: bool>(
     chess960: bool,
     visit: impl for<'b> FnMut(AnnotatedEvent<'a, 'b>),
 ) -> Result<()> {
-    scan_annotated_control::<SI5, false>(bytes, scratch, chess960, &|| false, visit)
+    scan_annotated_control::<SI5, false, true>(bytes, scratch, chess960, &|| false, visit)
 }
 pub(crate) fn scan_annotated_cancelable<'a>(
     bytes: &'a [u8],
@@ -836,7 +836,9 @@ pub(crate) fn scan_annotated_cancelable<'a>(
     visit: impl for<'b> FnMut(AnnotatedEvent<'a, 'b>),
 ) -> Result<()> {
     match stop {
-        Some(stop) => scan_annotated_control::<false, true>(bytes, scratch, false, stop, visit),
+        Some(stop) => {
+            scan_annotated_control::<false, true, true>(bytes, scratch, false, stop, visit)
+        }
         None => scan_annotated(bytes, scratch, visit),
     }
 }
@@ -849,11 +851,34 @@ pub(crate) fn scan_annotated_variant_cancelable<'a, const SI5: bool>(
     visit: impl for<'b> FnMut(AnnotatedEvent<'a, 'b>),
 ) -> Result<()> {
     match stop {
-        Some(stop) => scan_annotated_control::<SI5, true>(bytes, scratch, chess960, stop, visit),
+        Some(stop) => {
+            scan_annotated_control::<SI5, true, true>(bytes, scratch, chess960, stop, visit)
+        }
         None => scan_annotated_with_variant::<SI5>(bytes, scratch, chess960, visit),
     }
 }
-fn scan_annotated_control<'a, const SI5: bool, const CHECK: bool>(
+/// Internal moves2/annotation projection only. Every move is still
+/// checked by GigaChess. The start board is fully initialized; subsequent
+/// boards have stale hash/checkers caches. Callers must not retain these
+/// boards or inspect zobrist/checkers, and must discard provisional output
+/// on failure. Position-query and ordinary borrowed scans never use this.
+pub(crate) fn scan_projection_cancelable<'a, const SI5: bool>(
+    bytes: &'a [u8],
+    scratch: &mut AnnotationScratch,
+    chess960: bool,
+    stop: Option<&dyn Fn() -> bool>,
+    visit: impl for<'b> FnMut(AnnotatedEvent<'a, 'b>),
+) -> Result<()> {
+    match stop {
+        Some(stop) => {
+            scan_annotated_control::<SI5, true, false>(bytes, scratch, chess960, stop, visit)
+        }
+        None => {
+            scan_annotated_control::<SI5, false, false>(bytes, scratch, chess960, &|| false, visit)
+        }
+    }
+}
+fn scan_annotated_control<'a, const SI5: bool, const CHECK: bool, const CACHES: bool>(
     bytes: &'a [u8],
     scratch: &mut AnnotationScratch,
     chess960: bool,
@@ -867,51 +892,57 @@ fn scan_annotated_control<'a, const SI5: bool, const CHECK: bool>(
     let mut variation = false;
     let mut tail = &[][..];
     let mut failure = None;
-    scan_control::<SI5, CHECK, false>(bytes, &mut scratch.moves, chess960, stop, |event| {
-        if failure.is_some() {
-            return false;
-        }
-        let updated = (|| -> Result<()> {
-            match &event {
-                Event::Move { .. } | Event::VariationStart { .. } => {
-                    if matches!(event, Event::VariationStart { .. }) {
-                        variation = true;
+    scan_control::<SI5, CHECK, false, CACHES>(
+        bytes,
+        &mut scratch.moves,
+        chess960,
+        stop,
+        |event| {
+            if failure.is_some() {
+                return false;
+            }
+            let updated = (|| -> Result<()> {
+                match &event {
+                    Event::Move { .. } | Event::VariationStart { .. } => {
+                        if matches!(event, Event::VariationStart { .. }) {
+                            variation = true;
+                            scratch
+                                .parents
+                                .try_reserve(1)
+                                .map_err(|_| Error::ResourceLimit)?;
+                            scratch.parents.push(target);
+                        }
+                        last = last.checked_add(1).ok_or(Error::ResourceLimit)?;
+                        target = AnnotationTarget(last);
+                    }
+                    Event::VariationEnd { .. } => {
+                        target = scratch.parents.pop().ok_or(Error::InvalidVariation)?;
+                    }
+                    Event::CommentMark => {
+                        if scratch.marks.last().is_some_and(|x| x.0 >= target.0) {
+                            // Noncanonical repeated or out-of-order targets need
+                            // independent historical format evidence, not guessing.
+                            return Err(Error::InvalidAnnotation);
+                        }
                         scratch
-                            .parents
+                            .marks
                             .try_reserve(1)
                             .map_err(|_| Error::ResourceLimit)?;
-                        scratch.parents.push(target);
+                        scratch.marks.push(target);
                     }
-                    last = last.checked_add(1).ok_or(Error::ResourceLimit)?;
-                    target = AnnotationTarget(last);
+                    Event::CommentBytes { bytes, .. } => tail = bytes,
+                    _ => {}
                 }
-                Event::VariationEnd { .. } => {
-                    target = scratch.parents.pop().ok_or(Error::InvalidVariation)?;
-                }
-                Event::CommentMark => {
-                    if scratch.marks.last().is_some_and(|x| x.0 >= target.0) {
-                        // Noncanonical repeated or out-of-order targets need
-                        // independent historical format evidence, not guessing.
-                        return Err(Error::InvalidAnnotation);
-                    }
-                    scratch
-                        .marks
-                        .try_reserve(1)
-                        .map_err(|_| Error::ResourceLimit)?;
-                    scratch.marks.push(target);
-                }
-                Event::CommentBytes { bytes, .. } => tail = bytes,
-                _ => {}
+                Ok(())
+            })();
+            if let Err(e) = updated {
+                failure = Some(e);
+                return false;
             }
-            Ok(())
-        })();
-        if let Err(e) = updated {
-            failure = Some(e);
-            return false;
-        }
-        visit(AnnotatedEvent::Physical { target, event });
-        false
-    })?;
+            visit(AnnotatedEvent::Physical { target, event });
+            false
+        },
+    )?;
     if let Some(e) = failure {
         return Err(e);
     }
@@ -976,7 +1007,7 @@ pub(crate) fn scan_with_variant<'a, const SI5: bool>(
     chess960: bool,
     mut visit: impl for<'b> FnMut(Event<'a, 'b>),
 ) -> Result<()> {
-    scan_control::<SI5, false, false>(bytes, scratch, chess960, &|| false, |event| {
+    scan_control::<SI5, false, false, true>(bytes, scratch, chess960, &|| false, |event| {
         visit(event);
         false
     })
@@ -999,10 +1030,12 @@ pub(crate) fn scan_variant_cancelable<'a, const SI5: bool>(
     mut visit: impl for<'b> FnMut(Event<'a, 'b>),
 ) -> Result<()> {
     match stop {
-        Some(stop) => scan_control::<SI5, true, false>(bytes, scratch, chess960, stop, |event| {
-            visit(event);
-            false
-        }),
+        Some(stop) => {
+            scan_control::<SI5, true, false, true>(bytes, scratch, chess960, stop, |event| {
+                visit(event);
+                false
+            })
+        }
         None => scan_with_variant::<SI5>(bytes, scratch, chess960, visit),
     }
 }
@@ -1016,11 +1049,11 @@ pub(crate) fn scan_validated_prefix<'a>(
     visit: impl for<'b> FnMut(Event<'a, 'b>) -> bool,
 ) -> Result<()> {
     match stop {
-        Some(stop) => scan_control::<false, true, true>(bytes, scratch, false, stop, visit),
-        None => scan_control::<false, false, true>(bytes, scratch, false, &|| false, visit),
+        Some(stop) => scan_control::<false, true, true, true>(bytes, scratch, false, stop, visit),
+        None => scan_control::<false, false, true, true>(bytes, scratch, false, &|| false, visit),
     }
 }
-fn scan_control<'a, const SI5: bool, const CHECK: bool, const PREFIX: bool>(
+fn scan_control<'a, const SI5: bool, const CHECK: bool, const PREFIX: bool, const CACHES: bool>(
     bytes: &'a [u8],
     scratch: &mut Scratch,
     chess960: bool,
@@ -1198,7 +1231,12 @@ fn scan_control<'a, const SI5: bool, const CHECK: bool, const PREFIX: bool>(
                 let event =
                     MoveEvent::from_validated(&current.board, word).ok_or(Error::InvalidMove)?;
                 let before = current;
-                current.board.play(word).map_err(|_| Error::InvalidMove)?;
+                if CACHES {
+                    current.board.play(word)
+                } else {
+                    current.board.play_fast(word)
+                }
+                .map_err(|_| Error::InvalidMove)?;
                 current.lists.apply(event)?;
                 current.ply = current.ply.checked_add(1).ok_or(Error::ResourceLimit)?;
                 parent = Some(before);

@@ -123,7 +123,7 @@ impl Sink {
                     self.byte(b'E');
                 }
             }
-            board.play(mv).map_err(|_| codec::Error::InvalidMove)?;
+            board.play_fast(mv).map_err(|_| codec::Error::InvalidMove)?;
         }
         Ok(())
     }
@@ -170,20 +170,26 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     return Err(codec::Error::UnsupportedVariant.into());
                 }
                 let mut variant = false;
-                r.scan(&mut annotations, None, |e| {
-                    if let codec::AnnotatedEvent::Physical { event, .. } = e {
-                        match event {
-                            codec::Event::Start { board, .. } => variant = board.is_chess960(),
-                            codec::Event::Move {
-                                word,
-                                facts,
-                                depth: 0,
-                                ..
-                            } => sink.move_token(word, facts),
-                            _ => {}
+                codec::scan_projection_cancelable::<true>(
+                    r.body(),
+                    &mut annotations,
+                    r.row_view().chess960(),
+                    None,
+                    |e| {
+                        if let codec::AnnotatedEvent::Physical { event, .. } = e {
+                            match event {
+                                codec::Event::Start { board, .. } => variant = board.is_chess960(),
+                                codec::Event::Move {
+                                    word,
+                                    facts,
+                                    depth: 0,
+                                    ..
+                                } => sink.move_token(word, facts),
+                                _ => {}
+                            }
                         }
-                    }
-                })?;
+                    },
+                )?;
                 if variant {
                     return Err(codec::Error::UnsupportedVariant.into());
                 }
