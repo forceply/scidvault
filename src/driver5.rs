@@ -956,9 +956,63 @@ impl OpeningStatistics for Session5<'_> {
         })
     }
 }
+impl Session5<'_> {
+    #[inline(never)]
+    fn date_opening_count(
+        &self,
+        date: search::DateSelection,
+        target: &query::ExactPosition,
+    ) -> Result<u64> {
+        let stopped = || self.cancel.check().is_err();
+        let cancel = Cancellation(Some(&stopped));
+        cancel.check()?;
+        let certified = self
+            .reachability
+            .get()
+            .map(|bits| (bits, codec::reachability::Probe::new(target)));
+        let mut reader = self.source.sequential(1 << 20).map_err(source_error)?;
+        let mut scratch = codec::Scratch::default();
+        let mut total = 0u64;
+        for i in 0..self.source.len() {
+            cancel.check()?;
+            let row = self.source.row(i).ok_or(Error::NotFound)?;
+            if !date.evaluate(row)? {
+                continue;
+            }
+            if certified.is_some_and(|(bits, probe)| bits.excludes(i, row, probe)) {
+                continue;
+            }
+            let body = reader.record_bytes(i).map_err(source_error)?;
+            let id = GameId(i as u64);
+            let found = if certified.is_some_and(|(bits, _)| bits.contains(i)) {
+                crate::opening::first_certified5(
+                    id,
+                    body,
+                    row.chess960(),
+                    target,
+                    &mut scratch,
+                    cancel,
+                )?
+            } else {
+                crate::opening::first5(id, body, row.chess960(), target, &mut scratch, cancel)?
+            };
+            if found.is_some() {
+                total = total.checked_add(1).ok_or(Error::ResourceLimit)?;
+            }
+        }
+        cancel.check()?;
+        Ok(total)
+    }
+}
 impl OpeningCount for Session5<'_> {
     fn opening_count(&self, query: &Query, target: &query::ExactPosition) -> Result<u64> {
         let selection = query.clone().with_sort(Sort::Id);
+        // Date-only selection can reject rows without constructing a
+        // name/metadata view; matching rows keep the existing checked replay.
+        if let Some(date) = search::DateSelection::compile_validated(&selection)? {
+            query::validate_capabilities(&selection, &search::MainlineCaps)?;
+            return self.date_opening_count(date, target);
+        }
         let mut total = 0u64;
         self.visit_opening(&selection, target, 0, |_, _| {
             total = total.checked_add(1).ok_or(Error::ResourceLimit)?;
@@ -1177,6 +1231,54 @@ mod tests {
         }
     }
 
+    #[test]
+    fn date_opening_count_matches_existing_rows_and_statistics() {
+        use chessdb::{
+            metadata::{DateRange, PartialDate},
+            query::{Expr, MetadataAtom, RecordAtom},
+        };
+        let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("scripts/scid5/fixtures/geometry-48130628491/geometry.si5");
+        let cancel = Cancel::default();
+        let db = open(&path, &cancel).unwrap();
+        db.read(&cancel, |s| {
+            let target = query::ExactPosition::from_board(&gigachess::Board::startpos());
+            for prepared in [false, true] {
+                if prepared {
+                    s.prepare_reachability(1024)?;
+                }
+                for (from, to) in [(1900, 2100), (1990, 2020), (2025, 2026)] {
+                    let range = DateRange {
+                        from: Some(PartialDate {
+                            year: from,
+                            month: None,
+                            day: None,
+                        }),
+                        to: Some(PartialDate {
+                            year: to,
+                            month: None,
+                            day: None,
+                        }),
+                    };
+                    for atom in [MetadataAtom::Date(range), MetadataAtom::EventDate(range)] {
+                        for negated in [false, true] {
+                            let e = Expr::atom(RecordAtom::Metadata(atom.clone()));
+                            let q = Query::new(if negated { e.negate() } else { e });
+                            let mut reference = 0;
+                            s.visit_opening(&q, &target, 0, |_, _| {
+                                reference += 1;
+                                Ok(true)
+                            })?;
+                            assert_eq!(s.opening_count(&q, &target)?, reference);
+                            assert_eq!(s.opening_statistics(&q, &target)?.total, reference);
+                        }
+                    }
+                }
+            }
+            Ok(())
+        })
+        .unwrap();
+    }
     #[test]
     fn independent_geometry_material_query_matrix() {
         use chessdb::{
