@@ -6,7 +6,7 @@ tier="${1:?tier}"
 mode="${2:?core, cpp or alternatives}"
 samples="${3:?sample count}"
 case "$tier" in 1000|25000|100000|1000000|rich) ;; *) exit 2;; esac
-case "$mode" in core|alternatives|cpp) ;; *) exit 2;; esac
+case "$mode" in core|alternatives|cpp|query) ;; *) exit 2;; esac
 work="$(mktemp -d "${RUNNER_TEMP:?}/si5-native-baseline.XXXXXX")"
 cleanup() {
     if [[ -d "$work/pinned" ]]; then git worktree remove --force "$work/pinned" || true; fi
@@ -39,8 +39,15 @@ target_link_libraries(scid_native_bench PRIVATE polyglot ${CMAKE_THREAD_LIBS_INI
 set_property(TARGET scid_native_bench PROPERTY INTERPROCEDURAL_OPTIMIZATION_RELEASE True)
 CMAKE
 cmake -S "$work/scid" -B "$work/build" -DCMAKE_BUILD_TYPE=Release
-cmake --build "$work/build" --target scid scid_native_bench --parallel 2
-cargo build --release --locked --example scid5_research --example scid5_native_baseline
+if [[ "$mode" == query ]]; then
+    cmake --build "$work/build" --target scid --parallel 2
+    bench=scid5_query_bench
+    test -n "${SCID5_BASELINE_REVISION:-}"
+else
+    cmake --build "$work/build" --target scid scid_native_bench --parallel 2
+    bench=scid5_native_baseline
+fi
+cargo build --release --locked --example scid5_research --example "$bench"
 baseline_args=()
 if [[ -n "${SCID5_BASELINE_REVISION:-}" ]]; then
     rev="$SCID5_BASELINE_REVISION"
@@ -49,9 +56,15 @@ if [[ -n "${SCID5_BASELINE_REVISION:-}" ]]; then
     test "$(git rev-parse FETCH_HEAD)" = "$rev"
     git worktree add --detach "$work/pinned" "$rev"
     printf '%s\n' "$rev" > evidence/pinned-baseline-revision.txt
+    if [[ "$mode" == query ]]; then
+        # Exact identical diagnostic source across all three native arms.
+        cp "examples/$bench.rs" "$work/pinned/examples/$bench.rs"
+        sha256sum "examples/$bench.rs" > evidence/query-harness.sha256
+        cmp "examples/$bench.rs" "$work/pinned/examples/$bench.rs"
+    fi
     for arm in A A2; do
-        CARGO_TARGET_DIR="$work/$arm-target" cargo build --release --locked --manifest-path "$work/pinned/Cargo.toml" --example scid5_native_baseline
-        sha256sum "$work/$arm-target/release/examples/scid5_native_baseline" >> evidence/pinned-binaries.sha256
+        CARGO_TARGET_DIR="$work/$arm-target" cargo build --release --locked --manifest-path "$work/pinned/Cargo.toml" --example "$bench"
+        sha256sum "$work/$arm-target/release/examples/$bench" >> evidence/pinned-binaries.sha256
     done
     baseline_args=(--baseline "$work/A-target/release/examples/scid5_native_baseline" --baseline-control "$work/A2-target/release/examples/scid5_native_baseline")
 fi
@@ -83,6 +96,16 @@ if [[ "$tier" == rich ]]; then extra=(); fi
 "$root/target/release/examples/scid5_research" --owned "$db" | "$py" scripts/scid5/compare.py /dev/stdin "$work/oracle.pgn" "${extra[@]}" --owned --output evidence/owned-parity.json
 sha256sum -c "$work/before.sha256"
 rm "$work/input.pgn" "$work/oracle.pgn"
+
+if [[ "$mode" == query ]]; then
+    "$py" scripts/scale/paired_sessions.py --database "$db" \
+        --baseline "$work/A-target/release/examples/$bench" \
+        --baseline-control "$work/A2-target/release/examples/$bench" \
+        --candidate "$root/target/release/examples/$bench" \
+        --output evidence/query-paired.json --pairs "$samples"
+    sha256sum -c "$work/before.sha256"
+    exit 0
+fi
 
 others=()
 qt=()

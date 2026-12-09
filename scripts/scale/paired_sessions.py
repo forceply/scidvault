@@ -6,13 +6,16 @@ p=argparse.ArgumentParser()
 p.add_argument("--database",type=Path,required=True)
 p.add_argument("--baseline",type=Path,required=True)
 p.add_argument("--candidate",type=Path,required=True)
+p.add_argument("--baseline-control",type=Path)
 p.add_argument("--output",type=Path,required=True)
 p.add_argument("--pairs",type=int,default=30)
 a=p.parse_args()
 def sha(path):
     with path.open("rb") as f:return hashlib.file_digest(f,"sha256").hexdigest()
-source={s:sha(a.database.with_suffix(s)) for s in (".si4",".sn4",".sg4")}
-commands={"A":a.baseline,"A2":a.baseline,"B":a.candidate}
+family=a.database.suffix[-1]
+assert family in ("3","4","5")
+source={s:sha(a.database.with_suffix(s)) for s in (".si"+family,".sn"+family,".sg"+family)}
+commands={"A":a.baseline,"A2":a.baseline_control or a.baseline,"B":a.candidate}
 samples=[];expected=None;rng=random.Random(20261208)
 for pair in range(a.pairs):
     modes=list(commands);rng.shuffle(modes)
