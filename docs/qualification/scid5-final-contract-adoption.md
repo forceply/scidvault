@@ -643,3 +643,41 @@ ablation 48310782592 against 539224d, strict 48310783149, independent
 48310790477 queued. No speed or acceptance claim for either new
 candidate. Adaptive IO remains isolated. All substantive tests
 submitted to hosted CI, no clean-room source or raw notes consulted.
+
+### Phase 1 continuation — material 25k, parallel preparation and dictionary selection
+
+Certified material 48306940542 both tiers completed. 25k preparation
+111.539568ms, 21,842 certified, 3,128 bitmap bytes. Before/prepared
+median ms and count: queenless 127.491/70.834 (10,794), rookless
+131.404/41.938 (3,879), low-material 131.505/32.990 (1,713),
+mirrored pawn persistence 145.752/109.986 (9,979), difference
+124.293/81.941 (8,652), all-variations fallback
+155.004/154.972 (10,794). All counts match, preparation separate.
+
+Parallel preparation 48309802890 rich completed, 4 available CPUs.
+1/2/4/8 worker median ms: reachability 18.112/9.432/7.552/9.807;
+material 18.407/9.640/7.759/8.639. Count and retained bytes parity.
+25k pending.
+
+Metadata attribution 48309985370 rich completed: paired event-name
++3.20% (A/A2 -0.88%), date -8.67% (-0.40%), event date -6.41%
+(+0.07%), Elo -54.42% (-0.31%). The date regression does not reproduce
+on this tier; event name remains a reproducible regression. 25k pending.
+
+539224d and d50cd05 strict gates 48310596233 and 48310783149 passed;
+independent and paired decoder suites outstanding.
+
+5aa728c adds scoped lazy dictionary predicate memo for single
+text leaves and their negation (white, black, event, site, round;
+ID projection only). Reuses canonical Needle and Unicode folding,
+same native encoding policy, unknown missing remains nonselecting,
+invalid encountered names return the canonical undecodable error.
+Does not inspect unused names or marked-deleted rows, no speculative
+body I/O. Memo capped at 1 MiB by entry count, falls back to direct
+evaluation when admission/allocation fails. Reference test compares
+all five fields, exact/prefix/contains, five inputs and both polarities
+over independent geometry, per row, with a body-access panic guard.
+Strict 48312026272 and targeted 30-pair batched metadata benchmark
+48312027711 against d50cd05 submitted. No new performance claim.
+Remaining gates: independent full-scale qualification, legacy
+regressions, actual final dependency release, and clean-room review.
