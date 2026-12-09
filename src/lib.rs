@@ -99,3 +99,6 @@ mod si5_tests {
         result.unwrap();
     }
 }
+
+#[allow(dead_code)]
+mod generation;
