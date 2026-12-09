@@ -12,3 +12,10 @@ publish = false
 gigachess = "=0.4.1"
 chessdb = { git = "https://github.com/itshak/chessdb.git", rev = "ceba817d82c8b5b15bfef8b033f418e3141cc4a5" }
 chessdb-exec = { git = "https://github.com/itshak/chessdb.git", rev = "ceba817d82c8b5b15bfef8b033f418e3141cc4a5" }
+
+# Match CBVault's cross-crate release optimization. Preserve panic semantics.
+# This affects binaries/examples built at this workspace root; downstream
+# applications select their own final-link optimization profile.
+[profile.release]
+lto = "fat"
+codegen-units = 1
