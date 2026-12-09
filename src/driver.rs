@@ -1357,6 +1357,7 @@ mod tests {
         raw.game.header.tags.insert("ANNOTATOR".into(), "".into());
         let mut absent = game();
         absent.attributes.source = Some("".into());
+        absent.game.header.tags.insert("Sourcz".into(), "".into());
         let mut invalid = game();
         invalid.attributes.source = Some("badx".into());
         let cancel = Cancel::default();
@@ -1371,6 +1372,13 @@ mod tests {
         let mut bytes = std::fs::read(&sg).unwrap();
         let at = bytes.windows(4).position(|b| b == b"badx").unwrap();
         bytes[at + 3] = 0xff;
+        let at = bytes
+            .windows(13)
+            .position(|b| b == b"Source\x06Legacy")
+            .unwrap();
+        bytes[at..at + 6].copy_from_slice(b"sOuRcE");
+        let at = bytes.windows(7).position(|b| b == b"Sourcz\x00").unwrap();
+        bytes[at + 5] = b'e';
         std::fs::write(&sg, bytes).unwrap();
         let limits = source::Limits {
             index_bytes: 1 << 20,
@@ -1457,7 +1465,7 @@ mod tests {
                         } else {
                             assert_eq!(actual, Ok(truth));
                         }
-                        assert!(matches!(s.query_count(&q), Err(_)));
+                        assert!(s.query_count(&q).is_err());
                     }
                 }
                 assert!(!r.game.header.tags.keys().any(
