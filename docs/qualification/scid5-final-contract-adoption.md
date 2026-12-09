@@ -681,3 +681,45 @@ Strict 48312026272 and targeted 30-pair batched metadata benchmark
 48312027711 against d50cd05 submitted. No new performance claim.
 Remaining gates: independent full-scale qualification, legacy
 regressions, actual final dependency release, and clean-room review.
+
+### Phase 1 continuation — policy disposition and generation boundary
+
+Adaptive I/O 20a79db completed both tiers, byte fingerprints exact.
+25k fixed/adaptive/positional medians ms: stride 1
+10.9503/10.9738/16.3149; stride 4 3.2527/3.2348/4.3864; stride 16
+1.3208/1.4163/1.1501; stride 64 0.8204/0.3681/0.2788; stride 256
+0.6670/0.0907/0.0620; stride 1024 0.5719/0.0232/0.0157.
+End-to-end 25k 48308444310 all ten fingerprints match; paired
+exact -1.62%, opening count -0.77%, stats -0.33%, opening first
+-0.05%, metadata -1.18%, exact first +0.61%, date +4.35%,
+event date +2.49%, Elo +4.27%, date opening +0.39%.
+Decision: do not adopt adaptive I/O as default. Preserve both
+diagnostics as evidence for genuinely selective future workloads.
+No blanket waiver of small regressions.
+
+539224d rich 48310595404 completed: header +0.295%, fast +0.859%,
+owned +0.255%, tree +0.549%, exact sink parity. Typed event narrowing
+is a correctness boundary rather than a demonstrated speed improvement;
+25k and subsequent slot reuse pending. Consider separating cursor
+byte ablation and interface safety if regression reproduces.
+
+801b4cc internal generation-dispatch candidate based on 57fa222,
+not the later unqualified decoder/dictionary branches. One native
+family decision on open, one dispatch per scoped operation; all query,
+stream and opening loops remain statically specialized. Common
+experimental profiles and shared SessionCaps, bounded family-specific
+options, explicit text encoding, native snapshot/cursor and error
+semantics, reusable family-specific scratch in one internal wrapper.
+No public export, no new write support. SI5 geometry fixture and
+real authored SI4 writer fixture exercise opening, count, retrieval,
+stream and cancellation; separate native SI3 historical conformance
+retained. Independently rebuild A2 in legacy comparative query
+harness; fresh legacy writer comparison submitted. All pending.
+Legacy defaults selected for internal facade: 512 MiB index and
+256 MiB namebase; caller can override. No new memory guarantee.
+
+ForcePly ChessDB repository transfer verified via GitHub; latest
+published release still v0.2.0 (tag 42d3ff7), main b9e68bb at
+inspection. Current experimental pin ceba817 retained pending
+official release and coordinated acceptance; no speculative upgrade
+to moving main and no publication.
