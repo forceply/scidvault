@@ -634,14 +634,11 @@ impl PieceLists {
         self.slots[sq.index()] = 255;
         Ok(())
     }
-    fn relocate(&mut self, c: usize, from: Square, to: Square) -> Result<()> {
-        let i = self.slot(c, from)?;
-        self.squares[c][i] = to.0;
-        self.slots[from.index()] = 255;
-        self.slots[to.index()] = i as u8;
-        Ok(())
-    }
     fn apply(&mut self, event: MoveEvent) -> Result<()> {
+        self.apply_with_slot(event, None)
+    }
+    #[inline]
+    fn apply_with_slot(&mut self, event: MoveEvent, decoded: Option<usize>) -> Result<()> {
         let c = color_index(event.side);
         if let MoveAction::Piece {
             from,
@@ -651,25 +648,34 @@ impl PieceLists {
             ..
         } = event.action
         {
+            let i = match decoded {
+                Some(i) => {
+                    // This index has already passed PieceLists::get in
+                    // decode_move, for the exact same pre-move state.
+                    debug_assert_eq!(self.get(c, i), Ok(from));
+                    debug_assert_eq!(self.slot(c, from), Ok(i));
+                    i
+                }
+                None => self.slot(c, from)?,
+            };
             if let Some(v) = captured {
                 self.remove(1 - c, v.square)?;
             }
             if let Some(r) = castle_rook {
-                // Resolve both slots before changing either square. Chess960
-                // can swap origins or leave one of the pieces stationary.
-                let king_slot = self.slot(c, from)?;
                 let rook_slot = self.slot(c, r.from)?;
-                if king_slot == rook_slot || to == r.to {
+                if i == rook_slot || to == r.to {
                     return Err(Error::InvalidMove);
                 }
                 self.slots[from.index()] = 255;
                 self.slots[r.from.index()] = 255;
-                self.squares[c][king_slot] = to.0;
+                self.squares[c][i] = to.0;
                 self.squares[c][rook_slot] = r.to.0;
-                self.slots[to.index()] = king_slot as u8;
+                self.slots[to.index()] = i as u8;
                 self.slots[r.to.index()] = rook_slot as u8;
             } else {
-                self.relocate(c, from, to)?;
+                self.squares[c][i] = to.0;
+                self.slots[from.index()] = 255;
+                self.slots[to.index()] = i as u8;
             }
         }
         Ok(())
@@ -1375,7 +1381,13 @@ fn scan_control<'a, const SI5: bool, const CHECK: bool, const PREFIX: bool, cons
                     current.board.play_fast(word)
                 }
                 .map_err(|_| Error::InvalidMove)?;
-                current.lists.apply(event)?;
+                if SI5 {
+                    current
+                        .lists
+                        .apply_with_slot(event, Some(usize::from(byte >> 4)))?;
+                } else {
+                    current.lists.apply(event)?;
+                }
                 current.ply = current.ply.checked_add(1).ok_or(Error::ResourceLimit)?;
                 emit!(Event::Move {
                     word,
