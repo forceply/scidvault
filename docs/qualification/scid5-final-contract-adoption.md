@@ -450,3 +450,41 @@ admission. Hosted 48301993076 rotates worker order across six workloads
 annotation/position) with serial output equality and independent native
 physical and owned corpus parity. Strict 48301994767 pending.
 This is within-Rust scaling, not a single-threaded C++ comparison.
+
+### Phase 1 continuation — prepared 25k, parallel rich and borrowed moves2
+
+Prepared query 48298395490 completed both tiers, all ten exact output
+fingerprints matched. 25k exact count 109.341 -> 6.234ms (paired -94.31%),
+opening count 117.079 -> 7.266ms (-93.79%), statistics 117.386 ->
+7.449ms (-93.64%), opening first 0.417 -> 0.105ms (-75.00%),
+exact first 0.417 -> 0.114ms (-72.59%), date-filtered opening
+117.028 -> 7.264ms (-93.81%). Preparation median 112.103308ms,
+25,000 certified, 3,128 retained bitmap bytes only. Amortization
+roughly two full counts for the measured target. Explicit preparation,
+not cold-search performance; no C++ query equivalence claim.
+842e870 strict, six-platform runtime and independent legacy conformance
+passed. Full final-scale and merged-candidate qualification pending.
+
+d4bbbe8 strict 48301994767 passed. Rich parallel workload 48301993076
+passed serial parity for every sample. Four available CPUs; median ms
+for 1/2/4/8 workers:
+exact 17.345/8.625/7.049/10.167;
+all variations 26.159/13.162/10.861/12.941;
+material 16.722/8.554/6.965/8.919;
+persistence 25.644/12.920/10.641/12.824;
+annotation 30.021/15.198/12.499/14.617;
+combined 30.189/15.201/12.497/14.581.
+Do not automatically oversubscribe; 25k job pending.
+
+79bb74d adds an internal, explicitly mainline-only borrowed moves2
+projection with reusable scratch. Complete checked physical replay
+and structural annotation attachment validation retained; metadata/text
+materialization, logical annotation constraints, and owned alternative
+construction are deliberately not promised. No stale-cache board
+escapes; start is the original fully initialized Board. Geometry tests
+compare every borrowed move word and initial board to owned retrieval
+in both traversal orders, check cancellation and malformed suffixes.
+Hosted same-binary alternating diagnostic compares exact start Board96
+and mainline move-word digest, count and timing, not equal full-game
+materialization scope or C++ performance. No speedup claim until
+benchmark and strict qualification complete.
