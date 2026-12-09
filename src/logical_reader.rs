@@ -273,13 +273,14 @@ fn project_native<const SI5: bool, R: RowFacts, N: NameFacts>(
     let mut lines = vec![Line::default()];
     // The native modulo count is a bounded allocation hint, never an
     // authority for traversal or output. Actual length comes from decoding.
-    if SI5 {
-        let hint = usize::from(h.reported_plies()).min(body.len());
-        lines[0]
-            .moves
-            .try_reserve_exact(hint)
-            .map_err(|_| Error::ResourceLimit)?;
-    }
+    let hint = usize::from(h.reported_plies()).min(body.len());
+    // The legacy count is modulo 1024. It is a capacity hint only;
+    // cap the up-front reserve, preserving fallible growth thereafter.
+    let hint = if SI5 { hint } else { hint.min(1023) };
+    lines[0]
+        .moves
+        .try_reserve_exact(hint)
+        .map_err(|_| Error::ResourceLimit)?;
     scratch.comments.clear();
     scratch.initials.clear();
     let comments = &mut scratch.comments;

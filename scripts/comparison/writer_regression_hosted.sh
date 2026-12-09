@@ -16,6 +16,7 @@ git -C "$work/scid" checkout --detach FETCH_HEAD
 cmake -S "$work/scid" -B "$work/build" -DCMAKE_BUILD_TYPE=Release -DCMAKE_INTERPROCEDURAL_OPTIMIZATION_RELEASE=OFF
 cmake --build "$work/build" --target scid --parallel 2
 CARGO_TARGET_DIR="$work/base-target" cargo build --release --locked --manifest-path "$work/base/Cargo.toml" --example native_copy_bench
+CARGO_TARGET_DIR="$work/control-target" cargo build --release --locked --manifest-path "$work/base/Cargo.toml" --example native_copy_bench
 CARGO_TARGET_DIR="$work/candidate-target" cargo build --release --locked --example native_copy_bench
 python3 -m venv "$work/venv"
 py="$work/venv/bin/python"
@@ -31,5 +32,5 @@ for label in plain rich; do
   sha256sum "$work/$label.pgn" | sed "s|$work/||" > "evidence/$label-input.sha256"
   "$work/build/scid" scripts/conformance/oracle.tcl create "$work/$label.pgn" "$work/$label.si4" > "evidence/$label-import.txt"
   test "$(tail -1 "evidence/$label-import.txt")" = "$count"
-  "$py" scripts/comparison/writer_regression.py --source "$work/$label.si4" --count "$count" --baseline "$work/base-target/release/examples/native_copy_bench" --candidate "$work/candidate-target/release/examples/native_copy_bench" --output "evidence/$label-paired.json"
+  "$py" scripts/comparison/writer_regression.py --source "$work/$label.si4" --count "$count" --baseline "$work/base-target/release/examples/native_copy_bench" --baseline-control "$work/control-target/release/examples/native_copy_bench" --candidate "$work/candidate-target/release/examples/native_copy_bench" --output "evidence/$label-paired.json"
 done

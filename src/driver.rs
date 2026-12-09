@@ -978,6 +978,7 @@ impl Session<'_> {
         query: &Query,
         target: &query::ExactPosition,
         start: usize,
+        window_bytes: usize,
         mut visit: impl FnMut(query::ExplorerRow, HeaderView<'_>) -> Result<bool>,
     ) -> Result<()> {
         self.cancel.check()?;
@@ -988,7 +989,7 @@ impl Session<'_> {
         let mut scratch = crate::codec::Scratch::default();
         let stopped = || self.cancel.check().is_err();
         let cancel = Cancellation(Some(&stopped));
-        let mut reader = self.source.sequential(1 << 20).map_err(source_error)?;
+        let mut reader = self.source.sequential(window_bytes).map_err(source_error)?;
         self.visit_opening_candidates(query, start, cancel, |i, h| {
             if let Some((bits, probe)) = certified
                 && bits.excludes(i, h, probe)
@@ -1024,7 +1025,7 @@ impl OpeningStatistics for Session<'_> {
         let mut continuations =
             std::collections::BTreeMap::<Option<u16>, query::ExplorerStats>::new();
         let mut total = 0u64;
-        self.visit_opening(&selection, target, 0, |row, header| {
+        self.visit_opening(&selection, target, 0, 1 << 20, |row, header| {
             continuations
                 .entry(row.next)
                 .or_default()
@@ -1085,7 +1086,7 @@ impl OpeningRows for Session<'_> {
         if query.sort() != Sort::Id {
             let mut ranked =
                 crate::ranking::Ranked::new(self.snapshot, query, request, Some(target))?;
-            self.visit_opening(query, target, 0, |row, header| {
+            self.visit_opening(query, target, 0, 1 << 20, |row, header| {
                 if request.is_count_only() {
                     ranked.count()?;
                 } else {
@@ -1118,7 +1119,14 @@ impl OpeningRows for Session<'_> {
             .map_err(|_| Error::ResourceLimit)?;
         let mut total = 0u64;
         let mut more = false;
-        self.visit_opening(query, target, start, |row, header| {
+        // Small, count-free ID pages do not need a full MiB prefetch.
+        // Keep the full traversal policy for counted and ranked requests.
+        let window_bytes = if !request.wants_total() && request.limit() <= 64 {
+            128 << 10
+        } else {
+            1 << 20
+        };
+        self.visit_opening(query, target, start, window_bytes, |row, _header| {
             if request.wants_total() {
                 total += 1;
             }
@@ -1129,7 +1137,7 @@ impl OpeningRows for Session<'_> {
                 more = true;
                 return Ok(request.wants_total());
             }
-            keys.push(Sort::Id.key(row.id, &header)?);
+            keys.push(query::SortKey::by_id(row.id));
             rows.push(row);
             Ok(true)
         })?;

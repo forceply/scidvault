@@ -25,13 +25,14 @@ def main():
     p.add_argument("--source", type=Path, required=True)
     p.add_argument("--count", type=int, required=True)
     p.add_argument("--baseline", type=Path, required=True)
+    p.add_argument("--baseline-control", type=Path)
     p.add_argument("--candidate", type=Path, required=True)
     p.add_argument("--output", type=Path, required=True)
     p.add_argument("--pairs", type=int, default=30)
     a = p.parse_args()
     assert a.pairs >= 30
     source = a.source.resolve()
-    binaries = {"A": a.baseline.resolve(), "A2": a.baseline.resolve(),
+    binaries = {"A": a.baseline.resolve(), "A2": (a.baseline_control or a.baseline).resolve(),
                 "B": a.candidate.resolve()}
     before = members(source)
     expected = None
