@@ -1391,8 +1391,75 @@ mod tests {
                 (3, Fact::Undecodable, Fact::Missing),
             ] {
                 let r = s.read_record(GameId(id), &mut scratch)?.record;
-                assert_eq!(r.text(TextField::Source), source);
-                assert_eq!(r.text(TextField::Annotator), annotator);
+                chessdb_conformance::check_owned_supplemental_text(&r, source, annotator).unwrap();
+                // The reference metadata engine observes the same typed facts.
+                // Header-only native queries still reject unsupported fields.
+                struct OwnedCaps;
+                impl query::Capabilities for OwnedCaps {
+                    fn field(&self, _: chessdb::metadata::Field) -> bool {
+                        true
+                    }
+                    fn eligibility(&self, _: query::Eligibility) -> bool {
+                        true
+                    }
+                    fn sort(&self, _: query::Sort) -> bool {
+                        true
+                    }
+                    fn projection(&self, _: query::Projection) -> bool {
+                        true
+                    }
+                    fn record_atom(&self, a: &RecordAtom) -> bool {
+                        matches!(a, RecordAtom::Metadata(_))
+                    }
+                }
+                for (field, expected) in [
+                    (TextField::Source, source),
+                    (TextField::Annotator, annotator),
+                ] {
+                    use chessdb::{metadata::Field, query::Truth};
+                    let f = Field::Text(field);
+                    let text = Expr::atom(RecordAtom::Metadata(query::MetadataAtom::Text {
+                        field,
+                        mode: chessdb::text::TextMatch::Exact,
+                        value: match expected {
+                            Fact::Value(v) => v.into(),
+                            _ => "nonempty".into(),
+                        },
+                    }));
+                    let presence =
+                        Expr::atom(RecordAtom::Metadata(query::MetadataAtom::Present(f)));
+                    let absence = Expr::atom(RecordAtom::Metadata(query::MetadataAtom::Missing(f)));
+                    let mut buf = String::new();
+                    for (expr, truth) in [
+                        (
+                            text.clone(),
+                            match expected {
+                                Fact::Value(_) => Truth::Yes,
+                                _ => Truth::Unknown,
+                            },
+                        ),
+                        (
+                            text.negate(),
+                            match expected {
+                                Fact::Value(_) => Truth::No,
+                                _ => Truth::Unknown,
+                            },
+                        ),
+                        (presence, Truth::known(matches!(expected, Fact::Value(_)))),
+                        (absence, Truth::known(matches!(expected, Fact::Missing))),
+                    ] {
+                        let q = Query::new(expr);
+                        let plan =
+                            chessdb_exec::query::CompiledMetadata::new(&q, &OwnedCaps).unwrap();
+                        let actual = plan.evaluate(&r, &mut buf);
+                        if expected == Fact::Undecodable {
+                            assert!(matches!(actual, Err(query::QueryError::Undecodable(_))));
+                        } else {
+                            assert_eq!(actual, Ok(truth));
+                        }
+                        assert!(matches!(s.query_count(&q), Err(_)));
+                    }
+                }
                 assert!(!r.game.header.tags.keys().any(
                     |k| k.eq_ignore_ascii_case("source") || k.eq_ignore_ascii_case("annotator")
                 ));
@@ -1430,9 +1497,12 @@ mod tests {
             copy.read(&cancel, |cs| {
                 for (i, expected) in records[..3].iter().enumerate() {
                     let r = cs.read_record(GameId(i as u64), &mut scratch)?.record;
-                    for field in [TextField::Source, TextField::Annotator] {
-                        assert_eq!(r.text(field), expected.text(field));
-                    }
+                    chessdb_conformance::check_owned_supplemental_text(
+                        &r,
+                        expected.text(TextField::Source),
+                        expected.text(TextField::Annotator),
+                    )
+                    .unwrap();
                     assert_eq!(r.game.header.tags, expected.game.header.tags);
                 }
                 Ok(())
