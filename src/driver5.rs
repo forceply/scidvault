@@ -1226,6 +1226,222 @@ mod tests {
         }
     }
 
+    // Review-only, hand-authored SI5 records. Expected IDs and branch paths
+    // follow from the chess moves below, not a second native executor.
+    #[test]
+    fn independent_si5_semantic_acceptance_fixture() {
+        use chessdb::{
+            Fragment, Man, MoveNumbering,
+            material::{Count, MaterialCondition},
+            metadata::{DateRange, PartialDate},
+            query::{
+                BoardAtom, ExactPosition, Expr, FragmentCondition, MetadataAtom, PositionSearch,
+                Projection, RecordAtom, VariationScope, Window,
+            },
+        };
+        use gigachess::{Board, Color, Role};
+        let (_temp, path) = Temp::fixture();
+        // 0: e4 (d4 d5 (c5)) e5 (d5 exd5).
+        // 1: e4 d5 exd5. 2: empty game. 3: deleted duplicate of 1.
+        let bodies: [&[u8]; 4] = [
+            &[
+                0, 0, 0xcf, 13, 0xbf, 0xbf, 13, 0xaf, 14, 14, 0xcf, 13, 0xbf, 0xc0, 14, 15,
+            ],
+            &[0, 0, 0xcf, 0xbf, 0xc0, 15],
+            &[0, 0, 15],
+            &[0, 0, 0xcf, 0xbf, 0xc0, 15],
+        ];
+        let mut index = Vec::new();
+        let mut game = Vec::new();
+        let start_material = codec::logical_writer::material(&Board::startpos());
+        for (i, body) in bodies.iter().enumerate() {
+            let mut home = [0; 8];
+            home[0] = [0xb3, 0xb4, 0, 0xb4][i];
+            let row = codec::si5::Row {
+                offset: game.len() as u64,
+                length: body.len() as u32,
+                plies: [2, 3, 0, 3][i],
+                flags: if i == 3 { 8 } else { 0 },
+                dates: [if i == 2 { 2025 } else { 2000 } << 9 | 33, 0],
+                material: if i == 1 || i == 3 {
+                    start_material - 1
+                } else {
+                    start_material
+                },
+                home_count: if i == 2 { 0 } else { 2 },
+                home,
+                ..Default::default()
+            };
+            index.extend_from_slice(&row.encode().unwrap());
+            game.extend_from_slice(body);
+        }
+        fs::write(&path, index).unwrap();
+        fs::write(path.with_extension("sg5"), game).unwrap();
+        fs::write(path.with_extension("sn5"), b"\x08P\x09E\x0aS\x0bR").unwrap();
+        let cancel = Cancel::default();
+        let db = open(&path, &cancel).unwrap();
+        db.read(&cancel, |s| {
+            let target = |fen| ExactPosition::from_board(&gigachess::fen::parse_fen(fen).unwrap());
+            let captured = target("rnbqkbnr/ppp1pppp/8/3P4/8/8/PPPP1PPP/RNBQKBNR b KQkq - 0 2");
+            let nested = target("rnbqkbnr/pp1ppppp/8/2p5/3P4/8/PPP1PPPP/RNBQKBNR w KQkq c6 0 2");
+            let mut difference = MaterialCondition::default();
+            difference.difference = true;
+            difference.black.pawns = Some(Count::exactly(-1));
+            let mut mirrored = MaterialCondition::default();
+            mirrored.white.pawns = Some(Count::exactly(7));
+            mirrored.ignore_colours = true;
+            let mut seven = MaterialCondition::default();
+            seven.black.pawns = Some(Count::exactly(7));
+            let pawn = |square, color| (square, Man::Piece(color, Role::Pawn));
+            let mut fragment = FragmentCondition::new(Fragment {
+                men: vec![pawn(35, Color::White)],
+            });
+            fragment.alternatives = Fragment {
+                men: vec![pawn(28, Color::White), pawn(52, Color::Black)],
+            };
+            fragment.exclude = Fragment {
+                men: vec![pawn(35, Color::Black)],
+            };
+            let mut reflected = FragmentCondition::new(Fragment {
+                men: vec![pawn(36, Color::White)],
+            });
+            reflected.mirror_vertical = true;
+            let cases = [
+                (Expr::atom(BoardAtom::Exact(captured.clone())), false),
+                (Expr::atom(BoardAtom::Material(seven)), false),
+                (Expr::atom(BoardAtom::Material(difference)), false),
+                (Expr::atom(BoardAtom::Material(mirrored)), false),
+                (Expr::atom(BoardAtom::Fragment(fragment)), false),
+                (Expr::atom(BoardAtom::Fragment(reflected)), false),
+                (
+                    Expr::atom(BoardAtom::PawnMask {
+                        color: Color::Black,
+                        mask: 0x00f7000000000000,
+                    }),
+                    false,
+                ),
+                (
+                    Expr::atom(BoardAtom::RoleCount {
+                        color: Color::Black,
+                        role: Role::Pawn,
+                        min: 7,
+                        max: 7,
+                    })
+                    .and(Expr::atom(BoardAtom::RoleCount {
+                        color: Color::White,
+                        role: Role::Pawn,
+                        min: 8,
+                        max: 8,
+                    })),
+                    false,
+                ),
+                (Expr::atom(BoardAtom::Exact(nested.clone())), true),
+            ];
+            let make = |expr, scope, length, numbering| -> query::Result<Query> {
+                Ok(Query::new(Expr::atom(RecordAtom::Exists(
+                    PositionSearch::new(expr, Window::new(1, 100, length, numbering, scope)?)?,
+                ))))
+            };
+            for prepared in [false, true] {
+                if prepared {
+                    s.prepare_reachability(8)?;
+                    s.prepare_material(8)?;
+                    assert_eq!(s.reachability_info().unwrap().0, 3);
+                    assert_eq!(s.material_info().unwrap().0, 3);
+                }
+                for (expr, nested_only) in &cases {
+                    for scope in [VariationScope::Mainline, VariationScope::AllVariations] {
+                        for numbering in [MoveNumbering::Relative, MoveNumbering::Fen] {
+                            let q = make(expr.clone(), scope, 1, numbering)?;
+                            let expected = match (nested_only, scope) {
+                                (true, VariationScope::Mainline) => vec![],
+                                (true, _) => vec![GameId(0)],
+                                (false, VariationScope::Mainline) => vec![GameId(1)],
+                                (false, _) => vec![GameId(0), GameId(1)],
+                            };
+                            let page = s.page(
+                                &q,
+                                &PageRequest::new(4)?.with_total(),
+                                Cancellation::default(),
+                            )?;
+                            assert_eq!(page.ids, expected, "{q:?}");
+                            assert_eq!(page.exact_total, Some(expected.len() as u64));
+                            for workers in [1, 2, 4, 8] {
+                                assert_eq!(
+                                    s.query_count_parallel(&q, workers)?,
+                                    expected.len() as u64
+                                );
+                            }
+                        }
+                    }
+                }
+                let q = make(
+                    Expr::atom(BoardAtom::Exact(captured.clone())),
+                    VariationScope::AllVariations,
+                    2,
+                    MoveNumbering::Relative,
+                )?;
+                assert_eq!(s.query_count(&q)?, 0);
+                let q = make(
+                    Expr::atom(BoardAtom::Exact(captured.clone())),
+                    VariationScope::AllVariations,
+                    1,
+                    MoveNumbering::Relative,
+                )?
+                .with_projection(Projection::AllWitnesses);
+                let branch = s
+                    .record_witnesses(GameId(0), &q, Cancellation::default())?
+                    .unwrap();
+                assert_eq!(branch.len(), 1);
+                assert_eq!(branch[0].variation, [1, 0]);
+                assert_eq!(branch[0].ply, 3);
+                assert_eq!(branch[0].next, None);
+                let main = s
+                    .record_witnesses(GameId(1), &q, Cancellation::default())?
+                    .unwrap();
+                assert_eq!(main.len(), 1);
+                assert!(main[0].variation.is_empty());
+                assert_eq!(main[0].ply, 3);
+                assert!(
+                    s.record_witnesses(GameId(3), &q, Cancellation::default())?
+                        .is_none()
+                );
+                let q = make(
+                    Expr::atom(BoardAtom::Exact(nested.clone())),
+                    VariationScope::AllVariations,
+                    1,
+                    MoveNumbering::Relative,
+                )?
+                .with_projection(Projection::AllWitnesses);
+                let witness = s
+                    .record_witnesses(GameId(0), &q, Cancellation::default())?
+                    .unwrap();
+                assert_eq!(witness.len(), 1);
+                assert_eq!(witness[0].variation, [0, 0, 1, 0]);
+                assert_eq!(witness[0].ply, 2);
+                let year = PartialDate {
+                    year: 2000,
+                    month: None,
+                    day: None,
+                };
+                let date = Query::new(Expr::atom(RecordAtom::Metadata(MetadataAtom::Date(
+                    DateRange {
+                        from: Some(year),
+                        to: Some(year),
+                    },
+                ))));
+                assert_eq!(s.opening_count(&date, &captured)?, 1);
+                let rows = s.opening_rows(&date, &captured, &PageRequest::new(4)?.with_total())?;
+                assert_eq!(rows.rows.len(), 1);
+                assert_eq!(rows.rows[0].id, GameId(1));
+                assert_eq!(rows.rows[0].next, None);
+                assert_eq!(s.opening_statistics(&date, &captured)?.total, 1);
+            }
+            Ok(())
+        })
+        .unwrap();
+    }
+
     #[test]
     fn date_opening_count_matches_existing_rows_and_statistics() {
         use chessdb::{
