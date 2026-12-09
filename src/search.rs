@@ -127,7 +127,11 @@ impl NumericRange {
     }
     #[inline]
     fn evaluate(self, view: &impl MetadataView) -> chessdb::query::Result<Truth> {
-        match view.rating(self.side, chessdb::metadata::RatingKind::ELO) {
+        self.evaluate_fact(view.rating(self.side, chessdb::metadata::RatingKind::ELO))
+    }
+    #[inline]
+    fn evaluate_fact(self, fact: Fact<u32>) -> chessdb::query::Result<Truth> {
+        match fact {
             Fact::Value(v) => Ok(Truth::known(
                 self.min.is_none_or(|n| v >= n) && self.max.is_none_or(|n| v <= n),
             )),
@@ -153,6 +157,53 @@ fn evaluate_elo(
         None => Truth::Yes,
     };
     Ok(first == Truth::Yes && second == Truth::Yes)
+}
+/// Scalar Elo specialization reuses the canonical native rating decoder.
+/// No name directory or generic replay executor is needed for these leaves.
+#[derive(Clone, Copy)]
+pub(crate) struct EloSelection {
+    first: NumericRange,
+    second: Option<NumericRange>,
+}
+impl EloSelection {
+    pub fn compile_validated(query: &Query) -> Option<Self> {
+        if query.projection() != Projection::Ids {
+            return None;
+        }
+        match query.expression() {
+            Expr::All(v) if v.len() == 2 => Some(Self {
+                first: NumericRange::from_atom(&v[0])?,
+                second: Some(NumericRange::from_atom(&v[1])?),
+            }),
+            e => Some(Self {
+                first: NumericRange::from_atom(e)?,
+                second: None,
+            }),
+        }
+    }
+    #[inline]
+    pub fn evaluate(self, row: impl RowFacts) -> chessdb::query::Result<bool> {
+        if row.flags() & 8 != 0 {
+            return Ok(false);
+        }
+        let (w, b) = row.rating_words();
+        let test = |r: NumericRange| {
+            let word = match r.side {
+                chessdb::metadata::PlayerSide::White => w,
+                chessdb::metadata::PlayerSide::Black => b,
+            };
+            r.evaluate_fact(crate::metadata_projection::elo(word))
+        };
+        let first = test(self.first)?;
+        if first == Truth::No {
+            return Ok(false);
+        }
+        let second = match self.second {
+            Some(r) => test(r)?,
+            None => Truth::Yes,
+        };
+        Ok(first == Truth::Yes && second == Truth::Yes)
+    }
 }
 /// Native date selection: load only the packed field, and use the shared
 /// single-validation calendar primitive. No metadata view or replay plan

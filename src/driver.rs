@@ -742,8 +742,15 @@ impl QueryPages for Session<'_> {
             .reachability
             .get()
             .and_then(|bits| plan.exact_probe().map(|probe| (bits, probe)));
-        // Native ordered selection, bounded file window, lazy body loading.
-        let mut reader = self.source.sequential(1 << 20).map_err(source_error)?;
+        // Small ID pages share the bounded first-page I/O policy with
+        // opening rows. Full scans, ranked and counted queries keep 1MiB.
+        let window_bytes =
+            if query.sort() == Sort::Id && !request.wants_total() && request.limit() <= 64 {
+                128 << 10
+            } else {
+                1 << 20
+            };
+        let mut reader = self.source.sequential(window_bytes).map_err(source_error)?;
         let mut prefix = crate::codec::Scratch::default();
         self.ordered(query, request, cancel, |i| {
             let h = self.source.header(i).ok_or(Error::NotFound)?;

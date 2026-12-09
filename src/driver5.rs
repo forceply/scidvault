@@ -694,6 +694,24 @@ impl Session5<'_> {
         )
     }
     #[inline(never)]
+    fn elo_page(
+        &self,
+        query: &Query,
+        request: &PageRequest,
+        cancel: Cancellation<'_>,
+        elo: search::EloSelection,
+    ) -> Result<Page> {
+        ordered_page(
+            self.snapshot,
+            query,
+            request,
+            self.source.len(),
+            cancel,
+            |i| Ok(elo.evaluate(self.source.row(i).ok_or(Error::NotFound)?)?),
+            |i, sort| Ok(sort.key(GameId(i as u64), &self.header(GameId(i as u64))?)?),
+        )
+    }
+    #[inline(never)]
     fn dictionary_page(
         &self,
         query: &Query,
@@ -732,6 +750,9 @@ impl QueryPages for Session5<'_> {
         query::validate_capabilities(query, &self.capabilities())?;
         if let Some(date) = search::DateSelection::compile_validated(query)? {
             return self.date_page(query, request, cancel, date);
+        }
+        if let Some(elo) = search::EloSelection::compile_validated(query) {
+            return self.elo_page(query, request, cancel, elo);
         }
         if let Some(result) = self.dictionary_page(query, request, cancel)? {
             return Ok(result);
@@ -1156,6 +1177,65 @@ mod tests {
         }
     }
 
+    #[test]
+    fn scalar_elo_selection_matches_reference() {
+        use chessdb::{
+            metadata::{PlayerSide, RatingKind},
+            query::{Expr, MetadataAtom, RecordAtom},
+        };
+        let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("scripts/scid5/fixtures/geometry-48130628491/geometry.si5");
+        let cancel = Cancel::default();
+        let db = open(&path, &cancel).unwrap();
+        db.read(&cancel, |s| {
+            for (min, max) in [
+                (None, None),
+                (Some(0), Some(0)),
+                (Some(1800), Some(2400)),
+                (Some(3000), None),
+                (None, Some(4000)),
+            ] {
+                let atom = |side| {
+                    Expr::atom(RecordAtom::Metadata(MetadataAtom::Rating {
+                        side,
+                        kind: RatingKind::ELO,
+                        min,
+                        max,
+                    }))
+                };
+                for expr in [
+                    atom(PlayerSide::White),
+                    atom(PlayerSide::Black),
+                    Expr::All(vec![atom(PlayerSide::White), atom(PlayerSide::Black)]),
+                ] {
+                    let q = Query::new(expr);
+                    let plan = search::compile_reference(&q)?;
+                    let mut reference = search::Executor::shared(&plan);
+                    let native = search::EloSelection::compile_validated(&q).unwrap();
+                    for i in 0..s.source.len() {
+                        let id = GameId(i as u64);
+                        let h = s.header(id)?;
+                        let expected = reference
+                            .evaluate5(
+                                id,
+                                &h,
+                                s.source.encoding(),
+                                || panic!("metadata must not read body"),
+                                Cancellation::default(),
+                            )
+                            .map(|v| v.0);
+                        assert_eq!(
+                            native.evaluate(h.row()),
+                            expected,
+                            "rating query {q:?} record {i}"
+                        );
+                    }
+                }
+            }
+            Ok(())
+        })
+        .unwrap();
+    }
     #[test]
     fn dictionary_text_selection_matches_reference() {
         use chessdb::{

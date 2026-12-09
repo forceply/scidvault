@@ -215,6 +215,11 @@ impl<'a> IndexRecord<'a> {
         bytes
     }
     #[inline]
+    pub fn event_id(self) -> u32 {
+        let p = self.base();
+        ((u32::from(self.bytes[p + 5]) & 0xe0) << 11) | u32::from(be_u16(&self.bytes[p + 6..p + 8]))
+    }
+    #[inline]
     pub fn name_ids(self) -> [u32; 5] {
         let p = self.base();
         let w = u32::from(self.bytes[p]);
@@ -222,7 +227,7 @@ impl<'a> IndexRecord<'a> {
         [
             ((w & 0xf0) << 12) | u32::from(be_u16(&self.bytes[p + 1..p + 3])),
             ((w & 0x0f) << 16) | u32::from(be_u16(&self.bytes[p + 3..p + 5])),
-            ((h & 0xe0) << 11) | u32::from(be_u16(&self.bytes[p + 6..p + 8])),
+            self.event_id(),
             ((h & 0x1c) << 14) | u32::from(be_u16(&self.bytes[p + 8..p + 10])),
             ((h & 0x03) << 16) | u32::from(be_u16(&self.bytes[p + 10..p + 12])),
         ]

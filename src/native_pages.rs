@@ -240,6 +240,7 @@ impl<'s, 'data> HeaderEngine<'s, 'data> {
                 postings::resolve_cancelable(self.names, 1, value, TextMatch::Exact, cancel)?
             && ids.len() <= 1
         {
+            let count = self.names.count(1);
             let mut total = 0u64;
             let target = ids.first().copied();
             let mut valid = true;
@@ -252,8 +253,8 @@ impl<'s, 'data> HeaderEngine<'s, 'data> {
                 if h.flags() & 8 != 0 {
                     continue;
                 }
-                let id = h.name_ids()[2];
-                if id as usize >= self.names.count(1) {
+                let id = h.event_id();
+                if id as usize >= count {
                     valid = false;
                     break;
                 }

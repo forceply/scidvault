@@ -254,7 +254,7 @@ fn date(raw: u32) -> Fact<PartialDate> {
     )
 }
 #[inline]
-fn elo(word: u16) -> Fact<u32> {
+pub(crate) fn elo(word: u16) -> Fact<u32> {
     // Physical rating code 0 is Elo; codes 1..6 are other known
     // systems. Retain exact malformed-value and unknown-code semantics.
     let value = word & 0xfff;
