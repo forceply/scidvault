@@ -72,6 +72,16 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     drop(source);
     let cancel = Cancel::default();
     let db = driver5::Database5::open(&path, limits, codec::TextEncoding::Utf8, &cancel)?;
+    let prepared = std::env::args_os().skip(2).any(|s| s == "--prepared");
+    let mut preparation = None;
+    if prepared {
+        let t = Instant::now();
+        let info = db.read(&cancel, |s| {
+            s.prepare_reachability(1 << 20)?;
+            Ok(s.reachability_info().expect("successful preparation"))
+        })?;
+        preparation = Some((t.elapsed().as_nanos(), info.0, info.1));
+    }
     let target = ExactPosition::from_board(&gigachess::fen::parse_fen(
         "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
     )?);
@@ -161,8 +171,16 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let digest = signature.bytes().fold(0xcbf29ce484222325u64, |h, b| {
         (h ^ u64::from(b)).wrapping_mul(0x100000001b3)
     });
+    let preparation_json = preparation.map_or_else(
+        || "null".to_owned(),
+        |(elapsed, certified, bytes)| {
+            format!(
+                "{{\"elapsed_ns\":{elapsed},\"certified\":{certified},\"retained_bytes\":{bytes}}}"
+            )
+        },
+    );
     println!(
-        "{{\"digest\":{digest},\"matches\":{exact},\"event_count\":{event_count},\"exact_count_ns\":{exact_ns},\"opening_count_ns\":{opening_ns},\"opening_statistics_ns\":{stats_ns},\"opening_first_ns\":{rows_ns},\"metadata_count_ns\":{event_ns},\"exact_first_ns\":{first_ns},\"date_count_ns\":{dates_ns},\"event_date_count_ns\":{event_dates_ns},\"elo_count_ns\":{elos_ns},\"date_opening_count_ns\":{date_opening_ns}}}"
+        "{{\"digest\":{digest},\"matches\":{exact},\"event_count\":{event_count},\"exact_count_ns\":{exact_ns},\"opening_count_ns\":{opening_ns},\"opening_statistics_ns\":{stats_ns},\"opening_first_ns\":{rows_ns},\"metadata_count_ns\":{event_ns},\"exact_first_ns\":{first_ns},\"date_count_ns\":{dates_ns},\"event_date_count_ns\":{event_dates_ns},\"elo_count_ns\":{elos_ns},\"date_opening_count_ns\":{date_opening_ns},\"preparation\":{preparation_json}}}"
     );
     Ok(())
 }

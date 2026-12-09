@@ -6,7 +6,7 @@ tier="${1:?tier}"
 mode="${2:?core, cpp or alternatives}"
 samples="${3:?sample count}"
 case "$tier" in 1000|25000|100000|1000000|rich) ;; *) exit 2;; esac
-case "$mode" in core|alternatives|cpp|query) ;; *) exit 2;; esac
+case "$mode" in core|alternatives|cpp|query|prepared-query) ;; *) exit 2;; esac
 work="$(mktemp -d "${RUNNER_TEMP:?}/si5-native-baseline.XXXXXX")"
 cleanup() {
     if [[ -d "$work/pinned" ]]; then git worktree remove --force "$work/pinned" || true; fi
@@ -39,7 +39,7 @@ target_link_libraries(scid_native_bench PRIVATE polyglot ${CMAKE_THREAD_LIBS_INI
 set_property(TARGET scid_native_bench PROPERTY INTERPROCEDURAL_OPTIMIZATION_RELEASE True)
 CMAKE
 cmake -S "$work/scid" -B "$work/build" -DCMAKE_BUILD_TYPE=Release
-if [[ "$mode" == query ]]; then
+if [[ "$mode" == query || "$mode" == prepared-query ]]; then
     cmake --build "$work/build" --target scid --parallel 2
     bench=scid5_query_bench
     test -n "${SCID5_BASELINE_REVISION:-}"
@@ -56,7 +56,7 @@ if [[ -n "${SCID5_BASELINE_REVISION:-}" ]]; then
     test "$(git rev-parse FETCH_HEAD)" = "$rev"
     git worktree add --detach "$work/pinned" "$rev"
     printf '%s\n' "$rev" > evidence/pinned-baseline-revision.txt
-    if [[ "$mode" == query ]]; then
+    if [[ "$mode" == query || "$mode" == prepared-query ]]; then
         # Exact identical diagnostic source across all three native arms.
         cp "examples/$bench.rs" "$work/pinned/examples/$bench.rs"
         sha256sum "examples/$bench.rs" > evidence/query-harness.sha256
@@ -97,12 +97,16 @@ if [[ "$tier" == rich ]]; then extra=(); fi
 sha256sum -c "$work/before.sha256"
 rm "$work/input.pgn" "$work/oracle.pgn"
 
-if [[ "$mode" == query ]]; then
+if [[ "$mode" == query || "$mode" == prepared-query ]]; then
+    query_args=()
+    if [[ "$mode" == prepared-query ]]; then
+        query_args=(--candidate-arg=--prepared)
+    fi
     "$py" scripts/scale/paired_sessions.py --database "$db" \
         --baseline "$work/A-target/release/examples/$bench" \
         --baseline-control "$work/A2-target/release/examples/$bench" \
         --candidate "$root/target/release/examples/$bench" \
-        --output evidence/query-paired.json --pairs "$samples"
+        --output evidence/query-paired.json --pairs "$samples" "${query_args[@]}"
     sha256sum -c "$work/before.sha256"
     exit 0
 fi

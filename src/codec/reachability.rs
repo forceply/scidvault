@@ -214,6 +214,45 @@ mod tests {
     use super::*;
     use crate::codec::Index;
     #[test]
+    fn si5_summary_certification_admits_only_verified_standard_rows() {
+        let mut bits = Certified::new(3, 8).unwrap();
+        let mut scratch = Scratch::default();
+        let mut row = si5::Row {
+            length: 4,
+            ..Default::default()
+        };
+        let mut encoded = row.encode().unwrap();
+        let start = Probe::new(&ExactPosition::from_board(&Board::startpos()));
+        let body = [0, 0, 0xcf, 15];
+        let index = si5::Index::parse(&encoded).unwrap();
+        bits.verify_variant::<true>(0, index.view(0).unwrap(), &body, false, &mut scratch, None)
+            .unwrap();
+        assert!(!bits.contains(0));
+        let mut board = Board::startpos();
+        board
+            .play(gigachess::Move::quiet(
+                gigachess::Square(12),
+                gigachess::Square(28),
+            ))
+            .unwrap();
+        let removed = 0xffffu16 & !mask(&board);
+        assert_eq!(removed.count_ones(), 1);
+        row.home_count = 1;
+        row.home[0] = (removed.trailing_zeros() as u8) << 4;
+        encoded = row.encode().unwrap();
+        let index = si5::Index::parse(&encoded).unwrap();
+        let header = index.view(0).unwrap();
+        bits.verify_variant::<true>(1, header, &body, false, &mut scratch, None)
+            .unwrap();
+        assert!(bits.contains(1));
+        assert_eq!(bits.membership(1, header, start), Some(true));
+        assert!(
+            bits.verify_variant::<true>(2, header, &body[..3], false, &mut scratch, None)
+                .is_err()
+        );
+        assert!(!bits.contains(2));
+    }
+    #[test]
     fn certification_rejects_wrong_summary_and_bad_body() {
         let mut raw = vec![0u8; 229];
         raw[..8].copy_from_slice(b"Scid.si\0");
