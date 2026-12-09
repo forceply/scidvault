@@ -1041,7 +1041,7 @@ impl OpeningCount for Session<'_> {
                     if certified.is_some_and(|(bits, _)| bits.contains(i)) {
                         search::native_exact_certified(body, target, &mut scratch, cancel)?
                     } else {
-                        search::native_exact_body(body, target, &mut scratch, cancel)?
+                        crate::opening::membership(body, target, &mut scratch, cancel)?
                     }
                 }
             };

@@ -61,6 +61,20 @@ impl Selection {
         }
     }
 }
+/// Count-only membership retains opening-specific error context while
+/// using the same full-validation replay as an unbounded exact query.
+pub(crate) fn membership(
+    body: &[u8],
+    target: &ExactPosition,
+    scratch: &mut codec::Scratch,
+    cancel: Cancellation<'_>,
+) -> Result<bool> {
+    search::native_exact_body(body, target, scratch, cancel).map_err(|error| match error {
+        QueryError::Undecodable(_) => QueryError::Undecodable("SCID game"),
+        other => other,
+    })
+}
+
 pub(crate) fn first(
     id: GameId,
     body: &[u8],
@@ -160,8 +174,7 @@ mod tests {
                 &[0, 0, 0xcf],
                 &[0, 0, 0xcf, 13, 0xbf, 15],
             ] {
-                let count =
-                    search::native_exact_body(body, &target, &mut scratch, Cancellation::default());
+                let count = membership(body, &target, &mut scratch, Cancellation::default());
                 let row = first(
                     GameId(0),
                     body,
