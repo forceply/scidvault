@@ -509,6 +509,28 @@ impl<'a> Cursor<'a> {
     fn byte(&mut self) -> Result<u8> {
         Ok(self.take(1)?[0])
     }
+    /// Look ahead only across the physical suffix attached to the current
+    /// move. A NAG owns its following byte, even when that byte is 13.
+    /// This is a state-retention hint, never a substitute for decoding:
+    /// malformed/truncated suffixes are still rejected by the real parser.
+    #[inline]
+    fn followed_by_variation(&self) -> bool {
+        let mut rest = &self.bytes[self.pos..];
+        while let Some(&byte) = rest.first() {
+            match byte {
+                13 => return true,
+                11 => {
+                    let Some(tail) = rest.get(2..) else {
+                        return false;
+                    };
+                    rest = tail;
+                }
+                12 => rest = &rest[1..],
+                _ => return false,
+            }
+        }
+        false
+    }
     fn uint(&mut self, n: usize) -> Result<u32> {
         Ok(self
             .take(n)?
@@ -1254,7 +1276,16 @@ fn scan_control<'a, const SI5: bool, const CHECK: bool, const PREFIX: bool, cons
                 let word = decode_move(&current.board, &current.lists, byte, &mut c)?;
                 let event =
                     MoveEvent::from_validated(&current.board, word).ok_or(Error::InvalidMove)?;
-                let before = current;
+                let before = current.board;
+                // A variation can only start after a move's annotation
+                // suffix. For projection-only replay retain the full
+                // parent state only when that suffix leads to a branch.
+                // Full-cache/query traversal retains its established path.
+                parent = if CACHES || c.followed_by_variation() {
+                    Some(current)
+                } else {
+                    None
+                };
                 if CACHES {
                     current.board.play(word)
                 } else {
@@ -1263,13 +1294,12 @@ fn scan_control<'a, const SI5: bool, const CHECK: bool, const PREFIX: bool, cons
                 .map_err(|_| Error::InvalidMove)?;
                 current.lists.apply(event)?;
                 current.ply = current.ply.checked_add(1).ok_or(Error::ResourceLimit)?;
-                parent = Some(before);
                 emit!(Event::Move {
                     word,
                     ply: current.ply,
                     depth: scratch.stack.len(),
                     board: &current.board,
-                    before: &before.board,
+                    before: &before,
                     facts: event,
                 });
             }
@@ -1730,6 +1760,22 @@ fn be_u32(bytes: &[u8]) -> u32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn variation_retention_hint_consumes_nag_payloads_and_comments() {
+        for (bytes, expected) in [
+            (&[13][..], true),
+            (&[11, 13, 12, 13][..], true),
+            (&[11, 13, 12, 15][..], false),
+            (&[12, 12, 13][..], true),
+            (&[11][..], false),
+            (&[14, 13][..], false),
+            (&[15, 13][..], false),
+            (&[][..], false),
+        ] {
+            assert_eq!(Cursor { bytes, pos: 0 }.followed_by_variation(), expected);
+        }
+    }
     fn record(moves: &[u8]) -> Vec<u8> {
         let mut out = vec![0, 0];
         out.extend_from_slice(moves);
