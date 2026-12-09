@@ -2,7 +2,14 @@
 
 Native SCID database interoperability for Rust and the ChessDB ecosystem, maintained by ForcePly.
 
-**Status: implementation and qualification — no driver or format support released yet.**
+**Status: implementation and qualification — no published package yet.**
+
+The proposed 0.1.0 scope is native SCID3/4 reading and fresh SCID4
+creation. Existing-database mutation, compaction and SCID5 are not
+0.1.0 release promises. SCID5 read development belongs to 0.2.0.
+The current source remains non-publishable until the exact published
+ChessDB 0.3.0 and GigaChess 0.4.2 dependencies, native format scope and
+cross-platform package gates are qualified.
 
 See the [v0.1 pre-integration acceptance dossier](docs/qualification/v0.1-preintegration.md), [pre-release readiness](docs/qualification/pre-chessdb-release.md), [performance evidence](docs/qualification/cross-library-performance-ledger.md), and [private local qualification](docs/qualification/private-local.md).
 
