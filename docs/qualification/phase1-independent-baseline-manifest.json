@@ -1,0 +1,1752 @@
+{
+  "schema": "scidvault.phase1.independent-acceptance.v1",
+  "created_utc": "2026-12-09T19:52:06.286094+00:00",
+  "verdict": "APPROVED — PHASE 1 READY TO FREEZE.",
+  "accepted_production_commit": "03f8f2bf7d82db36fa444190055e47f9a6a9e9e1",
+  "accepted_production_tree": "5e0c04073744c895be03dde5f771998581b87154",
+  "independent_test_commit": "d2faaaa3fdd63e8b457964b8a25115a7a5aaac98",
+  "independent_test_tree": "9622a415d4e71fb1f2b65b0874f4959df18d98e1",
+  "independent_test_delta": "316 additions exclusively inside src/driver5.rs test module; production and lock identical",
+  "implementation_evidence_commit": "59a500a470f9559fd6e6d7559f862d1b271f0bdb",
+  "original_candidate_tag": {
+    "name": "phase1-freeze-candidate-20261209",
+    "object": "e075ec3aff788f93e56f14d84c3b8f3f96263fe7",
+    "peeled_commit": "4ce11174ba358ebaa87556e4e4f687baff32349c",
+    "unchanged": true
+  },
+  "cargo_lock_sha256": "9f1a2632270bdb88afdb122606ae1333f6844dc355418f70f43de4c6da462b45",
+  "lock_packages": [
+    {
+      "name": "arrayvec",
+      "version": "0.7.9",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "checksum": "47a64a0fd06e123e9e3cf3ad01432af17dcab8185e8023edcf184fe696f9675d"
+    },
+    {
+      "name": "chessdb",
+      "version": "0.2.1",
+      "source": "git+https://github.com/itshak/chessdb.git?rev=ceba817d82c8b5b15bfef8b033f418e3141cc4a5#ceba817d82c8b5b15bfef8b033f418e3141cc4a5",
+      "dependencies": [
+        "gigachess",
+        "unicode-normalization"
+      ]
+    },
+    {
+      "name": "chessdb-exec",
+      "version": "0.2.1",
+      "source": "git+https://github.com/itshak/chessdb.git?rev=ceba817d82c8b5b15bfef8b033f418e3141cc4a5#ceba817d82c8b5b15bfef8b033f418e3141cc4a5",
+      "dependencies": [
+        "chessdb",
+        "gigachess"
+      ]
+    },
+    {
+      "name": "crossbeam-deque",
+      "version": "0.8.8",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "checksum": "622f3fc73690be383c7214310406f28a90e6edeadc3cea882f9d71e495b9711a",
+      "dependencies": [
+        "crossbeam-epoch",
+        "crossbeam-utils"
+      ]
+    },
+    {
+      "name": "crossbeam-epoch",
+      "version": "0.9.21",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "checksum": "dc74980687109a3b14c72fd458107bf0baa1da1a1a805e178d15501ba9b86d9d",
+      "dependencies": [
+        "crossbeam-utils"
+      ]
+    },
+    {
+      "name": "crossbeam-utils",
+      "version": "0.8.23",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "checksum": "a31eee39dddec8330830986fcd7625edb5a24ec90ea038215273bbc3adb08ac6"
+    },
+    {
+      "name": "either",
+      "version": "1.19.0",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "checksum": "0e9c71c2167ca323c882b99918929403426e2373ea17242ff5653e0d5e1058be"
+    },
+    {
+      "name": "gigachess",
+      "version": "0.4.1",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "checksum": "c23f788e7b4e46b74d3bf1f23523b36b2322b2c737de8dcc42822e2ba9fbf2fa",
+      "dependencies": [
+        "arrayvec",
+        "rayon"
+      ]
+    },
+    {
+      "name": "rayon",
+      "version": "1.12.0",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "checksum": "fb39b166781f92d482534ef4b4b1b2568f42613b53e5b6c160e24cfbfa30926d",
+      "dependencies": [
+        "either",
+        "rayon-core"
+      ]
+    },
+    {
+      "name": "rayon-core",
+      "version": "1.13.0",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "checksum": "22e18b0f0062d30d4230b2e85ff77fdfe4326feb054b9783a3460d8435c8ab91",
+      "dependencies": [
+        "crossbeam-deque",
+        "crossbeam-utils"
+      ]
+    },
+    {
+      "name": "scidvault",
+      "version": "0.1.0",
+      "dependencies": [
+        "chessdb",
+        "chessdb-exec",
+        "gigachess"
+      ]
+    },
+    {
+      "name": "tinyvec",
+      "version": "1.13.3",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "checksum": "fd3ca314f692efd6c868f8408f53fe444634a845f96c028b97d35f6a1f79f0ee"
+    },
+    {
+      "name": "unicode-normalization",
+      "version": "0.1.26",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "checksum": "75cd3fb03d5288b3ba9a1ee103ac7e9cbb59f0b03d64f8ddfcc04dd42758a85d",
+      "dependencies": [
+        "tinyvec"
+      ]
+    }
+  ],
+  "toolchain": {
+    "rustc": "1.97.1 (8bab26f4f68e0e26f0bb7960be334d5b520ea452)",
+    "cargo": "1.97.1 (c980f4866)",
+    "minimum_rust": "1.88",
+    "benchmark_profile": "fat LTO, codegen-units=1"
+  },
+  "hosted_runs": [
+    {
+      "id": 48361058770,
+      "name": "Rust correctness and lint",
+      "head_sha": "03f8f2bf7d82db36fa444190055e47f9a6a9e9e1",
+      "path": ".github/workflows/rust-checks.yml",
+      "status": "completed",
+      "conclusion": "success",
+      "run_attempt": 1,
+      "html_url": "https://github.com/forceply/scidvault/actions/runs/48361058770"
+    },
+    {
+      "id": 48361057625,
+      "name": "SCID5 native C++ and independent reader baseline",
+      "head_sha": "03f8f2bf7d82db36fa444190055e47f9a6a9e9e1",
+      "path": ".github/workflows/scid5-native-baseline.yml",
+      "status": "completed",
+      "conclusion": "success",
+      "run_attempt": 1,
+      "html_url": "https://github.com/forceply/scidvault/actions/runs/48361057625"
+    },
+    {
+      "id": 48361064660,
+      "name": "SCID5 native C++ and independent reader baseline",
+      "head_sha": "03f8f2bf7d82db36fa444190055e47f9a6a9e9e1",
+      "path": ".github/workflows/scid5-native-baseline.yml",
+      "status": "completed",
+      "conclusion": "success",
+      "run_attempt": 2,
+      "html_url": "https://github.com/forceply/scidvault/actions/runs/48361064660"
+    },
+    {
+      "id": 48361058660,
+      "name": "Comparative native SCID diagnostics",
+      "head_sha": "03f8f2bf7d82db36fa444190055e47f9a6a9e9e1",
+      "path": ".github/workflows/comparative-native.yml",
+      "status": "completed",
+      "conclusion": "success",
+      "run_attempt": 1,
+      "html_url": "https://github.com/forceply/scidvault/actions/runs/48361058660"
+    },
+    {
+      "id": 48361058954,
+      "name": "Independent SCID reader and physical writer conformance",
+      "head_sha": "03f8f2bf7d82db36fa444190055e47f9a6a9e9e1",
+      "path": ".github/workflows/independent-conformance.yml",
+      "status": "completed",
+      "conclusion": "success",
+      "run_attempt": 1,
+      "html_url": "https://github.com/forceply/scidvault/actions/runs/48361058954"
+    },
+    {
+      "id": 48361058966,
+      "name": "Proposed ChessDB metadata projection",
+      "head_sha": "03f8f2bf7d82db36fa444190055e47f9a6a9e9e1",
+      "path": ".github/workflows/metadata-projection.yml",
+      "status": "completed",
+      "conclusion": "success",
+      "run_attempt": 1,
+      "html_url": "https://github.com/forceply/scidvault/actions/runs/48361058966"
+    },
+    {
+      "id": 48361058799,
+      "name": "Historical SCID3 independent conformance",
+      "head_sha": "03f8f2bf7d82db36fa444190055e47f9a6a9e9e1",
+      "path": ".github/workflows/historical-scid3.yml",
+      "status": "completed",
+      "conclusion": "success",
+      "run_attempt": 1,
+      "html_url": "https://github.com/forceply/scidvault/actions/runs/48361058799"
+    },
+    {
+      "id": 48361058840,
+      "name": "Native physical codec runtime",
+      "head_sha": "03f8f2bf7d82db36fa444190055e47f9a6a9e9e1",
+      "path": ".github/workflows/native-codec-runtime.yml",
+      "status": "completed",
+      "conclusion": "success",
+      "run_attempt": 1,
+      "html_url": "https://github.com/forceply/scidvault/actions/runs/48361058840"
+    },
+    {
+      "id": 48389597186,
+      "name": "Rust correctness and lint",
+      "head_sha": "d2faaaa3fdd63e8b457964b8a25115a7a5aaac98",
+      "path": ".github/workflows/rust-checks.yml",
+      "status": "completed",
+      "conclusion": "success",
+      "run_attempt": 1,
+      "html_url": "https://github.com/forceply/scidvault/actions/runs/48389597186"
+    },
+    {
+      "id": 48389597366,
+      "name": "Proposed ChessDB metadata projection",
+      "head_sha": "d2faaaa3fdd63e8b457964b8a25115a7a5aaac98",
+      "path": ".github/workflows/metadata-projection.yml",
+      "status": "completed",
+      "conclusion": "success",
+      "run_attempt": 1,
+      "html_url": "https://github.com/forceply/scidvault/actions/runs/48389597366"
+    },
+    {
+      "id": 48389597111,
+      "name": "Historical SCID3 independent conformance",
+      "head_sha": "d2faaaa3fdd63e8b457964b8a25115a7a5aaac98",
+      "path": ".github/workflows/historical-scid3.yml",
+      "status": "completed",
+      "conclusion": "success",
+      "run_attempt": 1,
+      "html_url": "https://github.com/forceply/scidvault/actions/runs/48389597111"
+    },
+    {
+      "id": 48389597125,
+      "name": "Independent SCID reader and physical writer conformance",
+      "head_sha": "d2faaaa3fdd63e8b457964b8a25115a7a5aaac98",
+      "path": ".github/workflows/independent-conformance.yml",
+      "status": "in_progress",
+      "conclusion": null,
+      "run_attempt": 1,
+      "html_url": "https://github.com/forceply/scidvault/actions/runs/48389597125"
+    },
+    {
+      "id": 48389597110,
+      "name": "Native physical codec runtime",
+      "head_sha": "d2faaaa3fdd63e8b457964b8a25115a7a5aaac98",
+      "path": ".github/workflows/native-codec-runtime.yml",
+      "status": "in_progress",
+      "conclusion": null,
+      "run_attempt": 1,
+      "html_url": "https://github.com/forceply/scidvault/actions/runs/48389597110"
+    },
+    {
+      "id": 48353010199,
+      "name": "SCID5 bounded exhaustive native capacity",
+      "head_sha": "4ce11174ba358ebaa87556e4e4f687baff32349c",
+      "path": ".github/workflows/scid5-capacity-native.yml",
+      "status": "completed",
+      "conclusion": "success",
+      "run_attempt": 1,
+      "html_url": "https://github.com/forceply/scidvault/actions/runs/48353010199"
+    },
+    {
+      "id": 48337039816,
+      "name": "SCID5 native C++ and independent reader baseline",
+      "head_sha": "f724b6a51f0406374ca8ac2ca2bf27bb82ec82dd",
+      "path": ".github/workflows/scid5-native-baseline.yml",
+      "status": "completed",
+      "conclusion": "success",
+      "run_attempt": 1,
+      "html_url": "https://github.com/forceply/scidvault/actions/runs/48337039816"
+    },
+    {
+      "id": 48324590900,
+      "name": "Independent native writer regression",
+      "head_sha": "f724b6a51f0406374ca8ac2ca2bf27bb82ec82dd",
+      "path": ".github/workflows/native-writer-regression.yml",
+      "status": "completed",
+      "conclusion": "success",
+      "run_attempt": 1,
+      "html_url": "https://github.com/forceply/scidvault/actions/runs/48324590900"
+    },
+    {
+      "id": 48342358372,
+      "name": "Comparative native SCID diagnostics",
+      "head_sha": "970dd6a8c4bf3ceb5c2326786a72f3f907ebef75",
+      "path": ".github/workflows/comparative-native.yml",
+      "status": "completed",
+      "conclusion": "success",
+      "run_attempt": 1,
+      "html_url": "https://github.com/forceply/scidvault/actions/runs/48342358372"
+    },
+    {
+      "id": 48354627754,
+      "name": "Rust correctness and lint",
+      "head_sha": "242644eeed9275cbb7308c798769b5db369c65e2",
+      "path": ".github/workflows/rust-checks.yml",
+      "status": "completed",
+      "conclusion": "success",
+      "run_attempt": 1,
+      "html_url": "https://github.com/forceply/scidvault/actions/runs/48354627754"
+    },
+    {
+      "id": 48354627726,
+      "name": "Native physical codec runtime",
+      "head_sha": "242644eeed9275cbb7308c798769b5db369c65e2",
+      "path": ".github/workflows/native-codec-runtime.yml",
+      "status": "completed",
+      "conclusion": "success",
+      "run_attempt": 1,
+      "html_url": "https://github.com/forceply/scidvault/actions/runs/48354627726"
+    },
+    {
+      "id": 48354627531,
+      "name": "SCID5 native C++ and independent reader baseline",
+      "head_sha": "242644eeed9275cbb7308c798769b5db369c65e2",
+      "path": ".github/workflows/scid5-native-baseline.yml",
+      "status": "completed",
+      "conclusion": "success",
+      "run_attempt": 1,
+      "html_url": "https://github.com/forceply/scidvault/actions/runs/48354627531"
+    },
+    {
+      "id": 48354632937,
+      "name": "SCID5 native C++ and independent reader baseline",
+      "head_sha": "242644eeed9275cbb7308c798769b5db369c65e2",
+      "path": ".github/workflows/scid5-native-baseline.yml",
+      "status": "completed",
+      "conclusion": "success",
+      "run_attempt": 1,
+      "html_url": "https://github.com/forceply/scidvault/actions/runs/48354632937"
+    },
+    {
+      "id": 48352988326,
+      "name": "SCID5 native C++ and independent reader baseline",
+      "head_sha": "4ce11174ba358ebaa87556e4e4f687baff32349c",
+      "path": ".github/workflows/scid5-native-baseline.yml",
+      "status": "completed",
+      "conclusion": "success",
+      "run_attempt": 1,
+      "html_url": "https://github.com/forceply/scidvault/actions/runs/48352988326"
+    },
+    {
+      "id": 48352996315,
+      "name": "SCID5 native C++ and independent reader baseline",
+      "head_sha": "4ce11174ba358ebaa87556e4e4f687baff32349c",
+      "path": ".github/workflows/scid5-native-baseline.yml",
+      "status": "completed",
+      "conclusion": "success",
+      "run_attempt": 1,
+      "html_url": "https://github.com/forceply/scidvault/actions/runs/48352996315"
+    },
+    {
+      "id": 48324724857,
+      "name": "SCID5 bounded exhaustive native capacity",
+      "head_sha": "f724b6a51f0406374ca8ac2ca2bf27bb82ec82dd",
+      "path": ".github/workflows/scid5-capacity-native.yml",
+      "status": "completed",
+      "conclusion": "success",
+      "run_attempt": 1,
+      "html_url": "https://github.com/forceply/scidvault/actions/runs/48324724857"
+    }
+  ],
+  "evidence_scope": {
+    "capacity": "4ce1117; later production delta confined to query count and opening code",
+    "cpp": "f724b6a; comparative scope, not identical validation or materialization",
+    "legacy_writer": "earlier qualified source f724b6a; no writer changes in later correction",
+    "legacy_query": "earlier 970dd6a; final comparative workflow also passed at accepted production revision",
+    "strict_independent_tests": "d2faaaa; test-only descendant",
+    "rich_query_rerun": "48361064660 attempt 2; both initially unfavorable timings reversed; no reproducible regression established"
+  },
+  "artifact_ids": {
+    "rich_query_attempt_1": 16311299732,
+    "rich_query_attempt_2": 16327995190,
+    "dense_query_attempt_1": 16313777297
+  },
+  "receipts_relative_to_review_evidence": {
+    "48337039816/scid5-native-baseline-1000-cpp/binaries.sha256": {
+      "sha256": "6b62f078a009306a2f934b00f4070fc3e92a0706f8711283544b24a05e21a5ee",
+      "bytes": 291,
+      "content": "8208a1dd8688bc9dab8e567667e781d750f8f3a45f74203e6899cf64bb000eff  /home/runner/work/scidvault/scidvault/target/release/examples/scid5_native_baseline\n3c8bdb5a5f974a26e2e1f73f7675949a0ab82453e162e185f2daf9f76d9ffe24  /home/runner/work/_temp/si5-native-baseline.Gwz3YY/build/scid_native_bench\n"
+    },
+    "48337039816/scid5-native-baseline-1000-cpp/environment.txt": {
+      "sha256": "fd4c00e5be0a44ed67710c0cbb02b785fc63502b56def577d672b15459b4cfde",
+      "bytes": 4223
+    },
+    "48337039816/scid5-native-baseline-1000-cpp/fast-mainline.json": {
+      "sha256": "462d33cda8cb406123c4479bebddad226a48355a5b2028ab6787099268b009c3",
+      "bytes": 55055
+    },
+    "48337039816/scid5-native-baseline-1000-cpp/header.json": {
+      "sha256": "2e80dcc1930cac09453fb8629c6d46a046613464def08e67d5f414b497699c7a",
+      "bytes": 53934
+    },
+    "48337039816/scid5-native-baseline-1000-cpp/input-projection.json": {
+      "sha256": "28becbd964bcdf8a6e533e46a21a548aad5e21e9f10690441ee568ebd80e96da",
+      "bytes": 198
+    },
+    "48337039816/scid5-native-baseline-1000-cpp/mainline.json": {
+      "sha256": "3cd728ff6aba4632a9dc5ddd74e0dec51aad45787e66202d6fac702596a62a10",
+      "bytes": 55157
+    },
+    "48337039816/scid5-native-baseline-1000-cpp/native-sizes.txt": {
+      "sha256": "695f755bcb22da6fb17ac498c26ba28f02644d1a5fb0e3de8d6eee8f7ed8d8eb",
+      "bytes": 220
+    },
+    "48337039816/scid5-native-baseline-1000-cpp/optional-binaries.sha256": {
+      "sha256": "b512c9b48b081d6e88ca23191843984c9e8d6ffa3a60f07fefcfc8f14a039671",
+      "bytes": 265,
+      "content": "3c898a4a74ec0eff040622128d5903fae9ac36ac590c6d9c9d4350622439d87c  /home/runner/work/_temp/si5-native-baseline.Gwz3YY/qt-bench\n8ef6f4ae964dd5b0d6fda1ec3e340971bed0a5affe93900172efb3436174cff6  /home/runner/work/_temp/si5-native-baseline.Gwz3YY/qt-build/libQtScid.so\n"
+    },
+    "48337039816/scid5-native-baseline-1000-cpp/owned-parity.json": {
+      "sha256": "f1eb651606aa697889dc90bb578f8ea4ffa591fdc80eb27ad59c45e957d4d8e3",
+      "bytes": 341
+    },
+    "48337039816/scid5-native-baseline-1000-cpp/physical-parity.json": {
+      "sha256": "b46f10f7125de7d9d35e2a9d73200d7c51a9c21967049af260c777b570ab270c",
+      "bytes": 296
+    },
+    "48337039816/scid5-native-baseline-1000-cpp/pinned-baseline-revision.txt": {
+      "sha256": "eb341702bb6d6e771763401e4d4a6b517b2534a9caa662320f9cc4b1e4513c3c",
+      "bytes": 41,
+      "content": "f098d24320f717ac2e50bc290f86f2dd2c5c5c60\n"
+    },
+    "48337039816/scid5-native-baseline-1000-cpp/pinned-binaries.sha256": {
+      "sha256": "fc1f4fbc6e373f8c06e9e002984fdc8cf0e671770dd187faa214fb586d847ebf",
+      "bytes": 331,
+      "content": "86cc9440bc715a41938a5bfa664ee554614edf88efd2f1f9ae74a7ecd1f85dfc  /home/runner/work/_temp/si5-native-baseline.Gwz3YY/A-target/release/examples/scid5_native_baseline\n86cc9440bc715a41938a5bfa664ee554614edf88efd2f1f9ae74a7ecd1f85dfc  /home/runner/work/_temp/si5-native-baseline.Gwz3YY/A2-target/release/examples/scid5_native_baseline\n"
+    },
+    "48337039816/scid5-native-baseline-1000-cpp/reference-revisions.txt": {
+      "sha256": "710fa5e3fc294f925a9d4fa2df4dd7d956568195f6c166613501cd835f4c543a",
+      "bytes": 121,
+      "content": "benini/scid 4a0d935680980ef135db089d7292bac18f76b1ca\ngillesmaire/mychessbaselib 99d52203848f5829fc412c61c781212ed93e1676\n"
+    },
+    "48337039816/scid5-native-baseline-1000-cpp/scidvault-revision.txt": {
+      "sha256": "871d26224e996bbc22b50692e54409a5584dc4479f056dfed91839fd180c4250",
+      "bytes": 41,
+      "content": "f724b6a51f0406374ca8ac2ca2bf27bb82ec82dd\n"
+    },
+    "48337039816/scid5-native-baseline-1000-cpp/source.sha256": {
+      "sha256": "c0870b1fab121e0b5aa6e6000f7efad6a2b4551969d67e4a7d8507dbd415da74",
+      "bytes": 231,
+      "content": "ed5c4d9e6ffe91d8b75838316134d32374dba909db86ec732b82416dc172e939  corpus.si5\n68a73cb18a8c4f58faf8214fc8dca2a60725239fc4423eca60b931990f7e2232  corpus.sn5\n01eea73d8feb3b851b8a9be18a59569bddd60c99a5ad62a65154da667f22c4d3  corpus.sg5\n"
+    },
+    "48337039816/scid5-native-baseline-1000-cpp/tree.json": {
+      "sha256": "6ef79b210fe10a2a856502bb957001ef9ad559767e95078adf33c135646e1a13",
+      "bytes": 56276
+    },
+    "48337039816/scid5-native-baseline-100000-cpp/binaries.sha256": {
+      "sha256": "2d296f7fe105ea850630c87eb700f4a859f0168fd57e88a962045f3549a3f8b7",
+      "bytes": 291,
+      "content": "8208a1dd8688bc9dab8e567667e781d750f8f3a45f74203e6899cf64bb000eff  /home/runner/work/scidvault/scidvault/target/release/examples/scid5_native_baseline\n3c8bdb5a5f974a26e2e1f73f7675949a0ab82453e162e185f2daf9f76d9ffe24  /home/runner/work/_temp/si5-native-baseline.O3L7iP/build/scid_native_bench\n"
+    },
+    "48337039816/scid5-native-baseline-100000-cpp/environment.txt": {
+      "sha256": "7bbbf970b314dff62a2cbf7c4916448df8162635eca825a3883b667cc1e65ebc",
+      "bytes": 4224
+    },
+    "48337039816/scid5-native-baseline-100000-cpp/fast-mainline.json": {
+      "sha256": "2b75f27d9deedc54275dfb417288242b97118cce19efcdf5ef456631defcecaf",
+      "bytes": 56762
+    },
+    "48337039816/scid5-native-baseline-100000-cpp/header.json": {
+      "sha256": "ac76e80ed0417ce3320baa6b2b7ad20fac067a9fcf1fbcd6fee885cd61b29887",
+      "bytes": 55320
+    },
+    "48337039816/scid5-native-baseline-100000-cpp/input-projection.json": {
+      "sha256": "69adf8397584e2be11d4a2b74ca62e844bbef971a5271c7d45124a4b831bcf6c",
+      "bytes": 202
+    },
+    "48337039816/scid5-native-baseline-100000-cpp/mainline.json": {
+      "sha256": "6d0bdc78eec72a5f194c101ac463b8d868dc2e0bd5cc243ecec405b0d70921aa",
+      "bytes": 56900
+    },
+    "48337039816/scid5-native-baseline-100000-cpp/native-sizes.txt": {
+      "sha256": "2b95453764bb7421835d1d196b1e5737ea0f99cc425925b49d4d931f1bbb7e2c",
+      "bytes": 228
+    },
+    "48337039816/scid5-native-baseline-100000-cpp/optional-binaries.sha256": {
+      "sha256": "740972d8d4e32079e249c4c0a87c0a995f36994952e41d6e47cb698199796e5d",
+      "bytes": 265,
+      "content": "cafea433edfacc0f30fc08ca5a9bd9a0e3042cfb37c1835cc8f7a8664cc0c4e0  /home/runner/work/_temp/si5-native-baseline.O3L7iP/qt-bench\n8ef6f4ae964dd5b0d6fda1ec3e340971bed0a5affe93900172efb3436174cff6  /home/runner/work/_temp/si5-native-baseline.O3L7iP/qt-build/libQtScid.so\n"
+    },
+    "48337039816/scid5-native-baseline-100000-cpp/owned-parity.json": {
+      "sha256": "2ce963956b11a3018fb8c141c82b3e5a662fc6b505802bd0e2850ebfbdc8c957",
+      "bytes": 355
+    },
+    "48337039816/scid5-native-baseline-100000-cpp/physical-parity.json": {
+      "sha256": "10ccf52232e3bf4347c363d22f6e05fb09381e9add6b91d95ac0717d19b094f1",
+      "bytes": 308
+    },
+    "48337039816/scid5-native-baseline-100000-cpp/pinned-baseline-revision.txt": {
+      "sha256": "eb341702bb6d6e771763401e4d4a6b517b2534a9caa662320f9cc4b1e4513c3c",
+      "bytes": 41,
+      "content": "f098d24320f717ac2e50bc290f86f2dd2c5c5c60\n"
+    },
+    "48337039816/scid5-native-baseline-100000-cpp/pinned-binaries.sha256": {
+      "sha256": "d89c60c8f79e2d06d4aaf45941f5f43a2225b5f789402328634d903f30284c07",
+      "bytes": 331,
+      "content": "86cc9440bc715a41938a5bfa664ee554614edf88efd2f1f9ae74a7ecd1f85dfc  /home/runner/work/_temp/si5-native-baseline.O3L7iP/A-target/release/examples/scid5_native_baseline\n86cc9440bc715a41938a5bfa664ee554614edf88efd2f1f9ae74a7ecd1f85dfc  /home/runner/work/_temp/si5-native-baseline.O3L7iP/A2-target/release/examples/scid5_native_baseline\n"
+    },
+    "48337039816/scid5-native-baseline-100000-cpp/reference-revisions.txt": {
+      "sha256": "710fa5e3fc294f925a9d4fa2df4dd7d956568195f6c166613501cd835f4c543a",
+      "bytes": 121,
+      "content": "benini/scid 4a0d935680980ef135db089d7292bac18f76b1ca\ngillesmaire/mychessbaselib 99d52203848f5829fc412c61c781212ed93e1676\n"
+    },
+    "48337039816/scid5-native-baseline-100000-cpp/scidvault-revision.txt": {
+      "sha256": "871d26224e996bbc22b50692e54409a5584dc4479f056dfed91839fd180c4250",
+      "bytes": 41,
+      "content": "f724b6a51f0406374ca8ac2ca2bf27bb82ec82dd\n"
+    },
+    "48337039816/scid5-native-baseline-100000-cpp/source.sha256": {
+      "sha256": "820a66875d5dc39f0660f0f4ec7f2f04c4306c0b07c8d816a20ee1561433c86c",
+      "bytes": 231,
+      "content": "b17c9c8f11e40d4693cce088a2ade449b957a7da71368b8dd773ec72b13ab30a  corpus.si5\n8f52c28ef4d4845669a339fe8741af3b0238ef9ebbc745dfb00592e431ab13bc  corpus.sn5\nfc526f55a10a718bc69c7765b44324bb106bfb9b7ba5e10cbaca909db09a399e  corpus.sg5\n"
+    },
+    "48337039816/scid5-native-baseline-100000-cpp/tree.json": {
+      "sha256": "4c6a11d4a5ea24ca8896a099e999a945166053e27ea88cd50d5856788ed3cceb",
+      "bytes": 58595
+    },
+    "48337039816/scid5-native-baseline-1000000-cpp/binaries.sha256": {
+      "sha256": "fcf86944f5cd103f691e5022c0a9978015e742728a0caf3fff503d738884c362",
+      "bytes": 291,
+      "content": "8208a1dd8688bc9dab8e567667e781d750f8f3a45f74203e6899cf64bb000eff  /home/runner/work/scidvault/scidvault/target/release/examples/scid5_native_baseline\n3c8bdb5a5f974a26e2e1f73f7675949a0ab82453e162e185f2daf9f76d9ffe24  /home/runner/work/_temp/si5-native-baseline.Y0Vvz6/build/scid_native_bench\n"
+    },
+    "48337039816/scid5-native-baseline-1000000-cpp/environment.txt": {
+      "sha256": "24aba8a41928d5a0b715ffdd222318dd50d53f8b5405fbbce900cb381c7e4916",
+      "bytes": 4373
+    },
+    "48337039816/scid5-native-baseline-1000000-cpp/fast-mainline.json": {
+      "sha256": "bfe35808426fafdced97e707c666e6db1d7280247b776d482ed88b15c339b626",
+      "bytes": 16107
+    },
+    "48337039816/scid5-native-baseline-1000000-cpp/header.json": {
+      "sha256": "802317f9968545b4492d32fc7b7b6c29ee8ab4a8be9914ede6732cfdabbec890",
+      "bytes": 15689
+    },
+    "48337039816/scid5-native-baseline-1000000-cpp/input-projection.json": {
+      "sha256": "b276f892d7d765ca51fd042f721fb4200d82ef2a786b4741c11b77edf361d864",
+      "bytes": 205
+    },
+    "48337039816/scid5-native-baseline-1000000-cpp/mainline.json": {
+      "sha256": "63c74c7365f78c2f70214285129dd267ba12068dbd1b4bbec2936136e5160d3e",
+      "bytes": 16099
+    },
+    "48337039816/scid5-native-baseline-1000000-cpp/native-sizes.txt": {
+      "sha256": "14719c98507c1562ececab9afbb494b56a2850477f8c214bf4f4d113d2237da0",
+      "bytes": 232
+    },
+    "48337039816/scid5-native-baseline-1000000-cpp/optional-binaries.sha256": {
+      "sha256": "d7b6d2d69c8c49173297d2fe4ae54bf9f66274b3d0f7cce7c30f343d7e7b8c13",
+      "bytes": 265,
+      "content": "b01810a1a42f760b296c49fae2fe341c4532ec7d2a465bca662e273a7cb2aa28  /home/runner/work/_temp/si5-native-baseline.Y0Vvz6/qt-bench\n8ef6f4ae964dd5b0d6fda1ec3e340971bed0a5affe93900172efb3436174cff6  /home/runner/work/_temp/si5-native-baseline.Y0Vvz6/qt-build/libQtScid.so\n"
+    },
+    "48337039816/scid5-native-baseline-1000000-cpp/owned-parity.json": {
+      "sha256": "a99b03600428d5c1a88a368857d5ab7531ecdced38c32dcb4458b2aceb5409e5",
+      "bytes": 362
+    },
+    "48337039816/scid5-native-baseline-1000000-cpp/physical-parity.json": {
+      "sha256": "54423dc61a57322e48603a1920c23f18c31606d79f0ad5c2c62bb6eee2bc5a1f",
+      "bytes": 314
+    },
+    "48337039816/scid5-native-baseline-1000000-cpp/pinned-baseline-revision.txt": {
+      "sha256": "eb341702bb6d6e771763401e4d4a6b517b2534a9caa662320f9cc4b1e4513c3c",
+      "bytes": 41,
+      "content": "f098d24320f717ac2e50bc290f86f2dd2c5c5c60\n"
+    },
+    "48337039816/scid5-native-baseline-1000000-cpp/pinned-binaries.sha256": {
+      "sha256": "aee98c01209bccf5bcf9836e873ec67421dcbc41abbfe6190babba57223d462e",
+      "bytes": 331,
+      "content": "86cc9440bc715a41938a5bfa664ee554614edf88efd2f1f9ae74a7ecd1f85dfc  /home/runner/work/_temp/si5-native-baseline.Y0Vvz6/A-target/release/examples/scid5_native_baseline\n86cc9440bc715a41938a5bfa664ee554614edf88efd2f1f9ae74a7ecd1f85dfc  /home/runner/work/_temp/si5-native-baseline.Y0Vvz6/A2-target/release/examples/scid5_native_baseline\n"
+    },
+    "48337039816/scid5-native-baseline-1000000-cpp/reference-revisions.txt": {
+      "sha256": "710fa5e3fc294f925a9d4fa2df4dd7d956568195f6c166613501cd835f4c543a",
+      "bytes": 121,
+      "content": "benini/scid 4a0d935680980ef135db089d7292bac18f76b1ca\ngillesmaire/mychessbaselib 99d52203848f5829fc412c61c781212ed93e1676\n"
+    },
+    "48337039816/scid5-native-baseline-1000000-cpp/scidvault-revision.txt": {
+      "sha256": "871d26224e996bbc22b50692e54409a5584dc4479f056dfed91839fd180c4250",
+      "bytes": 41,
+      "content": "f724b6a51f0406374ca8ac2ca2bf27bb82ec82dd\n"
+    },
+    "48337039816/scid5-native-baseline-1000000-cpp/source.sha256": {
+      "sha256": "9000b9839c15b553d6dfe6eb1ed147f1175b2f509f4d5795fe061ea3ba54af4f",
+      "bytes": 231,
+      "content": "1379da25870763e550175e23baac5cb401a43a1ff63839d9487cd551f4a37ac1  corpus.si5\n8441096e204a0347bfb03707248405958f463b3bf3613a64453c853605918cad  corpus.sn5\n33ef4e4e710709a5a90c45f5f9619ccef665e4e79a756518fe5f16e88fa3a25a  corpus.sg5\n"
+    },
+    "48337039816/scid5-native-baseline-1000000-cpp/tree.json": {
+      "sha256": "2368cd2788443a28f94da00ef1af5aae2de106af5cbcd3e7d77b69328c34a8b8",
+      "bytes": 16525
+    },
+    "48337039816/scid5-native-baseline-25000-cpp/binaries.sha256": {
+      "sha256": "c9420f701bdf0cb83bcb5aa6c5d2ce9bc979d12a27393c10db613caf77d9a0fb",
+      "bytes": 291,
+      "content": "8208a1dd8688bc9dab8e567667e781d750f8f3a45f74203e6899cf64bb000eff  /home/runner/work/scidvault/scidvault/target/release/examples/scid5_native_baseline\n3c8bdb5a5f974a26e2e1f73f7675949a0ab82453e162e185f2daf9f76d9ffe24  /home/runner/work/_temp/si5-native-baseline.lEcxhR/build/scid_native_bench\n"
+    },
+    "48337039816/scid5-native-baseline-25000-cpp/environment.txt": {
+      "sha256": "8147ea9dd7456ed226a4ed32162cfee3e34aaab5bf77a804dda73abe71fd5e98",
+      "bytes": 4428
+    },
+    "48337039816/scid5-native-baseline-25000-cpp/fast-mainline.json": {
+      "sha256": "6b89ee8e39d7f7e43450f457588b4c36a256fa4bd18d00b4b2d360baf9d90ef1",
+      "bytes": 56190
+    },
+    "48337039816/scid5-native-baseline-25000-cpp/header.json": {
+      "sha256": "0b93e88e46ad364f842d2e3b4b2c8fc16032c8a32f178e084d3d1700657b3ad1",
+      "bytes": 54927
+    },
+    "48337039816/scid5-native-baseline-25000-cpp/input-projection.json": {
+      "sha256": "f068a6d78f71f83d441ce1c657bb9d7bc6e0c553318400ddf1f56c26035b1c26",
+      "bytes": 201
+    },
+    "48337039816/scid5-native-baseline-25000-cpp/mainline.json": {
+      "sha256": "d5117cd3c7976f8940dd3217230913d0c69dc031124221363a00bc78cbfbfed9",
+      "bytes": 56279
+    },
+    "48337039816/scid5-native-baseline-25000-cpp/native-sizes.txt": {
+      "sha256": "74a629d2dfb57f05b9261033309ad58bcda0deece178f84ef404993dbd8f69c6",
+      "bytes": 228
+    },
+    "48337039816/scid5-native-baseline-25000-cpp/optional-binaries.sha256": {
+      "sha256": "3fa4044b5590c5e3230fc87178c8024aa553c1876deacac6076a72dd603e7846",
+      "bytes": 265,
+      "content": "a510f33fcf6963c6b752d67bb0cb260b3b32eddf073f33b25779127195760a4c  /home/runner/work/_temp/si5-native-baseline.lEcxhR/qt-bench\n8ef6f4ae964dd5b0d6fda1ec3e340971bed0a5affe93900172efb3436174cff6  /home/runner/work/_temp/si5-native-baseline.lEcxhR/qt-build/libQtScid.so\n"
+    },
+    "48337039816/scid5-native-baseline-25000-cpp/owned-parity.json": {
+      "sha256": "bb28042af0c0034919371b263b973ce329eac535c0a517feee482861c596fbcd",
+      "bytes": 351
+    },
+    "48337039816/scid5-native-baseline-25000-cpp/physical-parity.json": {
+      "sha256": "b2bd153cf0ef81a2c8614a2614751a45c8c74f7e26fb54276c12649ff76140eb",
+      "bytes": 305
+    },
+    "48337039816/scid5-native-baseline-25000-cpp/pinned-baseline-revision.txt": {
+      "sha256": "eb341702bb6d6e771763401e4d4a6b517b2534a9caa662320f9cc4b1e4513c3c",
+      "bytes": 41,
+      "content": "f098d24320f717ac2e50bc290f86f2dd2c5c5c60\n"
+    },
+    "48337039816/scid5-native-baseline-25000-cpp/pinned-binaries.sha256": {
+      "sha256": "0f227cbe8b8e9204584ed542bc9ca96695ae8a1b5f0183c67cfd276f138fce95",
+      "bytes": 331,
+      "content": "86cc9440bc715a41938a5bfa664ee554614edf88efd2f1f9ae74a7ecd1f85dfc  /home/runner/work/_temp/si5-native-baseline.lEcxhR/A-target/release/examples/scid5_native_baseline\n86cc9440bc715a41938a5bfa664ee554614edf88efd2f1f9ae74a7ecd1f85dfc  /home/runner/work/_temp/si5-native-baseline.lEcxhR/A2-target/release/examples/scid5_native_baseline\n"
+    },
+    "48337039816/scid5-native-baseline-25000-cpp/reference-revisions.txt": {
+      "sha256": "710fa5e3fc294f925a9d4fa2df4dd7d956568195f6c166613501cd835f4c543a",
+      "bytes": 121,
+      "content": "benini/scid 4a0d935680980ef135db089d7292bac18f76b1ca\ngillesmaire/mychessbaselib 99d52203848f5829fc412c61c781212ed93e1676\n"
+    },
+    "48337039816/scid5-native-baseline-25000-cpp/scidvault-revision.txt": {
+      "sha256": "871d26224e996bbc22b50692e54409a5584dc4479f056dfed91839fd180c4250",
+      "bytes": 41,
+      "content": "f724b6a51f0406374ca8ac2ca2bf27bb82ec82dd\n"
+    },
+    "48337039816/scid5-native-baseline-25000-cpp/source.sha256": {
+      "sha256": "428e898341f29bcb81a153627d62c95da1f3fedb8af96093c0743e9a1ed910dc",
+      "bytes": 231,
+      "content": "da5f6cdb7afadecbc23e9ec37708518b22891bba466f7d9b4c69b19d38a5fe80  corpus.si5\n33b6371e65fb01ab639fed470b00ec513577d24941210b43281f985d9fbf4576  corpus.sn5\nc5c644cd0e670a08c61c6ce7bea340673d32d852f04ca0f6e42cbae3199a0e9a  corpus.sg5\n"
+    },
+    "48337039816/scid5-native-baseline-25000-cpp/tree.json": {
+      "sha256": "d77d9a262474b9ecceb92ece7f2b1a84f8d9e388fa22b8c2b3d5f202b29032ec",
+      "bytes": 57718
+    },
+    "48337039816/scid5-native-baseline-rich-cpp/binaries.sha256": {
+      "sha256": "706f984c60c1bbe3631abedb6297188d8f1dffbde6a97e1f0d781559e70cb39b",
+      "bytes": 291,
+      "content": "8208a1dd8688bc9dab8e567667e781d750f8f3a45f74203e6899cf64bb000eff  /home/runner/work/scidvault/scidvault/target/release/examples/scid5_native_baseline\n3c8bdb5a5f974a26e2e1f73f7675949a0ab82453e162e185f2daf9f76d9ffe24  /home/runner/work/_temp/si5-native-baseline.AQuobN/build/scid_native_bench\n"
+    },
+    "48337039816/scid5-native-baseline-rich-cpp/environment.txt": {
+      "sha256": "560b91e9de1932ec3a70f2c8e721c26de2e11c5d30c06a0547a1e95435e0e163",
+      "bytes": 4473
+    },
+    "48337039816/scid5-native-baseline-rich-cpp/fast-mainline.json": {
+      "sha256": "3e5e2fef97eefffc6797fc81ecf8b4e17145ea56cc5e2b7e74140043184a2d31",
+      "bytes": 54973
+    },
+    "48337039816/scid5-native-baseline-rich-cpp/header.json": {
+      "sha256": "368febf6019c47049177e236ab7272de4095ddee907de2fc8cfad0dac335aa18",
+      "bytes": 53662
+    },
+    "48337039816/scid5-native-baseline-rich-cpp/input.sha256": {
+      "sha256": "c0e474a8f596d879fe441d34744444b57521139a310d086c262ad140ee6cf99d",
+      "bytes": 127,
+      "content": "5e1ed3eff62f66ac0cfa8020173fc5747fcefab8c83a59cf583fdb0f4a6e9fdb  /home/runner/work/_temp/si5-native-baseline.AQuobN/input.pgn\n"
+    },
+    "48337039816/scid5-native-baseline-rich-cpp/mainline.json": {
+      "sha256": "d7a5943f3d6c6d2e2fa59294a58d4a40017d2cffea614fc0e2badfd75afd3ee7",
+      "bytes": 55133
+    },
+    "48337039816/scid5-native-baseline-rich-cpp/native-sizes.txt": {
+      "sha256": "bee16ba77f073e33e6b00c7ee35bd406618bbe3d397478ca65063c7d953f2bb1",
+      "bytes": 224
+    },
+    "48337039816/scid5-native-baseline-rich-cpp/optional-binaries.sha256": {
+      "sha256": "9a4421174a5c0f06f841ab70808542791647d928ae6a2e27ab368bbe46c158de",
+      "bytes": 265,
+      "content": "c9e09c2a4fadd8f14726866da33efa47f891f69451302212dcaaba0a5dba7270  /home/runner/work/_temp/si5-native-baseline.AQuobN/qt-bench\n8ef6f4ae964dd5b0d6fda1ec3e340971bed0a5affe93900172efb3436174cff6  /home/runner/work/_temp/si5-native-baseline.AQuobN/qt-build/libQtScid.so\n"
+    },
+    "48337039816/scid5-native-baseline-rich-cpp/owned-parity.json": {
+      "sha256": "263487f035c602dfe181b422ecb3b2aabfd16e04d6280cc3df60a902b34385e0",
+      "bytes": 318
+    },
+    "48337039816/scid5-native-baseline-rich-cpp/physical-parity.json": {
+      "sha256": "4ddc04c80a383286c3c59a630eb272981ef2c31fd530da0d047d6e2b83eb850e",
+      "bytes": 276
+    },
+    "48337039816/scid5-native-baseline-rich-cpp/pinned-baseline-revision.txt": {
+      "sha256": "eb341702bb6d6e771763401e4d4a6b517b2534a9caa662320f9cc4b1e4513c3c",
+      "bytes": 41,
+      "content": "f098d24320f717ac2e50bc290f86f2dd2c5c5c60\n"
+    },
+    "48337039816/scid5-native-baseline-rich-cpp/pinned-binaries.sha256": {
+      "sha256": "e5de5c791e7e242d0f84a004e621cebb0bba4301c22622f391ad1fb25086d8f1",
+      "bytes": 331,
+      "content": "86cc9440bc715a41938a5bfa664ee554614edf88efd2f1f9ae74a7ecd1f85dfc  /home/runner/work/_temp/si5-native-baseline.AQuobN/A-target/release/examples/scid5_native_baseline\n86cc9440bc715a41938a5bfa664ee554614edf88efd2f1f9ae74a7ecd1f85dfc  /home/runner/work/_temp/si5-native-baseline.AQuobN/A2-target/release/examples/scid5_native_baseline\n"
+    },
+    "48337039816/scid5-native-baseline-rich-cpp/reference-revisions.txt": {
+      "sha256": "710fa5e3fc294f925a9d4fa2df4dd7d956568195f6c166613501cd835f4c543a",
+      "bytes": 121,
+      "content": "benini/scid 4a0d935680980ef135db089d7292bac18f76b1ca\ngillesmaire/mychessbaselib 99d52203848f5829fc412c61c781212ed93e1676\n"
+    },
+    "48337039816/scid5-native-baseline-rich-cpp/scidvault-revision.txt": {
+      "sha256": "871d26224e996bbc22b50692e54409a5584dc4479f056dfed91839fd180c4250",
+      "bytes": 41,
+      "content": "f724b6a51f0406374ca8ac2ca2bf27bb82ec82dd\n"
+    },
+    "48337039816/scid5-native-baseline-rich-cpp/source.sha256": {
+      "sha256": "7c4d42059d35c24ebb7e45e253540b669412fb8188f08bc32f35d0854283954e",
+      "bytes": 231,
+      "content": "13c33b503dc7b0cb39cf9978531a6471d19aef4687464e1350580bf3d827a884  corpus.si5\n70c27337c4ec4a786937bd0a7fd7ff4894332f1a9f36283bd6189d5a9a76f367  corpus.sn5\nbef71ca94ad2b762ebb02f5dd4199e742ea56f22b5919a71ccc10397d00a7c89  corpus.sg5\n"
+    },
+    "48337039816/scid5-native-baseline-rich-cpp/tree.json": {
+      "sha256": "cb1b3d13a39733aa8a207bbbc1f1c7e7264305c65308b2ce519bcfb3e4fbeed4",
+      "bytes": 57644
+    },
+    "48352988326/scid5-native-baseline-25000-metadata-query/environment.txt": {
+      "sha256": "80c1ed5957803ae602975800f866f1cedaf5ab80a4103e323069cc999e48f6fa",
+      "bytes": 4473
+    },
+    "48352988326/scid5-native-baseline-25000-metadata-query/input-projection.json": {
+      "sha256": "f068a6d78f71f83d441ce1c657bb9d7bc6e0c553318400ddf1f56c26035b1c26",
+      "bytes": 201
+    },
+    "48352988326/scid5-native-baseline-25000-metadata-query/native-sizes.txt": {
+      "sha256": "ff3fcf86ac7760c199e1344c109f61c9201468a71a59cc9e1fe472adf406736a",
+      "bytes": 228
+    },
+    "48352988326/scid5-native-baseline-25000-metadata-query/owned-parity.json": {
+      "sha256": "bb28042af0c0034919371b263b973ce329eac535c0a517feee482861c596fbcd",
+      "bytes": 351
+    },
+    "48352988326/scid5-native-baseline-25000-metadata-query/physical-parity.json": {
+      "sha256": "b2bd153cf0ef81a2c8614a2614751a45c8c74f7e26fb54276c12649ff76140eb",
+      "bytes": 305
+    },
+    "48352988326/scid5-native-baseline-25000-metadata-query/pinned-baseline-revision.txt": {
+      "sha256": "252d8e5ad5b4c83c8b929759c359d053866095448ab8b8dd40c26b3720d5d89c",
+      "bytes": 41,
+      "content": "842e8706805283dc5411fbd46fb6a712807bbeb5\n"
+    },
+    "48352988326/scid5-native-baseline-25000-metadata-query/pinned-binaries.sha256": {
+      "sha256": "dc1d4282b86554eb1b891f0cf1bb5dedaf22113b257c550ff3bc284c0d7f8cde",
+      "bytes": 329,
+      "content": "fbb62f42e460f9286a3f29a7220f5b9cc783f6365bf02cd8dc3004e14aa9d7e5  /home/runner/work/_temp/si5-native-baseline.Y4HTu5/A-target/release/examples/scid5_metadata_bench\nfbb62f42e460f9286a3f29a7220f5b9cc783f6365bf02cd8dc3004e14aa9d7e5  /home/runner/work/_temp/si5-native-baseline.Y4HTu5/A2-target/release/examples/scid5_metadata_bench\n"
+    },
+    "48352988326/scid5-native-baseline-25000-metadata-query/query-harness.sha256": {
+      "sha256": "4ced398c34151c473f84d4e6364af47cd3960abb74061a36712c835d9cea6932",
+      "bytes": 99,
+      "content": "31e41de2aca2915006cc115fc0db2fb8d0867e99b70c4d571891176dbeb928fb  examples/scid5_metadata_bench.rs\n"
+    },
+    "48352988326/scid5-native-baseline-25000-metadata-query/query-paired.json": {
+      "sha256": "e8ca3d383c09363e444dbe7e9715954abe46115c503662b3ae1d9c242dae565c",
+      "bytes": 32341
+    },
+    "48352988326/scid5-native-baseline-25000-metadata-query/reference-revisions.txt": {
+      "sha256": "765342d3c5fbc91b36919b0d77555ed3c2171340d2be6d18ea83fef3b241d954",
+      "bytes": 53,
+      "content": "benini/scid 4a0d935680980ef135db089d7292bac18f76b1ca\n"
+    },
+    "48352988326/scid5-native-baseline-25000-metadata-query/scidvault-revision.txt": {
+      "sha256": "feb2d8134ab6a31b97f0eb70f42b60fdc61a4412089cd4c6423c7a5a8dd66999",
+      "bytes": 41,
+      "content": "4ce11174ba358ebaa87556e4e4f687baff32349c\n"
+    },
+    "48352988326/scid5-native-baseline-25000-metadata-query/source.sha256": {
+      "sha256": "428e898341f29bcb81a153627d62c95da1f3fedb8af96093c0743e9a1ed910dc",
+      "bytes": 231,
+      "content": "da5f6cdb7afadecbc23e9ec37708518b22891bba466f7d9b4c69b19d38a5fe80  corpus.si5\n33b6371e65fb01ab639fed470b00ec513577d24941210b43281f985d9fbf4576  corpus.sn5\nc5c644cd0e670a08c61c6ce7bea340673d32d852f04ca0f6e42cbae3199a0e9a  corpus.sg5\n"
+    },
+    "48352988326/scid5-native-baseline-rich-metadata-query/environment.txt": {
+      "sha256": "bff96f93011602c6e4de571a63909f267b02df18bebe80cc392b26519b71ac86",
+      "bytes": 4428
+    },
+    "48352988326/scid5-native-baseline-rich-metadata-query/input.sha256": {
+      "sha256": "797539106e07c5bb0e33fabf19f5cd779194e3d64a82bd5ed4e11ec23a4a83b6",
+      "bytes": 127,
+      "content": "5e1ed3eff62f66ac0cfa8020173fc5747fcefab8c83a59cf583fdb0f4a6e9fdb  /home/runner/work/_temp/si5-native-baseline.totcwi/input.pgn\n"
+    },
+    "48352988326/scid5-native-baseline-rich-metadata-query/native-sizes.txt": {
+      "sha256": "d9f4556cde67bad5717c036b8c1720fde276514c2ed34b54bceeb035310880b0",
+      "bytes": 224
+    },
+    "48352988326/scid5-native-baseline-rich-metadata-query/owned-parity.json": {
+      "sha256": "263487f035c602dfe181b422ecb3b2aabfd16e04d6280cc3df60a902b34385e0",
+      "bytes": 318
+    },
+    "48352988326/scid5-native-baseline-rich-metadata-query/physical-parity.json": {
+      "sha256": "4ddc04c80a383286c3c59a630eb272981ef2c31fd530da0d047d6e2b83eb850e",
+      "bytes": 276
+    },
+    "48352988326/scid5-native-baseline-rich-metadata-query/pinned-baseline-revision.txt": {
+      "sha256": "252d8e5ad5b4c83c8b929759c359d053866095448ab8b8dd40c26b3720d5d89c",
+      "bytes": 41,
+      "content": "842e8706805283dc5411fbd46fb6a712807bbeb5\n"
+    },
+    "48352988326/scid5-native-baseline-rich-metadata-query/pinned-binaries.sha256": {
+      "sha256": "10f65bd8e859d435d4f0c213732742292a3320440282046843bf0fe504a876ec",
+      "bytes": 329,
+      "content": "fbb62f42e460f9286a3f29a7220f5b9cc783f6365bf02cd8dc3004e14aa9d7e5  /home/runner/work/_temp/si5-native-baseline.totcwi/A-target/release/examples/scid5_metadata_bench\nfbb62f42e460f9286a3f29a7220f5b9cc783f6365bf02cd8dc3004e14aa9d7e5  /home/runner/work/_temp/si5-native-baseline.totcwi/A2-target/release/examples/scid5_metadata_bench\n"
+    },
+    "48352988326/scid5-native-baseline-rich-metadata-query/query-harness.sha256": {
+      "sha256": "4ced398c34151c473f84d4e6364af47cd3960abb74061a36712c835d9cea6932",
+      "bytes": 99,
+      "content": "31e41de2aca2915006cc115fc0db2fb8d0867e99b70c4d571891176dbeb928fb  examples/scid5_metadata_bench.rs\n"
+    },
+    "48352988326/scid5-native-baseline-rich-metadata-query/query-paired.json": {
+      "sha256": "ebf0756564fa1e255783456108d2982d66ff2809bfccb47b6da1a814d5866574",
+      "bytes": 31036
+    },
+    "48352988326/scid5-native-baseline-rich-metadata-query/reference-revisions.txt": {
+      "sha256": "765342d3c5fbc91b36919b0d77555ed3c2171340d2be6d18ea83fef3b241d954",
+      "bytes": 53,
+      "content": "benini/scid 4a0d935680980ef135db089d7292bac18f76b1ca\n"
+    },
+    "48352988326/scid5-native-baseline-rich-metadata-query/scidvault-revision.txt": {
+      "sha256": "feb2d8134ab6a31b97f0eb70f42b60fdc61a4412089cd4c6423c7a5a8dd66999",
+      "bytes": 41,
+      "content": "4ce11174ba358ebaa87556e4e4f687baff32349c\n"
+    },
+    "48352988326/scid5-native-baseline-rich-metadata-query/source.sha256": {
+      "sha256": "7c4d42059d35c24ebb7e45e253540b669412fb8188f08bc32f35d0854283954e",
+      "bytes": 231,
+      "content": "13c33b503dc7b0cb39cf9978531a6471d19aef4687464e1350580bf3d827a884  corpus.si5\n70c27337c4ec4a786937bd0a7fd7ff4894332f1a9f36283bd6189d5a9a76f367  corpus.sn5\nbef71ca94ad2b762ebb02f5dd4199e742ea56f22b5919a71ccc10397d00a7c89  corpus.sg5\n"
+    },
+    "48352996315/scid5-native-baseline-25000-metadata-query/environment.txt": {
+      "sha256": "1ad0ec7ce8d72a16f81397cff7030e8236ae507e14e97c577c3e14a47e712386",
+      "bytes": 4428
+    },
+    "48352996315/scid5-native-baseline-25000-metadata-query/input-projection.json": {
+      "sha256": "f068a6d78f71f83d441ce1c657bb9d7bc6e0c553318400ddf1f56c26035b1c26",
+      "bytes": 201
+    },
+    "48352996315/scid5-native-baseline-25000-metadata-query/native-sizes.txt": {
+      "sha256": "73225358be4f35e1c074f70b3662084b4b93ac587b0a6394185b9c863c55fdb6",
+      "bytes": 228
+    },
+    "48352996315/scid5-native-baseline-25000-metadata-query/owned-parity.json": {
+      "sha256": "bb28042af0c0034919371b263b973ce329eac535c0a517feee482861c596fbcd",
+      "bytes": 351
+    },
+    "48352996315/scid5-native-baseline-25000-metadata-query/physical-parity.json": {
+      "sha256": "b2bd153cf0ef81a2c8614a2614751a45c8c74f7e26fb54276c12649ff76140eb",
+      "bytes": 305
+    },
+    "48352996315/scid5-native-baseline-25000-metadata-query/pinned-baseline-revision.txt": {
+      "sha256": "8636fba62e391ec3a70e1632dd7382a33b21ec5ff02f4d03fced7b92a630b2ad",
+      "bytes": 41,
+      "content": "d99f0deb1f40c8d3e44a611f96c9624bed7bbdee\n"
+    },
+    "48352996315/scid5-native-baseline-25000-metadata-query/pinned-binaries.sha256": {
+      "sha256": "981a87a5a67a3103ad5f7271f5aec8ac9e2cf1aedca42b7af68aceb01b1860d0",
+      "bytes": 329,
+      "content": "6e98be447df2b988831229989e211bace97cfa65db24cc7e5339f7e42c2c3db9  /home/runner/work/_temp/si5-native-baseline.E8vrmd/A-target/release/examples/scid5_metadata_bench\n6e98be447df2b988831229989e211bace97cfa65db24cc7e5339f7e42c2c3db9  /home/runner/work/_temp/si5-native-baseline.E8vrmd/A2-target/release/examples/scid5_metadata_bench\n"
+    },
+    "48352996315/scid5-native-baseline-25000-metadata-query/query-harness.sha256": {
+      "sha256": "4ced398c34151c473f84d4e6364af47cd3960abb74061a36712c835d9cea6932",
+      "bytes": 99,
+      "content": "31e41de2aca2915006cc115fc0db2fb8d0867e99b70c4d571891176dbeb928fb  examples/scid5_metadata_bench.rs\n"
+    },
+    "48352996315/scid5-native-baseline-25000-metadata-query/query-paired.json": {
+      "sha256": "c6213c2b92985f3cd65027fc4694800f48fbc62629bf2185f83eb1dcb4f16a1e",
+      "bytes": 32371
+    },
+    "48352996315/scid5-native-baseline-25000-metadata-query/reference-revisions.txt": {
+      "sha256": "765342d3c5fbc91b36919b0d77555ed3c2171340d2be6d18ea83fef3b241d954",
+      "bytes": 53,
+      "content": "benini/scid 4a0d935680980ef135db089d7292bac18f76b1ca\n"
+    },
+    "48352996315/scid5-native-baseline-25000-metadata-query/scidvault-revision.txt": {
+      "sha256": "feb2d8134ab6a31b97f0eb70f42b60fdc61a4412089cd4c6423c7a5a8dd66999",
+      "bytes": 41,
+      "content": "4ce11174ba358ebaa87556e4e4f687baff32349c\n"
+    },
+    "48352996315/scid5-native-baseline-25000-metadata-query/source.sha256": {
+      "sha256": "428e898341f29bcb81a153627d62c95da1f3fedb8af96093c0743e9a1ed910dc",
+      "bytes": 231,
+      "content": "da5f6cdb7afadecbc23e9ec37708518b22891bba466f7d9b4c69b19d38a5fe80  corpus.si5\n33b6371e65fb01ab639fed470b00ec513577d24941210b43281f985d9fbf4576  corpus.sn5\nc5c644cd0e670a08c61c6ce7bea340673d32d852f04ca0f6e42cbae3199a0e9a  corpus.sg5\n"
+    },
+    "48352996315/scid5-native-baseline-rich-metadata-query/environment.txt": {
+      "sha256": "d6924e82d3ede92d07c4d56eb1d4ff48201c6ad28a6ef315b2580ac2bb2336ee",
+      "bytes": 4471
+    },
+    "48352996315/scid5-native-baseline-rich-metadata-query/input.sha256": {
+      "sha256": "b6e5f02129b43231d7e75772612a2113b3447981e58f734e6aa16e2f2c4b9135",
+      "bytes": 127,
+      "content": "5e1ed3eff62f66ac0cfa8020173fc5747fcefab8c83a59cf583fdb0f4a6e9fdb  /home/runner/work/_temp/si5-native-baseline.WUZA25/input.pgn\n"
+    },
+    "48352996315/scid5-native-baseline-rich-metadata-query/native-sizes.txt": {
+      "sha256": "b50d66dd17632a9626cf9fc9c106ebc3335f495554899c232a7009dc6fd899c5",
+      "bytes": 224
+    },
+    "48352996315/scid5-native-baseline-rich-metadata-query/owned-parity.json": {
+      "sha256": "263487f035c602dfe181b422ecb3b2aabfd16e04d6280cc3df60a902b34385e0",
+      "bytes": 318
+    },
+    "48352996315/scid5-native-baseline-rich-metadata-query/physical-parity.json": {
+      "sha256": "4ddc04c80a383286c3c59a630eb272981ef2c31fd530da0d047d6e2b83eb850e",
+      "bytes": 276
+    },
+    "48352996315/scid5-native-baseline-rich-metadata-query/pinned-baseline-revision.txt": {
+      "sha256": "8636fba62e391ec3a70e1632dd7382a33b21ec5ff02f4d03fced7b92a630b2ad",
+      "bytes": 41,
+      "content": "d99f0deb1f40c8d3e44a611f96c9624bed7bbdee\n"
+    },
+    "48352996315/scid5-native-baseline-rich-metadata-query/pinned-binaries.sha256": {
+      "sha256": "7927c97f5d15d5c4e3b5bcd2d2b832aa28b76701c4c2178b6589e34c170d868d",
+      "bytes": 329,
+      "content": "6e98be447df2b988831229989e211bace97cfa65db24cc7e5339f7e42c2c3db9  /home/runner/work/_temp/si5-native-baseline.WUZA25/A-target/release/examples/scid5_metadata_bench\n6e98be447df2b988831229989e211bace97cfa65db24cc7e5339f7e42c2c3db9  /home/runner/work/_temp/si5-native-baseline.WUZA25/A2-target/release/examples/scid5_metadata_bench\n"
+    },
+    "48352996315/scid5-native-baseline-rich-metadata-query/query-harness.sha256": {
+      "sha256": "4ced398c34151c473f84d4e6364af47cd3960abb74061a36712c835d9cea6932",
+      "bytes": 99,
+      "content": "31e41de2aca2915006cc115fc0db2fb8d0867e99b70c4d571891176dbeb928fb  examples/scid5_metadata_bench.rs\n"
+    },
+    "48352996315/scid5-native-baseline-rich-metadata-query/query-paired.json": {
+      "sha256": "312186f7468d663eba4bfd026f65de11af680e4c9cad90362847ba12fc33cd07",
+      "bytes": 30968
+    },
+    "48352996315/scid5-native-baseline-rich-metadata-query/reference-revisions.txt": {
+      "sha256": "765342d3c5fbc91b36919b0d77555ed3c2171340d2be6d18ea83fef3b241d954",
+      "bytes": 53,
+      "content": "benini/scid 4a0d935680980ef135db089d7292bac18f76b1ca\n"
+    },
+    "48352996315/scid5-native-baseline-rich-metadata-query/scidvault-revision.txt": {
+      "sha256": "feb2d8134ab6a31b97f0eb70f42b60fdc61a4412089cd4c6423c7a5a8dd66999",
+      "bytes": 41,
+      "content": "4ce11174ba358ebaa87556e4e4f687baff32349c\n"
+    },
+    "48352996315/scid5-native-baseline-rich-metadata-query/source.sha256": {
+      "sha256": "7c4d42059d35c24ebb7e45e253540b669412fb8188f08bc32f35d0854283954e",
+      "bytes": 231,
+      "content": "13c33b503dc7b0cb39cf9978531a6471d19aef4687464e1350580bf3d827a884  corpus.si5\n70c27337c4ec4a786937bd0a7fd7ff4894332f1a9f36283bd6189d5a9a76f367  corpus.sn5\nbef71ca94ad2b762ebb02f5dd4199e742ea56f22b5919a71ccc10397d00a7c89  corpus.sg5\n"
+    },
+    "48353010199/native-capacity-10000000/binaries.sha256": {
+      "sha256": "6ef849ad5d1fa52d52462c914c73cd97b91b5f53b805f3da668164e2fe2e0864",
+      "bytes": 439,
+      "content": "d40058479b8055e17af3a7465ba7ee9f5d8c7e1422177f1bc774a9c391c9bacc  /home/runner/work/scidvault/scidvault/target/release/examples/scid5_capacity_compare\n4a8f7ddbfbea3d47d5f68b107635b64fe2e9fae65b2e591fb47d23e589dfc920  /home/runner/work/_temp/si5-native-capacity.up9v7c/build/scid_capacity_compare\nc166a50f8db394f576a159354dfc29fdb0abb75f654ea462a2e15dbc2e678d48  /home/runner/work/scidvault/scidvault/target/release/examples/scid5_research\n"
+    },
+    "48353010199/native-capacity-10000000/corpus-native-parity.json": {
+      "sha256": "7bf6afce38e5e81075946d7c1e3afa3ec72f6fe6c088bc7aa017931d4844f7ca",
+      "bytes": 652
+    },
+    "48353010199/native-capacity-10000000/corpus-source.sha256": {
+      "sha256": "b9575a22a94f12ca10a669568282390404e28f4fd8bac61470bea83cc0a9439d",
+      "bytes": 231,
+      "content": "0ae3df0bc4460f226e1a984005bb36e276215b3cf450f96f84623b750b2c4e18  corpus.si5\n430e411a8ef66d3619a836243912d5794bc2eb58c3294a915302615eae9dd1a4  corpus.sn5\n476ee96ce383da823a2c20d0b5258334a111fa9d80f4b061a76b9493486ff5db  corpus.sg5\n"
+    },
+    "48353010199/native-capacity-10000000/environment.txt": {
+      "sha256": "b9da29227bdf9c1c3f8b3ab1f6c3ef2000bd631b5624fac491c0dd0b2826c908",
+      "bytes": 4412
+    },
+    "48353010199/native-capacity-10000000/input-projection.json": {
+      "sha256": "dc753cd0ba218e5df7145cfbd019dfe461accac3f6a1bb1c751cf6d6deb224ab",
+      "bytes": 3602
+    },
+    "48353010199/native-capacity-10000000/sample-0-owned.json": {
+      "sha256": "06888848b97c4218cca1b8a96a92fbf8b279a3d12a8c0a37f9ef748c86d77a9e",
+      "bytes": 337
+    },
+    "48353010199/native-capacity-10000000/sample-0-physical.json": {
+      "sha256": "e04c6e08255ecdf8b450e1c8390a261dc467392babac173737eb792dc2acf1d8",
+      "bytes": 293
+    },
+    "48353010199/native-capacity-10000000/sample-1000000-owned.json": {
+      "sha256": "a00e6d2cc495f35a2d27625a31980a687fa78426003394410247076cb022751c",
+      "bytes": 337
+    },
+    "48353010199/native-capacity-10000000/sample-1000000-physical.json": {
+      "sha256": "0bbddde712ee2621c663b2851c307c07f6f6a2506ae850e977760b0a20227af7",
+      "bytes": 293
+    },
+    "48353010199/native-capacity-10000000/sample-2000000-owned.json": {
+      "sha256": "8543971a4158bf180add0e1b994028b5dde3f1f9a9520711fee6b4b612bee3f5",
+      "bytes": 337
+    },
+    "48353010199/native-capacity-10000000/sample-2000000-physical.json": {
+      "sha256": "162da758399f838e35e771d284e146c8c8070ea739282512600d07d7306b477d",
+      "bytes": 293
+    },
+    "48353010199/native-capacity-10000000/sample-3000000-owned.json": {
+      "sha256": "9b003099f8cc3cc04ac0142dbfb1635a2fe7559059fc61e19340ed035b64dc0f",
+      "bytes": 337
+    },
+    "48353010199/native-capacity-10000000/sample-3000000-physical.json": {
+      "sha256": "2b09f6291fb0f98ad6b1aef15db090ead4b8bc25b603c516d5b445c3d21e74bc",
+      "bytes": 293
+    },
+    "48353010199/native-capacity-10000000/sample-4000000-owned.json": {
+      "sha256": "a236e3fbd5189377b41ff8924b7e0fff330fe684f3401be75920efff8607d7b3",
+      "bytes": 337
+    },
+    "48353010199/native-capacity-10000000/sample-4000000-physical.json": {
+      "sha256": "5c622deafc11da189b13e84dfbf860faea03c40a7d55d930add405f8fdcb37c2",
+      "bytes": 293
+    },
+    "48353010199/native-capacity-10000000/sample-5000000-owned.json": {
+      "sha256": "e71c21c21b2f0ee3f763944d5409c7919a291e27aafa97dcf6f7f44733152fe0",
+      "bytes": 337
+    },
+    "48353010199/native-capacity-10000000/sample-5000000-physical.json": {
+      "sha256": "99e7b85b54aa3b18850cfec3c1a0123190a69855737e678d961b0ca4f95f669f",
+      "bytes": 293
+    },
+    "48353010199/native-capacity-10000000/sample-6000000-owned.json": {
+      "sha256": "df69bded2979c83fa1d559c35cf78b3bb4a1f7ac83f752a7533e4c57e56afb41",
+      "bytes": 337
+    },
+    "48353010199/native-capacity-10000000/sample-6000000-physical.json": {
+      "sha256": "594082515136ea81acb0a2096b350939ad64b85cebda8239c91d7c7db6394e54",
+      "bytes": 293
+    },
+    "48353010199/native-capacity-10000000/sample-7000000-owned.json": {
+      "sha256": "d201a6857b8927fa20ef4cf45e47f79463f177dcfb7295b6594e46143db4424b",
+      "bytes": 337
+    },
+    "48353010199/native-capacity-10000000/sample-7000000-physical.json": {
+      "sha256": "fe9cede9b2a9ee7f5af6c8a01bdd6a5c9a67ea652c865662a8c3955b97df77c8",
+      "bytes": 293
+    },
+    "48353010199/native-capacity-10000000/sample-8000000-owned.json": {
+      "sha256": "a6f7ae67f996633fbb335b707dd202169d6e839ec4a5aa56a0047d8e07d15c1a",
+      "bytes": 337
+    },
+    "48353010199/native-capacity-10000000/sample-8000000-physical.json": {
+      "sha256": "c3515ea999229507e0cb30db878049ced61312075ca9ff000dd4208fe6b16d82",
+      "bytes": 293
+    },
+    "48353010199/native-capacity-10000000/sample-9000000-owned.json": {
+      "sha256": "fd4e7ae34271488c226ecd8e257f04eb8c482d5d92a0f3e5d9100e601128ee72",
+      "bytes": 337
+    },
+    "48353010199/native-capacity-10000000/sample-9000000-physical.json": {
+      "sha256": "81975ac3bef4e56118d27bec62424ba41a6051f378caac76f694ea8c7af696c3",
+      "bytes": 293
+    },
+    "48353010199/native-capacity-10000000/sample-final-owned.json": {
+      "sha256": "c32fc0939f5ae0f30a823d30ddc67b315df917aeb8cfcf863a906570e55844cc",
+      "bytes": 337
+    },
+    "48353010199/native-capacity-10000000/sample-final-physical.json": {
+      "sha256": "0dee25b03c538b4f55ec29c52b04f30fb65d23fc05ec819a350d9b2308d9a22f",
+      "bytes": 293
+    },
+    "48353010199/native-capacity-10000000/timings.json": {
+      "sha256": "94153b2119dd7d63b6358c8fc6c8f472a071fecf3e9f3e439ecc29830fb64c4b",
+      "bytes": 3034
+    },
+    "48353010199/native-capacity-5000000/binaries.sha256": {
+      "sha256": "6e9c116dfab788de74b5b341917d66dadcb9896cc1900e79e63e6aa27ff7d68a",
+      "bytes": 439,
+      "content": "d40058479b8055e17af3a7465ba7ee9f5d8c7e1422177f1bc774a9c391c9bacc  /home/runner/work/scidvault/scidvault/target/release/examples/scid5_capacity_compare\n4a8f7ddbfbea3d47d5f68b107635b64fe2e9fae65b2e591fb47d23e589dfc920  /home/runner/work/_temp/si5-native-capacity.VhhOvF/build/scid_capacity_compare\nc166a50f8db394f576a159354dfc29fdb0abb75f654ea462a2e15dbc2e678d48  /home/runner/work/scidvault/scidvault/target/release/examples/scid5_research\n"
+    },
+    "48353010199/native-capacity-5000000/corpus-native-parity.json": {
+      "sha256": "8e3c58ebbfca11c959382f2767f4c2701ac8cb6a080b7752f0e076fcd889ba65",
+      "bytes": 648
+    },
+    "48353010199/native-capacity-5000000/corpus-source.sha256": {
+      "sha256": "60a6302475c49ce82dc1d0e9f4e5b6058c1dfd7ae26a45a05f095690d869b905",
+      "bytes": 231,
+      "content": "9e50c7c314e5af3ccc12665af66389797ce55ef5b675abc623676fc063d005e5  corpus.si5\n30bb3f7ad274779c98e2c28160b86fbbb5ed4f445a0fd0a7184a0ebfe4ac6b44  corpus.sn5\n4f7aaea4117c28aa63ebf24b9733f6d3909e7237b9ba44c857373563aefd3f76  corpus.sg5\n"
+    },
+    "48353010199/native-capacity-5000000/environment.txt": {
+      "sha256": "49f8ad8d73b42d5aee5527b1c561479e5d55633592a984fe9a0a32e4fe623373",
+      "bytes": 4412
+    },
+    "48353010199/native-capacity-5000000/input-projection.json": {
+      "sha256": "d7c16ffce937aed47fa08f736cde51fdd955c64c90ec52dae0ae8800f3bb21d0",
+      "bytes": 1919
+    },
+    "48353010199/native-capacity-5000000/sample-0-owned.json": {
+      "sha256": "06888848b97c4218cca1b8a96a92fbf8b279a3d12a8c0a37f9ef748c86d77a9e",
+      "bytes": 337
+    },
+    "48353010199/native-capacity-5000000/sample-0-physical.json": {
+      "sha256": "e04c6e08255ecdf8b450e1c8390a261dc467392babac173737eb792dc2acf1d8",
+      "bytes": 293
+    },
+    "48353010199/native-capacity-5000000/sample-1000000-owned.json": {
+      "sha256": "a00e6d2cc495f35a2d27625a31980a687fa78426003394410247076cb022751c",
+      "bytes": 337
+    },
+    "48353010199/native-capacity-5000000/sample-1000000-physical.json": {
+      "sha256": "0bbddde712ee2621c663b2851c307c07f6f6a2506ae850e977760b0a20227af7",
+      "bytes": 293
+    },
+    "48353010199/native-capacity-5000000/sample-2000000-owned.json": {
+      "sha256": "8543971a4158bf180add0e1b994028b5dde3f1f9a9520711fee6b4b612bee3f5",
+      "bytes": 337
+    },
+    "48353010199/native-capacity-5000000/sample-2000000-physical.json": {
+      "sha256": "162da758399f838e35e771d284e146c8c8070ea739282512600d07d7306b477d",
+      "bytes": 293
+    },
+    "48353010199/native-capacity-5000000/sample-3000000-owned.json": {
+      "sha256": "9b003099f8cc3cc04ac0142dbfb1635a2fe7559059fc61e19340ed035b64dc0f",
+      "bytes": 337
+    },
+    "48353010199/native-capacity-5000000/sample-3000000-physical.json": {
+      "sha256": "2b09f6291fb0f98ad6b1aef15db090ead4b8bc25b603c516d5b445c3d21e74bc",
+      "bytes": 293
+    },
+    "48353010199/native-capacity-5000000/sample-4000000-owned.json": {
+      "sha256": "a236e3fbd5189377b41ff8924b7e0fff330fe684f3401be75920efff8607d7b3",
+      "bytes": 337
+    },
+    "48353010199/native-capacity-5000000/sample-4000000-physical.json": {
+      "sha256": "5c622deafc11da189b13e84dfbf860faea03c40a7d55d930add405f8fdcb37c2",
+      "bytes": 293
+    },
+    "48353010199/native-capacity-5000000/sample-final-owned.json": {
+      "sha256": "a0d9c589b9d63817a0ac848381629e5868b9d260dded64982899c1ebc1c6c3be",
+      "bytes": 337
+    },
+    "48353010199/native-capacity-5000000/sample-final-physical.json": {
+      "sha256": "57459da65e72faddad75ae1d0a0a9a9505981260345ff83bfb6f8bf9fae04388",
+      "bytes": 293
+    },
+    "48353010199/native-capacity-5000000/timings.json": {
+      "sha256": "73c1a0b6b6ea5e9830f9464109281f42e3c431b359fbdc2d8133cc968b817737",
+      "bytes": 3009
+    },
+    "48353010199/native-capacity-smoke/binaries.sha256": {
+      "sha256": "9c7b113ec8a556c7f5e530106414b0643b0fe7f470b9bbc9bd399fc3fc77ad51",
+      "bytes": 439,
+      "content": "d40058479b8055e17af3a7465ba7ee9f5d8c7e1422177f1bc774a9c391c9bacc  /home/runner/work/scidvault/scidvault/target/release/examples/scid5_capacity_compare\n4a8f7ddbfbea3d47d5f68b107635b64fe2e9fae65b2e591fb47d23e589dfc920  /home/runner/work/_temp/si5-native-capacity.qH13mz/build/scid_capacity_compare\nc166a50f8db394f576a159354dfc29fdb0abb75f654ea462a2e15dbc2e678d48  /home/runner/work/scidvault/scidvault/target/release/examples/scid5_research\n"
+    },
+    "48353010199/native-capacity-smoke/environment.txt": {
+      "sha256": "2d451ce6edc1a8b2236da870d3d13e17a298520bcda101124288ff9d066e204b",
+      "bytes": 4501
+    },
+    "48353010199/native-capacity-smoke/heldout-full-owned.json": {
+      "sha256": "f74561a9623c4fd7f492f63f37eb35cff85188d9789f874754543b5cfae95acb",
+      "bytes": 321
+    },
+    "48353010199/native-capacity-smoke/heldout-full-physical.json": {
+      "sha256": "7e448e10f71087e0f06d500f893f22d82a35c95c8e6250ac8e402cdcdc23370e",
+      "bytes": 279
+    },
+    "48353010199/native-capacity-smoke/heldout-native-parity.json": {
+      "sha256": "cf6195e741d357db767cc8c997c86bf546746d2ad1cca55f6e9c4e368b57326d",
+      "bytes": 584
+    },
+    "48353010199/native-capacity-smoke/heldout-source.sha256": {
+      "sha256": "d879177b22d90f9d3d73910b970770e9f9a9b323bb976183ae371ba9251c959e",
+      "bytes": 231,
+      "content": "2c5cfce8076a3b550ad5ea4c0f713577789ce8c894f6a878f6fda0a0ca98730b  corpus.si5\naf9d24a1273e5919dab8eb6f38faf91d298887e185c4ec909fd974e29629b23d  corpus.sn5\n5e66bff3081c2ddf4873b9b13ae26edc13eb4027ec4028d7c1d8b1a94b97248b  corpus.sg5\n"
+    },
+    "48353010199/native-capacity-smoke/rich-full-owned.json": {
+      "sha256": "0326f865b0904a15e65753d84b3c3c4daf368a02c8c5605c79a5a770465778c2",
+      "bytes": 339
+    },
+    "48353010199/native-capacity-smoke/rich-full-physical.json": {
+      "sha256": "e8c02ab61115044c4e0763a3e40d7a5659e2fccb4860b5c85962ba06f15b229d",
+      "bytes": 297
+    },
+    "48353010199/native-capacity-smoke/rich-native-parity.json": {
+      "sha256": "e406467e5a66712ad0459ddd9a1cb46646090870485868c6770d09f0447c33e6",
+      "bytes": 631
+    },
+    "48353010199/native-capacity-smoke/rich-source.sha256": {
+      "sha256": "7c4d42059d35c24ebb7e45e253540b669412fb8188f08bc32f35d0854283954e",
+      "bytes": 231,
+      "content": "13c33b503dc7b0cb39cf9978531a6471d19aef4687464e1350580bf3d827a884  corpus.si5\n70c27337c4ec4a786937bd0a7fd7ff4894332f1a9f36283bd6189d5a9a76f367  corpus.sn5\nbef71ca94ad2b762ebb02f5dd4199e742ea56f22b5919a71ccc10397d00a7c89  corpus.sg5\n"
+    },
+    "48354627531/scid5-native-baseline-rich-metadata-query/environment.txt": {
+      "sha256": "2024c7004d4e3ae89cbeac6185abe51edc6cdc5be6df10b1d920a5e8acc549e3",
+      "bytes": 4223
+    },
+    "48354627531/scid5-native-baseline-rich-metadata-query/input.sha256": {
+      "sha256": "502ab6d5c82945821607d2198b495bee01f3c691ce8c1e5eb38d6319389455b8",
+      "bytes": 127,
+      "content": "5e1ed3eff62f66ac0cfa8020173fc5747fcefab8c83a59cf583fdb0f4a6e9fdb  /home/runner/work/_temp/si5-native-baseline.HHXTTQ/input.pgn\n"
+    },
+    "48354627531/scid5-native-baseline-rich-metadata-query/native-sizes.txt": {
+      "sha256": "57fb09d55dafa2ef3479a0fe91b7b3c418b88be8bf7387890046bd1e89af5b4c",
+      "bytes": 224
+    },
+    "48354627531/scid5-native-baseline-rich-metadata-query/owned-parity.json": {
+      "sha256": "263487f035c602dfe181b422ecb3b2aabfd16e04d6280cc3df60a902b34385e0",
+      "bytes": 318
+    },
+    "48354627531/scid5-native-baseline-rich-metadata-query/physical-parity.json": {
+      "sha256": "4ddc04c80a383286c3c59a630eb272981ef2c31fd530da0d047d6e2b83eb850e",
+      "bytes": 276
+    },
+    "48354627531/scid5-native-baseline-rich-metadata-query/pinned-baseline-revision.txt": {
+      "sha256": "252d8e5ad5b4c83c8b929759c359d053866095448ab8b8dd40c26b3720d5d89c",
+      "bytes": 41,
+      "content": "842e8706805283dc5411fbd46fb6a712807bbeb5\n"
+    },
+    "48354627531/scid5-native-baseline-rich-metadata-query/pinned-binaries.sha256": {
+      "sha256": "0fc123b6f3c6c6c7df686bf019013d06960f1377422a75bd22e1a88cac461fbb",
+      "bytes": 329,
+      "content": "fbb62f42e460f9286a3f29a7220f5b9cc783f6365bf02cd8dc3004e14aa9d7e5  /home/runner/work/_temp/si5-native-baseline.HHXTTQ/A-target/release/examples/scid5_metadata_bench\nfbb62f42e460f9286a3f29a7220f5b9cc783f6365bf02cd8dc3004e14aa9d7e5  /home/runner/work/_temp/si5-native-baseline.HHXTTQ/A2-target/release/examples/scid5_metadata_bench\n"
+    },
+    "48354627531/scid5-native-baseline-rich-metadata-query/query-harness.sha256": {
+      "sha256": "4ced398c34151c473f84d4e6364af47cd3960abb74061a36712c835d9cea6932",
+      "bytes": 99,
+      "content": "31e41de2aca2915006cc115fc0db2fb8d0867e99b70c4d571891176dbeb928fb  examples/scid5_metadata_bench.rs\n"
+    },
+    "48354627531/scid5-native-baseline-rich-metadata-query/query-paired.json": {
+      "sha256": "4718e47c9abefb3d35dbaf5702452d479a363ff19c88d16c592de5a18830892f",
+      "bytes": 31181
+    },
+    "48354627531/scid5-native-baseline-rich-metadata-query/reference-revisions.txt": {
+      "sha256": "765342d3c5fbc91b36919b0d77555ed3c2171340d2be6d18ea83fef3b241d954",
+      "bytes": 53,
+      "content": "benini/scid 4a0d935680980ef135db089d7292bac18f76b1ca\n"
+    },
+    "48354627531/scid5-native-baseline-rich-metadata-query/scidvault-revision.txt": {
+      "sha256": "0432f3d012f5269c3e663f4577b3676972b9dccee84150fe257b274c5d486c1b",
+      "bytes": 41,
+      "content": "242644eeed9275cbb7308c798769b5db369c65e2\n"
+    },
+    "48354627531/scid5-native-baseline-rich-metadata-query/source.sha256": {
+      "sha256": "7c4d42059d35c24ebb7e45e253540b669412fb8188f08bc32f35d0854283954e",
+      "bytes": 231,
+      "content": "13c33b503dc7b0cb39cf9978531a6471d19aef4687464e1350580bf3d827a884  corpus.si5\n70c27337c4ec4a786937bd0a7fd7ff4894332f1a9f36283bd6189d5a9a76f367  corpus.sn5\nbef71ca94ad2b762ebb02f5dd4199e742ea56f22b5919a71ccc10397d00a7c89  corpus.sg5\n"
+    },
+    "48354632937/scid5-native-baseline-rich-query/environment.txt": {
+      "sha256": "c5bdfef42c3983bec20ba83b0d900d6856ddedc8805413485991282dc7f7a252",
+      "bytes": 4449
+    },
+    "48354632937/scid5-native-baseline-rich-query/input.sha256": {
+      "sha256": "cf13ff82014d25da14a9b42bb8a616c6080e095019da85ee98117f4d18faa94e",
+      "bytes": 127,
+      "content": "5e1ed3eff62f66ac0cfa8020173fc5747fcefab8c83a59cf583fdb0f4a6e9fdb  /home/runner/work/_temp/si5-native-baseline.zwUGzW/input.pgn\n"
+    },
+    "48354632937/scid5-native-baseline-rich-query/native-sizes.txt": {
+      "sha256": "06afebc03e2c81350c0c3a66de1916a94dc4d079811cd58a56ab38a2efbe771c",
+      "bytes": 224
+    },
+    "48354632937/scid5-native-baseline-rich-query/owned-parity.json": {
+      "sha256": "263487f035c602dfe181b422ecb3b2aabfd16e04d6280cc3df60a902b34385e0",
+      "bytes": 318
+    },
+    "48354632937/scid5-native-baseline-rich-query/physical-parity.json": {
+      "sha256": "4ddc04c80a383286c3c59a630eb272981ef2c31fd530da0d047d6e2b83eb850e",
+      "bytes": 276
+    },
+    "48354632937/scid5-native-baseline-rich-query/pinned-baseline-revision.txt": {
+      "sha256": "252d8e5ad5b4c83c8b929759c359d053866095448ab8b8dd40c26b3720d5d89c",
+      "bytes": 41,
+      "content": "842e8706805283dc5411fbd46fb6a712807bbeb5\n"
+    },
+    "48354632937/scid5-native-baseline-rich-query/pinned-binaries.sha256": {
+      "sha256": "d73d6ca15ae679654253c8d07c20e894a25e4eb37275496492cb0db5532382dd",
+      "bytes": 323,
+      "content": "9d2f0215472b45b6784be8bdd7185ac4b0c924dad9956dad07a2866021efc28a  /home/runner/work/_temp/si5-native-baseline.zwUGzW/A-target/release/examples/scid5_query_bench\n9d2f0215472b45b6784be8bdd7185ac4b0c924dad9956dad07a2866021efc28a  /home/runner/work/_temp/si5-native-baseline.zwUGzW/A2-target/release/examples/scid5_query_bench\n"
+    },
+    "48354632937/scid5-native-baseline-rich-query/query-harness.sha256": {
+      "sha256": "032dd097008ac995a8dfd9c5464e13b7c96fa030a4460ec886c2dfc5c6770607",
+      "bytes": 96,
+      "content": "89d097c3024ac3c24ce77288a46762b22bc264d5d0029c429139aa5002af8740  examples/scid5_query_bench.rs\n"
+    },
+    "48354632937/scid5-native-baseline-rich-query/query-paired.json": {
+      "sha256": "4991ca78c40d5e4f31ddb8229e7ec680f1c702e9d9daf1e49a09a7076d4ec4a3",
+      "bytes": 26414
+    },
+    "48354632937/scid5-native-baseline-rich-query/reference-revisions.txt": {
+      "sha256": "765342d3c5fbc91b36919b0d77555ed3c2171340d2be6d18ea83fef3b241d954",
+      "bytes": 53,
+      "content": "benini/scid 4a0d935680980ef135db089d7292bac18f76b1ca\n"
+    },
+    "48354632937/scid5-native-baseline-rich-query/scidvault-revision.txt": {
+      "sha256": "0432f3d012f5269c3e663f4577b3676972b9dccee84150fe257b274c5d486c1b",
+      "bytes": 41,
+      "content": "242644eeed9275cbb7308c798769b5db369c65e2\n"
+    },
+    "48354632937/scid5-native-baseline-rich-query/source.sha256": {
+      "sha256": "7c4d42059d35c24ebb7e45e253540b669412fb8188f08bc32f35d0854283954e",
+      "bytes": 231,
+      "content": "13c33b503dc7b0cb39cf9978531a6471d19aef4687464e1350580bf3d827a884  corpus.si5\n70c27337c4ec4a786937bd0a7fd7ff4894332f1a9f36283bd6189d5a9a76f367  corpus.sn5\nbef71ca94ad2b762ebb02f5dd4199e742ea56f22b5919a71ccc10397d00a7c89  corpus.sg5\n"
+    },
+    "48361057625/scid5-native-baseline-25000-metadata-query/environment.txt": {
+      "sha256": "62dcaeb23b8fb7435017d4075a48d9aec0279c64a219c478ed3720b382dcdb8d",
+      "bytes": 4373
+    },
+    "48361057625/scid5-native-baseline-25000-metadata-query/input-projection.json": {
+      "sha256": "f068a6d78f71f83d441ce1c657bb9d7bc6e0c553318400ddf1f56c26035b1c26",
+      "bytes": 201
+    },
+    "48361057625/scid5-native-baseline-25000-metadata-query/native-sizes.txt": {
+      "sha256": "ab65ba8e6a430846b58a5d88c7dc766dbaef97b4974b7e9c920a2396ec4cff54",
+      "bytes": 228
+    },
+    "48361057625/scid5-native-baseline-25000-metadata-query/owned-parity.json": {
+      "sha256": "bb28042af0c0034919371b263b973ce329eac535c0a517feee482861c596fbcd",
+      "bytes": 351
+    },
+    "48361057625/scid5-native-baseline-25000-metadata-query/physical-parity.json": {
+      "sha256": "b2bd153cf0ef81a2c8614a2614751a45c8c74f7e26fb54276c12649ff76140eb",
+      "bytes": 305
+    },
+    "48361057625/scid5-native-baseline-25000-metadata-query/pinned-baseline-revision.txt": {
+      "sha256": "252d8e5ad5b4c83c8b929759c359d053866095448ab8b8dd40c26b3720d5d89c",
+      "bytes": 41,
+      "content": "842e8706805283dc5411fbd46fb6a712807bbeb5\n"
+    },
+    "48361057625/scid5-native-baseline-25000-metadata-query/pinned-binaries.sha256": {
+      "sha256": "de8290a77b337caeb2a48ec5b09590d957504a72bd542dd4792994b26255c134",
+      "bytes": 329,
+      "content": "fbb62f42e460f9286a3f29a7220f5b9cc783f6365bf02cd8dc3004e14aa9d7e5  /home/runner/work/_temp/si5-native-baseline.p5VAXf/A-target/release/examples/scid5_metadata_bench\nfbb62f42e460f9286a3f29a7220f5b9cc783f6365bf02cd8dc3004e14aa9d7e5  /home/runner/work/_temp/si5-native-baseline.p5VAXf/A2-target/release/examples/scid5_metadata_bench\n"
+    },
+    "48361057625/scid5-native-baseline-25000-metadata-query/query-harness.sha256": {
+      "sha256": "4ced398c34151c473f84d4e6364af47cd3960abb74061a36712c835d9cea6932",
+      "bytes": 99,
+      "content": "31e41de2aca2915006cc115fc0db2fb8d0867e99b70c4d571891176dbeb928fb  examples/scid5_metadata_bench.rs\n"
+    },
+    "48361057625/scid5-native-baseline-25000-metadata-query/query-paired.json": {
+      "sha256": "1506c621fe9574c3ccbb5808f7ae8009189438d5bec41c8dfa8fff1a27575658",
+      "bytes": 32373
+    },
+    "48361057625/scid5-native-baseline-25000-metadata-query/reference-revisions.txt": {
+      "sha256": "765342d3c5fbc91b36919b0d77555ed3c2171340d2be6d18ea83fef3b241d954",
+      "bytes": 53,
+      "content": "benini/scid 4a0d935680980ef135db089d7292bac18f76b1ca\n"
+    },
+    "48361057625/scid5-native-baseline-25000-metadata-query/scidvault-revision.txt": {
+      "sha256": "04b204499f53e287316b922e1e5e7d4ece6182f385203c3ad476ff8e260b3635",
+      "bytes": 41,
+      "content": "03f8f2bf7d82db36fa444190055e47f9a6a9e9e1\n"
+    },
+    "48361057625/scid5-native-baseline-25000-metadata-query/source.sha256": {
+      "sha256": "428e898341f29bcb81a153627d62c95da1f3fedb8af96093c0743e9a1ed910dc",
+      "bytes": 231,
+      "content": "da5f6cdb7afadecbc23e9ec37708518b22891bba466f7d9b4c69b19d38a5fe80  corpus.si5\n33b6371e65fb01ab639fed470b00ec513577d24941210b43281f985d9fbf4576  corpus.sn5\nc5c644cd0e670a08c61c6ce7bea340673d32d852f04ca0f6e42cbae3199a0e9a  corpus.sg5\n"
+    },
+    "48361057625/scid5-native-baseline-rich-metadata-query/environment.txt": {
+      "sha256": "ef3d4948192872787b12ca01940bfa4e26dc71283a442001a72b00525d84f474",
+      "bytes": 4223
+    },
+    "48361057625/scid5-native-baseline-rich-metadata-query/input.sha256": {
+      "sha256": "b87d4bff6899142e3af95a2073071beb16682696bf76008f5a9beef8d44b80f3",
+      "bytes": 127,
+      "content": "5e1ed3eff62f66ac0cfa8020173fc5747fcefab8c83a59cf583fdb0f4a6e9fdb  /home/runner/work/_temp/si5-native-baseline.XjkbSg/input.pgn\n"
+    },
+    "48361057625/scid5-native-baseline-rich-metadata-query/native-sizes.txt": {
+      "sha256": "3135d22458eec6146e6171f9bf7b4d67eee6c346e7cc3d2355caa4e7865d0d4d",
+      "bytes": 224
+    },
+    "48361057625/scid5-native-baseline-rich-metadata-query/owned-parity.json": {
+      "sha256": "263487f035c602dfe181b422ecb3b2aabfd16e04d6280cc3df60a902b34385e0",
+      "bytes": 318
+    },
+    "48361057625/scid5-native-baseline-rich-metadata-query/physical-parity.json": {
+      "sha256": "4ddc04c80a383286c3c59a630eb272981ef2c31fd530da0d047d6e2b83eb850e",
+      "bytes": 276
+    },
+    "48361057625/scid5-native-baseline-rich-metadata-query/pinned-baseline-revision.txt": {
+      "sha256": "252d8e5ad5b4c83c8b929759c359d053866095448ab8b8dd40c26b3720d5d89c",
+      "bytes": 41,
+      "content": "842e8706805283dc5411fbd46fb6a712807bbeb5\n"
+    },
+    "48361057625/scid5-native-baseline-rich-metadata-query/pinned-binaries.sha256": {
+      "sha256": "6bbed6b7a107a67576e01647d93d01f8cd20d0866f70841385d86e1e21f0afdc",
+      "bytes": 329,
+      "content": "fbb62f42e460f9286a3f29a7220f5b9cc783f6365bf02cd8dc3004e14aa9d7e5  /home/runner/work/_temp/si5-native-baseline.XjkbSg/A-target/release/examples/scid5_metadata_bench\nfbb62f42e460f9286a3f29a7220f5b9cc783f6365bf02cd8dc3004e14aa9d7e5  /home/runner/work/_temp/si5-native-baseline.XjkbSg/A2-target/release/examples/scid5_metadata_bench\n"
+    },
+    "48361057625/scid5-native-baseline-rich-metadata-query/query-harness.sha256": {
+      "sha256": "4ced398c34151c473f84d4e6364af47cd3960abb74061a36712c835d9cea6932",
+      "bytes": 99,
+      "content": "31e41de2aca2915006cc115fc0db2fb8d0867e99b70c4d571891176dbeb928fb  examples/scid5_metadata_bench.rs\n"
+    },
+    "48361057625/scid5-native-baseline-rich-metadata-query/query-paired.json": {
+      "sha256": "5436c86cbb064712bf880f1ba1453cbdf71f545881fb5d5045250d879953ef59",
+      "bytes": 31175
+    },
+    "48361057625/scid5-native-baseline-rich-metadata-query/reference-revisions.txt": {
+      "sha256": "765342d3c5fbc91b36919b0d77555ed3c2171340d2be6d18ea83fef3b241d954",
+      "bytes": 53,
+      "content": "benini/scid 4a0d935680980ef135db089d7292bac18f76b1ca\n"
+    },
+    "48361057625/scid5-native-baseline-rich-metadata-query/scidvault-revision.txt": {
+      "sha256": "04b204499f53e287316b922e1e5e7d4ece6182f385203c3ad476ff8e260b3635",
+      "bytes": 41,
+      "content": "03f8f2bf7d82db36fa444190055e47f9a6a9e9e1\n"
+    },
+    "48361057625/scid5-native-baseline-rich-metadata-query/source.sha256": {
+      "sha256": "7c4d42059d35c24ebb7e45e253540b669412fb8188f08bc32f35d0854283954e",
+      "bytes": 231,
+      "content": "13c33b503dc7b0cb39cf9978531a6471d19aef4687464e1350580bf3d827a884  corpus.si5\n70c27337c4ec4a786937bd0a7fd7ff4894332f1a9f36283bd6189d5a9a76f367  corpus.sn5\nbef71ca94ad2b762ebb02f5dd4199e742ea56f22b5919a71ccc10397d00a7c89  corpus.sg5\n"
+    },
+    "48361064660/scid5-native-baseline-25000-query/environment.txt": {
+      "sha256": "2174556d1c2b7710c58fdf1fa7211cc51eaefeac132d051971b390d94dbbfed6",
+      "bytes": 4223
+    },
+    "48361064660/scid5-native-baseline-25000-query/input-projection.json": {
+      "sha256": "f068a6d78f71f83d441ce1c657bb9d7bc6e0c553318400ddf1f56c26035b1c26",
+      "bytes": 201
+    },
+    "48361064660/scid5-native-baseline-25000-query/native-sizes.txt": {
+      "sha256": "b10dce5d6f486174893ad7824f8dced5b2f8acbbb746fec84c8d0744c24ebdff",
+      "bytes": 228
+    },
+    "48361064660/scid5-native-baseline-25000-query/owned-parity.json": {
+      "sha256": "bb28042af0c0034919371b263b973ce329eac535c0a517feee482861c596fbcd",
+      "bytes": 351
+    },
+    "48361064660/scid5-native-baseline-25000-query/physical-parity.json": {
+      "sha256": "b2bd153cf0ef81a2c8614a2614751a45c8c74f7e26fb54276c12649ff76140eb",
+      "bytes": 305
+    },
+    "48361064660/scid5-native-baseline-25000-query/pinned-baseline-revision.txt": {
+      "sha256": "252d8e5ad5b4c83c8b929759c359d053866095448ab8b8dd40c26b3720d5d89c",
+      "bytes": 41,
+      "content": "842e8706805283dc5411fbd46fb6a712807bbeb5\n"
+    },
+    "48361064660/scid5-native-baseline-25000-query/pinned-binaries.sha256": {
+      "sha256": "8ba70c2fd47a40dbb84e871f8b2087ef68e66268c4801199f59d214259cab5ce",
+      "bytes": 323,
+      "content": "9d2f0215472b45b6784be8bdd7185ac4b0c924dad9956dad07a2866021efc28a  /home/runner/work/_temp/si5-native-baseline.hTYZrZ/A-target/release/examples/scid5_query_bench\n9d2f0215472b45b6784be8bdd7185ac4b0c924dad9956dad07a2866021efc28a  /home/runner/work/_temp/si5-native-baseline.hTYZrZ/A2-target/release/examples/scid5_query_bench\n"
+    },
+    "48361064660/scid5-native-baseline-25000-query/query-harness.sha256": {
+      "sha256": "032dd097008ac995a8dfd9c5464e13b7c96fa030a4460ec886c2dfc5c6770607",
+      "bytes": 96,
+      "content": "89d097c3024ac3c24ce77288a46762b22bc264d5d0029c429139aa5002af8740  examples/scid5_query_bench.rs\n"
+    },
+    "48361064660/scid5-native-baseline-25000-query/query-paired.json": {
+      "sha256": "c253e3be35910b1b2a66d836adf6914b1135887e9b087a7e3de804544bd8a17d",
+      "bytes": 26816
+    },
+    "48361064660/scid5-native-baseline-25000-query/reference-revisions.txt": {
+      "sha256": "765342d3c5fbc91b36919b0d77555ed3c2171340d2be6d18ea83fef3b241d954",
+      "bytes": 53,
+      "content": "benini/scid 4a0d935680980ef135db089d7292bac18f76b1ca\n"
+    },
+    "48361064660/scid5-native-baseline-25000-query/scidvault-revision.txt": {
+      "sha256": "04b204499f53e287316b922e1e5e7d4ece6182f385203c3ad476ff8e260b3635",
+      "bytes": 41,
+      "content": "03f8f2bf7d82db36fa444190055e47f9a6a9e9e1\n"
+    },
+    "48361064660/scid5-native-baseline-25000-query/source.sha256": {
+      "sha256": "428e898341f29bcb81a153627d62c95da1f3fedb8af96093c0743e9a1ed910dc",
+      "bytes": 231,
+      "content": "da5f6cdb7afadecbc23e9ec37708518b22891bba466f7d9b4c69b19d38a5fe80  corpus.si5\n33b6371e65fb01ab639fed470b00ec513577d24941210b43281f985d9fbf4576  corpus.sn5\nc5c644cd0e670a08c61c6ce7bea340673d32d852f04ca0f6e42cbae3199a0e9a  corpus.sg5\n"
+    },
+    "48361064660/scid5-native-baseline-rich-query/environment.txt": {
+      "sha256": "b083442d3177dc2f17f7575df78296b3bd1cf47eadb2d8ef1af82407f7ec8ab9",
+      "bytes": 4396
+    },
+    "48361064660/scid5-native-baseline-rich-query/input.sha256": {
+      "sha256": "e50e1199432b632b5203a42a2ecb64fdd876fe51ea1db5fecc9d4e341d272ab3",
+      "bytes": 127,
+      "content": "5e1ed3eff62f66ac0cfa8020173fc5747fcefab8c83a59cf583fdb0f4a6e9fdb  /home/runner/work/_temp/si5-native-baseline.88GLYW/input.pgn\n"
+    },
+    "48361064660/scid5-native-baseline-rich-query/native-sizes.txt": {
+      "sha256": "86df7d5f3b85f4132c7ea6c42e95978f4847e38627ccbb5c4599d74ddf690722",
+      "bytes": 224
+    },
+    "48361064660/scid5-native-baseline-rich-query/owned-parity.json": {
+      "sha256": "263487f035c602dfe181b422ecb3b2aabfd16e04d6280cc3df60a902b34385e0",
+      "bytes": 318
+    },
+    "48361064660/scid5-native-baseline-rich-query/physical-parity.json": {
+      "sha256": "4ddc04c80a383286c3c59a630eb272981ef2c31fd530da0d047d6e2b83eb850e",
+      "bytes": 276
+    },
+    "48361064660/scid5-native-baseline-rich-query/pinned-baseline-revision.txt": {
+      "sha256": "252d8e5ad5b4c83c8b929759c359d053866095448ab8b8dd40c26b3720d5d89c",
+      "bytes": 41,
+      "content": "842e8706805283dc5411fbd46fb6a712807bbeb5\n"
+    },
+    "48361064660/scid5-native-baseline-rich-query/pinned-binaries.sha256": {
+      "sha256": "115b01159b21fc45b5f66555554a26cd1b08cd762ba7748bfcc4abae85b8099f",
+      "bytes": 323,
+      "content": "9d2f0215472b45b6784be8bdd7185ac4b0c924dad9956dad07a2866021efc28a  /home/runner/work/_temp/si5-native-baseline.88GLYW/A-target/release/examples/scid5_query_bench\n9d2f0215472b45b6784be8bdd7185ac4b0c924dad9956dad07a2866021efc28a  /home/runner/work/_temp/si5-native-baseline.88GLYW/A2-target/release/examples/scid5_query_bench\n"
+    },
+    "48361064660/scid5-native-baseline-rich-query/query-harness.sha256": {
+      "sha256": "032dd097008ac995a8dfd9c5464e13b7c96fa030a4460ec886c2dfc5c6770607",
+      "bytes": 96,
+      "content": "89d097c3024ac3c24ce77288a46762b22bc264d5d0029c429139aa5002af8740  examples/scid5_query_bench.rs\n"
+    },
+    "48361064660/scid5-native-baseline-rich-query/query-paired.json": {
+      "sha256": "6e66edf37b013791fadfdd134ced98027cca45a630f0f8c3fd1841e01b628d7d",
+      "bytes": 26292
+    },
+    "48361064660/scid5-native-baseline-rich-query/reference-revisions.txt": {
+      "sha256": "765342d3c5fbc91b36919b0d77555ed3c2171340d2be6d18ea83fef3b241d954",
+      "bytes": 53,
+      "content": "benini/scid 4a0d935680980ef135db089d7292bac18f76b1ca\n"
+    },
+    "48361064660/scid5-native-baseline-rich-query/scidvault-revision.txt": {
+      "sha256": "04b204499f53e287316b922e1e5e7d4ece6182f385203c3ad476ff8e260b3635",
+      "bytes": 41,
+      "content": "03f8f2bf7d82db36fa444190055e47f9a6a9e9e1\n"
+    },
+    "48361064660/scid5-native-baseline-rich-query/source.sha256": {
+      "sha256": "7c4d42059d35c24ebb7e45e253540b669412fb8188f08bc32f35d0854283954e",
+      "bytes": 231,
+      "content": "13c33b503dc7b0cb39cf9978531a6471d19aef4687464e1350580bf3d827a884  corpus.si5\n70c27337c4ec4a786937bd0a7fd7ff4894332f1a9f36283bd6189d5a9a76f367  corpus.sn5\nbef71ca94ad2b762ebb02f5dd4199e742ea56f22b5919a71ccc10397d00a7c89  corpus.sg5\n"
+    },
+    "48361064660-attempt2/scid5-native-baseline-rich-query/environment.txt": {
+      "sha256": "ff7aec6ca3f8138758b887dc88ebb586c8b453ca56d532e62017b58c2a211928",
+      "bytes": 4223
+    },
+    "48361064660-attempt2/scid5-native-baseline-rich-query/input.sha256": {
+      "sha256": "43b82b6966e0516ceabf3f5621d49d00783258ad33cc9fa39cbea4602b78f910",
+      "bytes": 127,
+      "content": "5e1ed3eff62f66ac0cfa8020173fc5747fcefab8c83a59cf583fdb0f4a6e9fdb  /home/runner/work/_temp/si5-native-baseline.GLJW2p/input.pgn\n"
+    },
+    "48361064660-attempt2/scid5-native-baseline-rich-query/native-sizes.txt": {
+      "sha256": "8e5d767da4b13c5f9d20906efcfb5acfefe2d8d55a82da4b12597122a83c24da",
+      "bytes": 224
+    },
+    "48361064660-attempt2/scid5-native-baseline-rich-query/owned-parity.json": {
+      "sha256": "263487f035c602dfe181b422ecb3b2aabfd16e04d6280cc3df60a902b34385e0",
+      "bytes": 318
+    },
+    "48361064660-attempt2/scid5-native-baseline-rich-query/physical-parity.json": {
+      "sha256": "4ddc04c80a383286c3c59a630eb272981ef2c31fd530da0d047d6e2b83eb850e",
+      "bytes": 276
+    },
+    "48361064660-attempt2/scid5-native-baseline-rich-query/pinned-baseline-revision.txt": {
+      "sha256": "252d8e5ad5b4c83c8b929759c359d053866095448ab8b8dd40c26b3720d5d89c",
+      "bytes": 41,
+      "content": "842e8706805283dc5411fbd46fb6a712807bbeb5\n"
+    },
+    "48361064660-attempt2/scid5-native-baseline-rich-query/pinned-binaries.sha256": {
+      "sha256": "00e4c7da2cb7b3886f09ff42b9c9a73cf54ae804f852d7722c9db89d365011d8",
+      "bytes": 323,
+      "content": "9d2f0215472b45b6784be8bdd7185ac4b0c924dad9956dad07a2866021efc28a  /home/runner/work/_temp/si5-native-baseline.GLJW2p/A-target/release/examples/scid5_query_bench\n9d2f0215472b45b6784be8bdd7185ac4b0c924dad9956dad07a2866021efc28a  /home/runner/work/_temp/si5-native-baseline.GLJW2p/A2-target/release/examples/scid5_query_bench\n"
+    },
+    "48361064660-attempt2/scid5-native-baseline-rich-query/query-harness.sha256": {
+      "sha256": "032dd097008ac995a8dfd9c5464e13b7c96fa030a4460ec886c2dfc5c6770607",
+      "bytes": 96,
+      "content": "89d097c3024ac3c24ce77288a46762b22bc264d5d0029c429139aa5002af8740  examples/scid5_query_bench.rs\n"
+    },
+    "48361064660-attempt2/scid5-native-baseline-rich-query/query-paired.json": {
+      "sha256": "8f2748b69880005e21e945e546e0b47dda4c1c23370ea3b7878005b603482ff3",
+      "bytes": 26410
+    },
+    "48361064660-attempt2/scid5-native-baseline-rich-query/reference-revisions.txt": {
+      "sha256": "765342d3c5fbc91b36919b0d77555ed3c2171340d2be6d18ea83fef3b241d954",
+      "bytes": 53,
+      "content": "benini/scid 4a0d935680980ef135db089d7292bac18f76b1ca\n"
+    },
+    "48361064660-attempt2/scid5-native-baseline-rich-query/scidvault-revision.txt": {
+      "sha256": "04b204499f53e287316b922e1e5e7d4ece6182f385203c3ad476ff8e260b3635",
+      "bytes": 41,
+      "content": "03f8f2bf7d82db36fa444190055e47f9a6a9e9e1\n"
+    },
+    "48361064660-attempt2/scid5-native-baseline-rich-query/source.sha256": {
+      "sha256": "7c4d42059d35c24ebb7e45e253540b669412fb8188f08bc32f35d0854283954e",
+      "bytes": 231,
+      "content": "13c33b503dc7b0cb39cf9978531a6471d19aef4687464e1350580bf3d827a884  corpus.si5\n70c27337c4ec4a786937bd0a7fd7ff4894332f1a9f36283bd6189d5a9a76f367  corpus.sn5\nbef71ca94ad2b762ebb02f5dd4199e742ea56f22b5919a71ccc10397d00a7c89  corpus.sg5\n"
+    },
+    "run-48324590900.json": {
+      "sha256": "01eeb6a362c8616de5229d67bf7ad0a948f237ef579e25dd82723b2d050e901f",
+      "bytes": 1436
+    },
+    "run-48324724857.json": {
+      "sha256": "ea9db0a11f87ebf5b375027a31b841515b59f16a572fa8a6178ae6cbae73c186",
+      "bytes": 3980
+    },
+    "run-48337039816.json": {
+      "sha256": "0240271c7a7e6370116c9affd5cb682f329b3cc05800298222595b5a9058e0b9",
+      "bytes": 7876
+    },
+    "run-48342358111.json": {
+      "sha256": "e698d50392a3e6dbb0bfe89414f8a2e1cea168bc509dba0da49774d3faed3d91",
+      "bytes": 3307
+    },
+    "run-48342358372.json": {
+      "sha256": "d3a6c76fb18da3c6a5c040ceb8380b7e012a98e715ccba2aae09b6430fd2c6a6",
+      "bytes": 2826
+    },
+    "run-48342366492.json": {
+      "sha256": "e22f721b339b1a03356c64dc0fa11593cc94da11172bb6b00baaf015b8b711c4",
+      "bytes": 3271
+    },
+    "run-48352988326.json": {
+      "sha256": "244376af227c79cb384f186f79223a8557bb18d0dd296eacb1a6ff01546d01b4",
+      "bytes": 3307
+    },
+    "run-48352990652.json": {
+      "sha256": "76c4e7487faa5edb8cda28b92e5c7aa6bf143db33642cc1ad8d693b64c37000a",
+      "bytes": 1333
+    },
+    "run-48352990824.json": {
+      "sha256": "1a163ba7457a9093767f248fe1e2c6b74ca0a01fd12ac76e006b162138c071d2",
+      "bytes": 6494
+    },
+    "run-48352991054.json": {
+      "sha256": "db410d9e58ac326e04bd5a4305239b9b60a8c521f36f91b21ca1fa3a4484efce",
+      "bytes": 1438
+    },
+    "run-48352991143.json": {
+      "sha256": "50f9d985f4055ff468464a53dd5a77ef2a2aadf2957ebcce766f5d9296117533",
+      "bytes": 1423
+    },
+    "run-48352996315.json": {
+      "sha256": "d36bb7949df44ef13612dd696f3c72b1bb930c63fcfb9673b927fa9c49115a68",
+      "bytes": 3307
+    },
+    "run-48353002878.json": {
+      "sha256": "f8bf4ade77bb1fd221757dea2b394ff70f5f9c165f06c5515c989b21c0cb04d1",
+      "bytes": 10151
+    },
+    "run-48353010199.json": {
+      "sha256": "06bef709586c73fc135f1b092e82426bcb87a504f50b901ddecad4293aef3d76",
+      "bytes": 3759
+    },
+    "run-48354627531.json": {
+      "sha256": "7fb0ff2f89c8657a6fff2bb8d01774d8926e941fe352130503439e639eaf16a8",
+      "bytes": 3194
+    },
+    "run-48354627754.json": {
+      "sha256": "1b49d7d0ecca9c85c4b5f85123e763383f0d16ee55f71fad302686c0e92ff434",
+      "bytes": 1333
+    },
+    "run-48354632937.json": {
+      "sha256": "e73278e9f15c3ff4ecbcd326e663faa6f7345d98f67c716246627f24e08e521f",
+      "bytes": 3158
+    },
+    "status-48353010199.json": {
+      "sha256": "f773ae313deed2d2676a32c2f43d7938637b9a70b2874ef576de0b68b0947041",
+      "bytes": 192
+    },
+    "status-48354627531.json": {
+      "sha256": "988e27150a061f7f16ed32d20244c66f4573596409007594a4ab6a81a166783e",
+      "bytes": 194
+    },
+    "status-48354632937.json": {
+      "sha256": "158f6a29f9d84345dafd051803ea8ea017fb3af0d27bc750239ffd509323ef80",
+      "bytes": 176
+    },
+    "status-48361057625.json": {
+      "sha256": "85c129ff2bdf221274e7ede483dcea28751f75c51b94eb2e013aa8a64b47c718",
+      "bytes": 194
+    },
+    "status-48361058770.json": {
+      "sha256": "dd374d51790af7a9ca6066abe4ff1e2f07e4df0482081fa6ef5b912f7a883ce1",
+      "bytes": 102
+    },
+    "status-48361064660.json": {
+      "sha256": "ec683fd9efdfaa60c6716847141a658535c9ce0bcb79f52eabab10418bd58d3d",
+      "bytes": 176
+    }
+  },
+  "retained_receipts_at_implementation_evidence_commit": {
+    "qualification/scid5/48324590900/native-writer-regression-evidence/corpus-projection.json": {
+      "sha256": "5a42ec2d717d94ce1ecd106bdbe273fc88691b352de63cafa0f2703b4c192a23",
+      "bytes": 577
+    },
+    "qualification/scid5/48324590900/native-writer-regression-evidence/environment.txt": {
+      "sha256": "43e6d5a7c632292b8c544a488dfc85d392bf51c32c4c7b08b88fcd6877c330ad",
+      "bytes": 3895
+    },
+    "qualification/scid5/48324590900/native-writer-regression-evidence/plain-import.txt": {
+      "sha256": "c9bff8071ee3a81fecc04f87b20aa2d35646d178a4c3a27d1a8e3353087a1ccf",
+      "bytes": 6
+    },
+    "qualification/scid5/48324590900/native-writer-regression-evidence/plain-input.sha256": {
+      "sha256": "e948f386322786227afa3df7bbfeb4715783159d4ee346d3fb5ce387443d7571",
+      "bytes": 76,
+      "content": "d355a87144556cc7059a8ec4681b658ff2fd339f4c959d766eab43ef75ecba46  plain.pgn\n"
+    },
+    "qualification/scid5/48324590900/native-writer-regression-evidence/plain-paired.json": {
+      "sha256": "25a7103a15fbfd1d370408a6ff3b7d379edf611c27b47afb6dc8fc4937844f72",
+      "bytes": 53561
+    },
+    "qualification/scid5/48324590900/native-writer-regression-evidence/rich-import.txt": {
+      "sha256": "83c02ac2d48c863dab2ccf6870455aadfc2cec073b8db269b517c879d76aa6d9",
+      "bytes": 5
+    },
+    "qualification/scid5/48324590900/native-writer-regression-evidence/rich-input.sha256": {
+      "sha256": "7a5dc85bd6eaa96a300b8eb4f40ea4710275b67503139e6a68578d8c513d4a96",
+      "bytes": 75,
+      "content": "5e1ed3eff62f66ac0cfa8020173fc5747fcefab8c83a59cf583fdb0f4a6e9fdb  rich.pgn\n"
+    },
+    "qualification/scid5/48324590900/native-writer-regression-evidence/rich-paired.json": {
+      "sha256": "c8c931e8eb2c9a9680d811be39fd660e015fa5976b88789f5b9ec4ac2f38bf6f",
+      "bytes": 53271
+    },
+    "qualification/scid5/48342358372/comparative-evidence-full-with-brett/corpus-100000.sha256": {
+      "sha256": "ed8341339f116045dcdbd5bc4237cf6c005221d78cf69eb00e85c2e163c47c04",
+      "bytes": 329,
+      "content": "ff6a03c8e83a3727babc5064979edbee395502b14347f37922e97dbf62f42e3a  100000.pgn\ndf494e2a4b5e69b5dabdc73248c66aec4241e3cd7f55d4d3481be4f0bd9050d4  corpus-100000.si4\n41e5286dce33d622b41555b9e6dd0b29c6944a4820600fc2c940ca9e1497cc87  corpus-100000.sn4\n9ebe80066147f9c14c640717d65ee3f37e4730968432493162ce68e2c86d60f8  corpus-100000.sg4\n"
+    },
+    "qualification/scid5/48342358372/comparative-evidence-full-with-brett/environment.txt": {
+      "sha256": "4777640314230a33fa10f879c08c743c884555178fe41e75421339a2f270e827",
+      "bytes": 4058
+    },
+    "qualification/scid5/48342358372/comparative-evidence-full-with-brett/reference-revisions.txt": {
+      "sha256": "0196ebc5a61af0c78df3d105ba5dff91ee00347c03cf81d4651b7e6bfbb92565",
+      "bytes": 248,
+      "content": "Lakis01/Brett 61cf21fa7f9a05f7031df5287e20b04741d9a7be\nintermezzo-chess/scidtopgn e962e4dabd40cf40119e70092c14e9a505e57f3a\nFab2bprog/chess-scid-rw 6253187d211ed872a3b545fc251e85fec88dd8f8\nforceply/scidvault 7fddfa3f5f80b352dd4bec0cade137cabcdef941\n"
+    },
+    "qualification/scid5/48342358372/comparative-evidence-full-with-brett/scidvault-revision.txt": {
+      "sha256": "8fc1287a63c4d1979ac643a168d330dd55722abfdd669e2a70722c965e7fbdb8",
+      "bytes": 41,
+      "content": "970dd6a8c4bf3ceb5c2326786a72f3f907ebef75\n"
+    },
+    "qualification/scid5/48342358372/comparative-evidence-full-with-brett/unprepared-session-binaries.sha256": {
+      "sha256": "7f334ec55b78e2d7d917b03afd5be3d925f1aaa4cacbd0f5fb179b1acc12e840",
+      "bytes": 504,
+      "content": "a30d8441a4666a17ced9362e3b234a659dc6551a667f814b6c1bd6c7f2c20980  /home/runner/work/_temp/scid-comparison.7GG2Vt/session-baseline/target/release/examples/unprepared_query_bench\na30d8441a4666a17ced9362e3b234a659dc6551a667f814b6c1bd6c7f2c20980  /home/runner/work/_temp/scid-comparison.7GG2Vt/session-control-target/release/examples/unprepared_query_bench\nedd2e09a99831fc1296d2ae187178fae510e10fa2538470442fc97f3550c913f  /home/runner/work/scidvault/scidvault/target/release/examples/unprepared_query_bench\n"
+    },
+    "qualification/scid5/48342358372/comparative-evidence-full-with-brett/unprepared-session-paired-100000.json": {
+      "sha256": "b46cbc0d34da25fa13645d6a3f8fb47725ab1930c4aa394c3eeaf04def0dc319",
+      "bytes": 34066
+    }
+  },
+  "limitations": [
+    "Capacity corpus standard games without variations; sparse actual SG5 high-offset tested separately.",
+    "Immutable-by-contract source; file stamps detect ordinary modification, not adversarial same-stamp mutation or transactional snapshot isolation.",
+    "Cross-run capacity wall times on different runner CPU models are not paired regression evidence.",
+    "Two existing private-fixture tests ignored; unsupported or ambiguous logical constructs retain fail-closed behavior.",
+    "Official registry integration, release completeness, downstream integration and Phase 2 remain separate gates.",
+    "No exhaustive claim for every possible predicate combination or competitive workload."
+  ],
+  "authorization": {
+    "reviewer_recommendation_only": true,
+    "accepted_tag_created": false,
+    "merged": false,
+    "released": false,
+    "room2_authorized": false,
+    "restricted_materials_accessed": false
+  }
+}
