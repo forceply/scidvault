@@ -75,6 +75,14 @@ impl ProjectionCoverage for Coverage {
 #[derive(Default)]
 pub(crate) struct Scratch {
     decoder: codec::AnnotationScratch,
+    comments: Vec<CommentSpan>,
+    initials: Vec<bool>,
+}
+#[derive(Clone, Copy)]
+struct CommentSpan {
+    target: u32,
+    start: usize,
+    len: usize,
 }
 fn name(view: &impl MetadataView, field: TextField) -> Result<Option<String>> {
     match view.text(field) {
@@ -87,32 +95,46 @@ fn name(view: &impl MetadataView, field: TextField) -> Result<Option<String>> {
 
 fn attach(
     line: &mut Line,
-    comments: &[Option<&[u8]>],
-    next: &mut usize,
+    body: &[u8],
+    comments: &mut std::iter::Peekable<std::slice::Iter<'_, CommentSpan>>,
+    next: &mut u32,
     coverage: &mut Coverage,
     encoding: codec::TextEncoding,
 ) -> Result<()> {
     fn one(
         out: &mut Vec<String>,
-        comments: &[Option<&[u8]>],
-        next: &mut usize,
+        body: &[u8],
+        comments: &mut std::iter::Peekable<std::slice::Iter<'_, CommentSpan>>,
+        next: &mut u32,
         coverage: &mut Coverage,
         encoding: codec::TextEncoding,
     ) -> Result<()> {
-        let raw = comments
-            .get(*next)
-            .ok_or_else(|| corrupt("annotation target"))?;
-        *next += 1;
-        if let Some(raw) = raw
-            && !raw.is_empty()
-        {
-            out.push(string(raw, encoding)?);
-            coverage.text += 1;
+        let target = *next;
+        *next = next.checked_add(1).ok_or(Error::ResourceLimit)?;
+        if let Some(span) = comments.peek() {
+            if span.target < target {
+                return Err(corrupt("annotation target order"));
+            }
+            if span.target == target {
+                let span = comments.next().unwrap();
+                let end = span
+                    .start
+                    .checked_add(span.len)
+                    .ok_or(Error::ResourceLimit)?;
+                let raw = body
+                    .get(span.start..end)
+                    .ok_or_else(|| corrupt("annotation span"))?;
+                if !raw.is_empty() {
+                    out.push(string(raw, encoding)?);
+                    coverage.text += 1;
+                }
+            }
         }
         Ok(())
     }
     one(
         &mut line.initial_comments,
+        body,
         comments,
         next,
         coverage,
@@ -121,13 +143,14 @@ fn attach(
     for node in &mut line.moves {
         one(
             &mut node.annotation.after,
+            body,
             comments,
             next,
             coverage,
             encoding,
         )?;
         for alt in &mut node.alternatives {
-            attach(alt, comments, next, coverage, encoding)?;
+            attach(alt, body, comments, next, coverage, encoding)?;
         }
     }
     Ok(())
@@ -248,12 +271,24 @@ fn project_native<const SI5: bool, R: RowFacts, N: NameFacts>(
         mainline_plies: 0,
     };
     let mut lines = vec![Line::default()];
-    let mut comments = Vec::<Option<&[u8]>>::new();
+    // The native modulo count is a bounded allocation hint, never an
+    // authority for traversal or output. Actual length comes from decoding.
+    if SI5 {
+        let hint = usize::from(h.reported_plies()).min(body.len());
+        lines[0]
+            .moves
+            .try_reserve_exact(hint)
+            .map_err(|_| Error::ResourceLimit)?;
+    }
+    scratch.comments.clear();
+    scratch.initials.clear();
+    let comments = &mut scratch.comments;
+    let initials = &mut scratch.initials;
+    let mut targets = 0u32;
     let mut coverage = Coverage::default();
     let mut start = None;
     let mut failure = None;
     let mut initial = true;
-    let mut initials = Vec::new();
     codec::scan_annotated_variant_cancelable::<SI5>(
         body,
         &mut scratch.decoder,
@@ -306,7 +341,10 @@ fn project_native<const SI5: bool, R: RowFacts, N: NameFacts>(
                                         )
                                     },
                                 );
-                                comments.push(None);
+                                if target.0 != targets {
+                                    return Err(corrupt("SCID ordinal"));
+                                }
+                                targets = targets.checked_add(1).ok_or(Error::ResourceLimit)?;
                                 initial = true;
                             }
                             Event::Move { word, .. } => {
@@ -321,10 +359,10 @@ fn project_native<const SI5: bool, R: RowFacts, N: NameFacts>(
                                     },
                                     alternatives: vec![],
                                 });
-                                if target.0 as usize != comments.len() {
+                                if target.0 != targets {
                                     return Err(corrupt("SCID ordinal"));
                                 }
-                                comments.push(None);
+                                targets = targets.checked_add(1).ok_or(Error::ResourceLimit)?;
                                 initial = false;
                             }
                             Event::VariationStart { .. } => {
@@ -333,7 +371,10 @@ fn project_native<const SI5: bool, R: RowFacts, N: NameFacts>(
                                 }
                                 initials.push(initial);
                                 lines.push(Line::default());
-                                comments.push(None);
+                                if target.0 != targets {
+                                    return Err(corrupt("SCID ordinal"));
+                                }
+                                targets = targets.checked_add(1).ok_or(Error::ResourceLimit)?;
                                 initial = true;
                             }
                             Event::VariationEnd { .. } => {
@@ -371,12 +412,25 @@ fn project_native<const SI5: bool, R: RowFacts, N: NameFacts>(
                         }
                     }
                     AnnotatedEvent::Comment { target, bytes } => {
-                        let slot = comments
-                            .get_mut(target.0 as usize)
-                            .ok_or_else(|| corrupt("SCID comment target"))?;
-                        if slot.replace(bytes).is_some() {
-                            return Err(corrupt("multiple SCID comments"));
+                        if target.0 >= targets
+                            || comments.last().is_some_and(|s| s.target >= target.0)
+                        {
+                            return Err(corrupt("SCID comment target"));
                         }
+                        let start = bytes
+                            .as_ptr()
+                            .addr()
+                            .checked_sub(body.as_ptr().addr())
+                            .filter(|&start| {
+                                start <= body.len() && bytes.len() <= body.len() - start
+                            })
+                            .ok_or_else(|| corrupt("SCID comment span"))?;
+                        comments.try_reserve(1).map_err(|_| Error::ResourceLimit)?;
+                        comments.push(CommentSpan {
+                            target: target.0,
+                            start,
+                            len: bytes.len(),
+                        });
                     }
                 }
                 Ok(())
@@ -395,8 +449,16 @@ fn project_native<const SI5: bool, R: RowFacts, N: NameFacts>(
     }
     let mut line = lines.pop().unwrap();
     let mut next = 0;
-    attach(&mut line, &comments, &mut next, &mut coverage, encoding)?;
-    if next != comments.len() {
+    let mut spans = comments.iter().peekable();
+    attach(
+        &mut line,
+        body,
+        &mut spans,
+        &mut next,
+        &mut coverage,
+        encoding,
+    )?;
+    if next != targets || spans.next().is_some() {
         return Err(corrupt("SCID annotation inventory"));
     }
     normalize(&mut line);
