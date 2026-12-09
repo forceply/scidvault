@@ -209,10 +209,10 @@ impl<'a, 's, const VALIDATED: bool> RecordInput<'a, 's, VALIDATED> {
                 if failure.is_some() {
                     return;
                 }
-                if let codec::AnnotatedEvent::Physical { event, .. } = item {
+                if let codec::AnnotatedProjection::Physical { event, .. } = item {
                     match event {
-                        codec::Event::Start { board, .. } => start = Some(*board),
-                        codec::Event::Move { word, depth: 0, .. } => {
+                        codec::ProjectionEvent::Start { board, .. } => start = Some(*board),
+                        codec::ProjectionEvent::Move { word, depth: 0, .. } => {
                             if scratch.words.try_reserve(1).is_err() {
                                 failure = Some(Error::ResourceLimit);
                             } else {
@@ -440,47 +440,37 @@ mod tests {
             let mut fast = codec::AnnotationScratch::default();
             for i in 0..s.len() {
                 let r = s.record_input(i, &mut raw)?;
-                fn describe(e: codec::AnnotatedEvent<'_, '_>) -> String {
-                    use codec::{AnnotatedEvent, Event};
+                fn describe(e: codec::AnnotatedProjection<'_, '_>) -> String {
+                    use codec::{AnnotatedProjection, ProjectionEvent};
                     match e {
-                        AnnotatedEvent::Physical { target, event } => {
+                        AnnotatedProjection::Physical { target, event } => {
                             let value = match event {
-                                Event::Start { flags, board } => {
+                                ProjectionEvent::Start { flags, board } => {
                                     format!("S {flags} {}", board.to_fen())
                                 }
-                                Event::Move {
+                                ProjectionEvent::Move {
                                     word,
                                     ply,
                                     depth,
-                                    before,
-                                    board,
                                     facts,
-                                } => format!(
-                                    "M {word} {ply} {depth} {} {} {facts:?}",
-                                    before.to_fen(),
-                                    board.to_fen()
-                                ),
-                                Event::VariationStart { board, ply } => {
-                                    format!("V {ply} {}", board.to_fen())
-                                }
-                                Event::VariationEnd { board, ply } => {
-                                    format!("E {ply} {}", board.to_fen())
-                                }
-                                Event::CommentBytes { bytes, board, ply } => {
-                                    format!("B {bytes:?} {ply} {}", board.to_fen())
+                                } => format!("M {word} {ply} {depth} {facts:?}"),
+                                ProjectionEvent::VariationStart { ply } => format!("V {ply}"),
+                                ProjectionEvent::VariationEnd { ply } => format!("E {ply}"),
+                                ProjectionEvent::CommentBytes { bytes, ply } => {
+                                    format!("B {bytes:?} {ply}")
                                 }
                                 other => format!("{other:?}"),
                             };
                             format!("{} {value}", target.0)
                         }
-                        AnnotatedEvent::Comment { target, bytes } => {
+                        AnnotatedProjection::Comment { target, bytes } => {
                             format!("C {} {bytes:?}", target.0)
                         }
                     }
                 }
                 let mut a = Vec::new();
                 let mut b = Vec::new();
-                r.scan(&mut full, None, |e| a.push(describe(e)))?;
+                r.scan(&mut full, None, |e| a.push(describe(e.into())))?;
                 codec::scan_projection_cancelable::<true>(
                     r.body(),
                     &mut fast,

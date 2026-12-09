@@ -507,7 +507,9 @@ impl<'a> Cursor<'a> {
         Ok(s)
     }
     fn byte(&mut self) -> Result<u8> {
-        Ok(self.take(1)?[0])
+        let byte = *self.bytes.get(self.pos).ok_or(Error::Truncated)?;
+        self.pos += 1;
+        Ok(byte)
     }
     /// Look ahead only across the physical suffix attached to the current
     /// move. A NAG owns its following byte, even when that byte is 13.
@@ -833,6 +835,82 @@ pub(crate) enum AnnotatedEvent<'a, 'b> {
     },
 }
 
+/// Narrow projection events deliberately hide all post-start Board values:
+/// the fast checked replay does not maintain hash/checker caches.
+#[derive(Debug)]
+pub(crate) enum ProjectionEvent<'a, 'b> {
+    Tag {
+        code: u8,
+        name: Option<&'a [u8]>,
+        value: &'a [u8],
+    },
+    Start {
+        flags: u8,
+        board: &'b Board,
+    },
+    Move {
+        word: Move,
+        ply: u32,
+        depth: usize,
+        facts: MoveEvent,
+    },
+    Nag(u8),
+    CommentMark,
+    VariationStart {
+        ply: u32,
+    },
+    VariationEnd {
+        ply: u32,
+    },
+    CommentBytes {
+        bytes: &'a [u8],
+        ply: u32,
+    },
+}
+#[derive(Debug)]
+pub(crate) enum AnnotatedProjection<'a, 'b> {
+    Physical {
+        target: AnnotationTarget,
+        event: ProjectionEvent<'a, 'b>,
+    },
+    Comment {
+        target: AnnotationTarget,
+        bytes: &'a [u8],
+    },
+}
+impl<'a, 'b> From<AnnotatedEvent<'a, 'b>> for AnnotatedProjection<'a, 'b> {
+    fn from(item: AnnotatedEvent<'a, 'b>) -> Self {
+        match item {
+            AnnotatedEvent::Comment { target, bytes } => Self::Comment { target, bytes },
+            AnnotatedEvent::Physical { target, event } => {
+                let event = match event {
+                    Event::Tag { code, name, value } => ProjectionEvent::Tag { code, name, value },
+                    Event::Start { flags, board } => ProjectionEvent::Start { flags, board },
+                    Event::Move {
+                        word,
+                        ply,
+                        depth,
+                        facts,
+                        ..
+                    } => ProjectionEvent::Move {
+                        word,
+                        ply,
+                        depth,
+                        facts,
+                    },
+                    Event::Nag(n) => ProjectionEvent::Nag(n),
+                    Event::CommentMark => ProjectionEvent::CommentMark,
+                    Event::VariationStart { ply, .. } => ProjectionEvent::VariationStart { ply },
+                    Event::VariationEnd { ply, .. } => ProjectionEvent::VariationEnd { ply },
+                    Event::CommentBytes { bytes, ply, .. } => {
+                        ProjectionEvent::CommentBytes { bytes, ply }
+                    }
+                };
+                Self::Physical { target, event }
+            }
+        }
+    }
+}
 /// Strict annotation pass: borrow comment bytes, associate them with game,
 /// move or variation start, keep every raw NAG and tag. No strings/trees.
 /// A caller must discard provisional output on error.
@@ -879,39 +957,44 @@ pub(crate) fn scan_annotated_variant_cancelable<'a, const SI5: bool>(
         None => scan_annotated_with_variant::<SI5>(bytes, scratch, chess960, visit),
     }
 }
-/// Internal moves2/annotation projection only. Every move is still
-/// checked by GigaChess. The start board is fully initialized; subsequent
-/// boards have stale hash/checkers caches. Callers must not retain these
-/// boards or inspect zobrist/checkers, and must discard provisional output
-/// on failure. Position-query and ordinary borrowed scans never use this.
+/// Internal moves2/annotation projection only. All moves remain checked.
+/// Only the fully initialized start board is visible to the consumer.
+/// Discard provisional output on failure.
 pub(crate) fn scan_projection_cancelable<'a, const SI5: bool>(
     bytes: &'a [u8],
     scratch: &mut AnnotationScratch,
     chess960: bool,
     stop: Option<&dyn Fn() -> bool>,
-    visit: impl for<'b> FnMut(AnnotatedEvent<'a, 'b>),
+    mut visit: impl for<'b> FnMut(AnnotatedProjection<'a, 'b>),
 ) -> Result<()> {
     match stop {
         Some(stop) => {
-            scan_annotated_control::<SI5, true, false>(bytes, scratch, chess960, stop, visit)
+            scan_annotated_control::<SI5, true, false>(bytes, scratch, chess960, stop, |event| {
+                visit(event.into())
+            })
         }
-        None => {
-            scan_annotated_control::<SI5, false, false>(bytes, scratch, chess960, &|| false, visit)
-        }
+        None => scan_annotated_control::<SI5, false, false>(
+            bytes,
+            scratch,
+            chess960,
+            &|| false,
+            |event| visit(event.into()),
+        ),
     }
 }
-/// Keep higher-ranked visitor monomorphization across format selection.
 pub(crate) fn scan_owned_projection<'a, const SI5: bool>(
     bytes: &'a [u8],
     scratch: &mut AnnotationScratch,
     chess960: bool,
     stop: Option<&dyn Fn() -> bool>,
-    visit: impl for<'b> FnMut(AnnotatedEvent<'a, 'b>),
+    mut visit: impl for<'b> FnMut(AnnotatedProjection<'a, 'b>),
 ) -> Result<()> {
     if SI5 {
         scan_projection_cancelable::<SI5>(bytes, scratch, chess960, stop, visit)
     } else {
-        scan_annotated_variant_cancelable::<SI5>(bytes, scratch, chess960, stop, visit)
+        scan_annotated_variant_cancelable::<SI5>(bytes, scratch, chess960, stop, |event| {
+            visit(event.into())
+        })
     }
 }
 fn scan_annotated_control<'a, const SI5: bool, const CHECK: bool, const CACHES: bool>(
