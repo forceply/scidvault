@@ -983,20 +983,15 @@ impl Session5<'_> {
                 continue;
             }
             let body = reader.record_bytes(i).map_err(source_error)?;
-            let id = GameId(i as u64);
-            let found = if certified.is_some_and(|(bits, _)| bits.contains(i)) {
-                crate::opening::first_certified5(
-                    id,
-                    body,
-                    row.chess960(),
-                    target,
-                    &mut scratch,
-                    cancel,
-                )?
-            } else {
-                crate::opening::first5(id, body, row.chess960(), target, &mut scratch, cancel)?
-            };
-            if found.is_some() {
+            let found = crate::opening::contains5(
+                body,
+                row.chess960(),
+                target,
+                &mut scratch,
+                cancel,
+                certified.is_some_and(|(bits, _)| bits.contains(i)),
+            )?;
+            if found {
                 total = total.checked_add(1).ok_or(Error::ResourceLimit)?;
             }
         }

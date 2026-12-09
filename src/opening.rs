@@ -116,6 +116,51 @@ pub(crate) fn first_certified5(
 ) -> Result<Option<chessdb::query::ExplorerRow>> {
     first_impl::<true, true>(id, body, chess960, target, scratch, cancel)
 }
+/// Membership only: exactly the same mainline positions as first5,
+/// but no continuation row construction. Full validation is mandatory
+/// unless the caller holds a verified immutable reachability certificate.
+pub(crate) fn contains5(
+    body: &[u8],
+    chess960: bool,
+    target: &ExactPosition,
+    scratch: &mut codec::Scratch,
+    cancel: Cancellation<'_>,
+    certified: bool,
+) -> Result<bool> {
+    cancel.check()?;
+    let mut hit = false;
+    let mut observe = |event: Event<'_, '_>| {
+        if !hit {
+            match event {
+                Event::Move {
+                    depth: 0, before, ..
+                } => hit = target.holds(before),
+                Event::CommentBytes { board, .. } => hit = target.holds(board),
+                _ => {}
+            }
+        }
+        hit
+    };
+    let stop = cancel.0.map(|f| f as &dyn Fn() -> bool);
+    let decoded = if certified {
+        codec::scan_validated_prefix_variant::<true>(body, scratch, chess960, stop, observe)
+    } else {
+        codec::scan_variant_cancelable::<true>(body, scratch, chess960, stop, |event| {
+            observe(event);
+        })
+    };
+    decoded.map_err(opening_decode_error)?;
+    cancel.check()?;
+    Ok(hit)
+}
+fn opening_decode_error(e: codec::Error) -> QueryError {
+    match e {
+        codec::Error::ResourceLimit => QueryError::ResourceLimit,
+        codec::Error::Cancelled => QueryError::Cancelled,
+        codec::Error::UnsupportedVariant => QueryError::Unsupported("SCID variant"),
+        _ => QueryError::Undecodable("SCID game"),
+    }
+}
 fn first_impl<const CERTIFIED: bool, const SI5: bool>(
     id: GameId,
     body: &[u8],
@@ -170,12 +215,7 @@ fn first_impl<const CERTIFIED: bool, const SI5: bool>(
             observe(event);
         })
     };
-    decoded.map_err(|e| match e {
-        codec::Error::ResourceLimit => QueryError::ResourceLimit,
-        codec::Error::Cancelled => QueryError::Cancelled,
-        codec::Error::UnsupportedVariant => QueryError::Unsupported("SCID variant"),
-        _ => QueryError::Undecodable("SCID game"),
-    })?;
+    decoded.map_err(opening_decode_error)?;
     cancel.check()?;
     if cancelled {
         return Err(QueryError::Cancelled);
@@ -186,6 +226,51 @@ fn first_impl<const CERTIFIED: bool, const SI5: bool>(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn si5_count_membership_matches_rows_and_rejects_malformed_suffix() {
+        let mut scratch = codec::Scratch::default();
+        let cancel = Cancellation::default();
+        for target in [
+            ExactPosition::from_board(&gigachess::Board::startpos()),
+            ExactPosition::from_board(
+                &gigachess::fen::parse_fen(
+                    "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
+                )
+                .unwrap(),
+            ),
+        ] {
+            for body in [
+                &[0, 0, 15][..],
+                &[0, 0, 0xcf, 0xcf, 15],
+                &[0, 0, 0xcf, 13, 0xbf, 14, 0xcf, 15],
+                &[0, 0, 0xcf],
+                &[0, 0, 14, 15],
+            ] {
+                let expected = first5(GameId(0), body, false, &target, &mut scratch, cancel)
+                    .map(|r| r.is_some());
+                let actual = contains5(body, false, &target, &mut scratch, cancel, false);
+                assert_eq!(actual, expected);
+                if let Ok(expected) = expected {
+                    assert_eq!(
+                        contains5(body, false, &target, &mut scratch, cancel, true),
+                        Ok(expected)
+                    );
+                }
+            }
+        }
+        let stopped = || true;
+        assert_eq!(
+            contains5(
+                &[0, 0, 15],
+                false,
+                &ExactPosition::from_board(&gigachess::Board::startpos()),
+                &mut scratch,
+                Cancellation(Some(&stopped)),
+                false
+            ),
+            Err(QueryError::Cancelled)
+        );
+    }
     #[test]
     fn validated_prefix_preserves_rows_and_full_path_rejects_corruption() {
         let target = ExactPosition::from_board(&gigachess::Board::startpos());
