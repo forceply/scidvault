@@ -611,3 +611,35 @@ Intended to reduce measurement noise and identify whether the
 accumulated stack actually regresses metadata relative to the
 pre-native-specialization candidate. Existing regressions remain
 unwaived; adaptive I/O not included in this stack.
+
+### Phase 1 continuation — typed decoder projection and slot reuse
+
+Integrated variation-state 2f920be passed all eight independent SI5
+fixtures (48308596576). Rich paired 48308588133: header -1.273%
+(A/A2 -3.606%, not a significant win), fast-mainline -7.951%,
+owned mainline -2.230%, tree -2.191%. Exact output parity. 25k pending.
+57fa222 strict 48309802868 and metadata diagnostic d99f0de strict
+48309986200 passed. Preparation and metadata timing remain active.
+
+539224d replaces the fast projection consumer event interface with
+AnnotatedProjection/ProjectionEvent, exposing the fully initialized
+start board, move words, move facts, traversal ordinal and annotation
+data, but no post-start boards with stale hash/checker caches. Full
+cache query and physical event paths remain unchanged. Geometry test
+compares the narrow event sequence against the fully cached source;
+independent physical and owned oracles remain required. Cursor byte
+read uses safe checked get followed by increment, replacing generic
+one-byte slice extraction. Focused paired comparison 48310595404,
+strict 48310596233, independent 48310601824 queued.
+
+d50cd05 reuses the already range-checked decoded moving-piece slot in
+SI5 list updates. Capture removal and castling rook lookup remain
+checked, GigaChess checked play remains the legality authority.
+Debug assertions compare the reused slot with both forward/reverse
+lookup invariants. Legacy writer/reader still use checked reverse
+lookup through the common update function (lookup order now before
+opponent removal; validate legacy regression). Separate paired
+ablation 48310782592 against 539224d, strict 48310783149, independent
+48310790477 queued. No speed or acceptance claim for either new
+candidate. Adaptive IO remains isolated. All substantive tests
+submitted to hosted CI, no clean-room source or raw notes consulted.
