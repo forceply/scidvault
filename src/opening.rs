@@ -2,7 +2,7 @@
 //! generic aggregate collector or ranked heap is required for ID order.
 use crate::{
     codec::{self, Event, IndexRecord, Names},
-    metadata_projection::HeaderView,
+    metadata_projection::{HeaderView, HeaderView5},
     search,
 };
 use chessdb::{
@@ -20,6 +20,12 @@ pub(crate) enum Selection {
 }
 impl Selection {
     pub fn new(query: &Query) -> Result<Self> {
+        Self::compile(query, true)
+    }
+    pub fn new5(query: &Query) -> Result<Self> {
+        Self::compile(query, false)
+    }
+    fn compile(query: &Query, legacy_date: bool) -> Result<Self> {
         chessdb::query::validate_capabilities(query, &search::MainlineCaps)?;
         if query.projection() != Projection::Ids {
             return Err(QueryError::Unsupported("opening projection"));
@@ -39,7 +45,7 @@ impl Selection {
         if matches!(query.expression(), Expr::False) {
             return Ok(Self::None);
         }
-        if let Some(date) = search::DateSelection::compile_validated(query)? {
+        if legacy_date && let Some(date) = search::DateSelection::compile_validated(query)? {
             return Ok(Self::Date(date));
         }
         Ok(Self::Metadata(CompiledMetadata::new(
@@ -60,6 +66,17 @@ impl Selection {
             }
         }
     }
+    pub fn accepts5(&self, h: &HeaderView5<'_>, scratch: &mut String) -> Result<bool> {
+        if h.state() != chessdb::lifecycle::RecordState::Active {
+            return Ok(false);
+        }
+        match self {
+            Self::All => Ok(true),
+            Self::None => Ok(false),
+            Self::Metadata(plan) => Ok(plan.evaluate(h, scratch)? == Truth::Yes),
+            Self::Date(_) => Err(QueryError::Backend("legacy date plan on SI5")),
+        }
+    }
 }
 pub(crate) fn first(
     id: GameId,
@@ -68,7 +85,7 @@ pub(crate) fn first(
     scratch: &mut codec::Scratch,
     cancel: Cancellation<'_>,
 ) -> Result<Option<chessdb::query::ExplorerRow>> {
-    first_impl::<false>(id, body, target, scratch, cancel)
+    first_impl::<false, false>(id, body, false, target, scratch, cancel)
 }
 pub(crate) fn first_certified(
     id: GameId,
@@ -77,11 +94,22 @@ pub(crate) fn first_certified(
     scratch: &mut codec::Scratch,
     cancel: Cancellation<'_>,
 ) -> Result<Option<chessdb::query::ExplorerRow>> {
-    first_impl::<true>(id, body, target, scratch, cancel)
+    first_impl::<true, false>(id, body, false, target, scratch, cancel)
 }
-fn first_impl<const CERTIFIED: bool>(
+pub(crate) fn first5(
     id: GameId,
     body: &[u8],
+    chess960: bool,
+    target: &ExactPosition,
+    scratch: &mut codec::Scratch,
+    cancel: Cancellation<'_>,
+) -> Result<Option<chessdb::query::ExplorerRow>> {
+    first_impl::<false, true>(id, body, chess960, target, scratch, cancel)
+}
+fn first_impl<const CERTIFIED: bool, const SI5: bool>(
+    id: GameId,
+    body: &[u8],
+    chess960: bool,
     target: &ExactPosition,
     scratch: &mut codec::Scratch,
     cancel: Cancellation<'_>,
@@ -128,7 +156,7 @@ fn first_impl<const CERTIFIED: bool>(
     let decoded = if CERTIFIED {
         codec::scan_validated_prefix(body, scratch, stop, observe)
     } else {
-        codec::scan_cancelable(body, scratch, stop, |event| {
+        codec::scan_variant_cancelable::<SI5>(body, scratch, chess960, stop, |event| {
             observe(event);
         })
     };

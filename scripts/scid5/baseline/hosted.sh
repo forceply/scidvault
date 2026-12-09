@@ -111,13 +111,15 @@ build_java() {
     fetch asdfjkl/jfxchess 53ae3df62f217fd67cd208cca067dc93dd9376c4 "$work/java" || return
     export PATH="$JAVA_HOME/bin:$PATH"
     java -version || return
-    (cd "$work/java" && mvn -B -DskipTests -Dmaven.compiler.release=21 org.apache.maven.plugins:maven-compiler-plugin:3.13.0:compile org.apache.maven.plugins:maven-dependency-plugin:3.8.1:build-classpath -Dmdep.outputFile="$work/java-cp.txt") || return
-    cp="$work/java/target/classes:$(cat "$work/java-cp.txt")"
+    # Compile only the native database classes reachable from the adapter.
+    # The pinned GUI has an unrelated missing DividerDragTracker class.
+    (cd "$work/java" && mvn -B org.apache.maven.plugins:maven-dependency-plugin:3.8.1:build-classpath -Dmdep.outputFile="$work/java-cp.txt") || return
+    cp="$(cat "$work/java-cp.txt")"
     mkdir -p "$work/java-adapter"
-    javac -cp "$cp" -d "$work/java-adapter" scripts/scid5/baseline/JfxBaseline.java || return
+    javac --release 21 -cp "$cp" -sourcepath "$work/java/src/main/java" -d "$work/java-adapter" scripts/scid5/baseline/JfxBaseline.java || return
     printf '%s' "$cp:$work/java-adapter" > "$work/java-runtime-cp.txt" || return
     sha256sum "$work/java-adapter/JfxBaseline.class" >> evidence/optional-binaries.sha256 || return
-    (cd "$work/java/target/classes" && find . -type f -print0 | sort -z | xargs -0 sha256sum) > evidence/jfxchess-classes.sha256
+    (cd "$work/java-adapter" && find . -type f -print0 | sort -z | xargs -0 sha256sum) > evidence/jfxchess-classes.sha256
 }
 build_qt() {
     fetch gillesmaire/mychessbaselib 99d52203848f5829fc412c61c781212ed93e1676 "$work/qt" || return

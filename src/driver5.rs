@@ -20,9 +20,9 @@ use chessdb::{
         QueryPages, QueryWitnesses, RecordKind, Snapshot, Sort, Witness,
     },
     read::{
-        Consistency, Database as DatabaseContract, DriverDescriptor, ReadRecord, RecordBrowse,
-        RecordCatalogue, RecordRead, RecordStream, SearchCount, Session as SessionContract,
-        VisitError,
+        Consistency, Database as DatabaseContract, DriverDescriptor, OpeningCount, OpeningRows,
+        OpeningStatistics, ReadRecord, RecordBrowse, RecordCatalogue, RecordRead, RecordStream,
+        SearchCount, Session as SessionContract, VisitError,
     },
     record::{Cancel, Error},
 };
@@ -89,7 +89,7 @@ impl DatabaseContract for Database5 {
     }
 }
 
-const PROFILES: [SupportedProfile; 8] = [
+const PROFILES: [SupportedProfile; 11] = [
     SupportedProfile::experimental(Profile::RecordBrowse),
     SupportedProfile::experimental(Profile::RecordRead),
     SupportedProfile::experimental(Profile::HeaderProjection),
@@ -98,6 +98,9 @@ const PROFILES: [SupportedProfile; 8] = [
     SupportedProfile::experimental(Profile::QueryPages),
     SupportedProfile::experimental(Profile::QueryCount),
     SupportedProfile::experimental(Profile::QueryWitnesses),
+    SupportedProfile::experimental(Profile::OpeningStatistics),
+    SupportedProfile::experimental(Profile::OpeningRows),
+    SupportedProfile::experimental(Profile::OpeningCount),
 ];
 
 impl Session5<'_> {
@@ -369,10 +372,164 @@ impl QueryWitnesses for Session5<'_> {
             return Err(source_error(e));
         }
         let (yes, witnesses) = result?;
+        cancel.check()?;
         Ok(yes.then(|| witnesses.to_vec()))
     }
 }
 
+impl Session5<'_> {
+    fn visit_opening(
+        &self,
+        query: &Query,
+        target: &query::ExactPosition,
+        start: usize,
+        mut visit: impl FnMut(query::ExplorerRow, HeaderView5<'_>) -> Result<bool>,
+    ) -> Result<()> {
+        let stopped = || self.cancel.check().is_err();
+        let cancel = Cancellation(Some(&stopped));
+        cancel.check()?;
+        let selection = crate::opening::Selection::new5(query)?;
+        let mut text = String::new();
+        let mut raw = source5::Scratch::default();
+        let mut scratch = codec::Scratch::default();
+        for i in start..self.source.len() {
+            cancel.check()?;
+            let id = GameId(i as u64);
+            let header = self.header(id)?;
+            if !selection.accepts5(&header, &mut text)? {
+                continue;
+            }
+            let body = self
+                .source
+                .record_bytes(i, &mut raw)
+                .map_err(source_error)?;
+            if let Some(row) = crate::opening::first5(
+                id,
+                body,
+                header.row().chess960(),
+                target,
+                &mut scratch,
+                cancel,
+            )? && !visit(row, header)?
+            {
+                break;
+            }
+        }
+        cancel.check()?;
+        Ok(())
+    }
+}
+impl OpeningStatistics for Session5<'_> {
+    fn opening_statistics(
+        &self,
+        query: &Query,
+        target: &query::ExactPosition,
+    ) -> Result<query::OpeningStatistics> {
+        let selection = query.clone().with_sort(Sort::Id);
+        let mut continuations =
+            std::collections::BTreeMap::<Option<u16>, query::ExplorerStats>::new();
+        let mut total = 0u64;
+        self.visit_opening(&selection, target, 0, |row, header| {
+            continuations
+                .entry(row.next)
+                .or_default()
+                .observe(&header)?;
+            total = total.checked_add(1).ok_or(Error::ResourceLimit)?;
+            Ok(true)
+        })?;
+        Ok(query::OpeningStatistics {
+            snapshot: self.snapshot,
+            selection,
+            target: target.clone(),
+            continuations,
+            total,
+        })
+    }
+}
+impl OpeningCount for Session5<'_> {
+    fn opening_count(&self, query: &Query, target: &query::ExactPosition) -> Result<u64> {
+        let selection = query.clone().with_sort(Sort::Id);
+        let mut total = 0u64;
+        self.visit_opening(&selection, target, 0, |_, _| {
+            total = total.checked_add(1).ok_or(Error::ResourceLimit)?;
+            Ok(true)
+        })?;
+        Ok(total)
+    }
+}
+impl OpeningRows for Session5<'_> {
+    fn opening_rows(
+        &self,
+        query: &Query,
+        target: &query::ExactPosition,
+        request: &PageRequest,
+    ) -> Result<query::OpeningRows> {
+        if query.sort() != Sort::Id {
+            let mut ranked =
+                crate::ranking::Ranked::new(self.snapshot, query, request, Some(target))?;
+            self.visit_opening(query, target, 0, |row, header| {
+                if request.is_count_only() {
+                    ranked.count()?;
+                } else {
+                    ranked.push(query.sort().key(row.id, &header)?, row)?;
+                }
+                Ok(true)
+            })?;
+            let (page, rows) = ranked.finish()?;
+            return Ok(query::OpeningRows {
+                snapshot: self.snapshot,
+                rows,
+                page,
+            });
+        }
+        let after = request
+            .validated_boundary(self.snapshot, query, Some(target))?
+            .map(|k| k.id().0);
+        let start = if request.wants_total() {
+            0
+        } else {
+            after.map_or(0, |id| {
+                usize::try_from(id.saturating_add(1)).unwrap_or(usize::MAX)
+            })
+        };
+        let mut keys = Vec::new();
+        let mut rows = Vec::new();
+        keys.try_reserve_exact(request.limit())
+            .map_err(|_| Error::ResourceLimit)?;
+        rows.try_reserve_exact(request.limit())
+            .map_err(|_| Error::ResourceLimit)?;
+        let mut total = 0u64;
+        let mut more = false;
+        self.visit_opening(query, target, start, |row, header| {
+            if request.wants_total() {
+                total += 1;
+            }
+            if request.is_count_only() || after.is_some_and(|a| row.id.0 <= a) {
+                return Ok(true);
+            }
+            if rows.len() == request.limit() {
+                more = true;
+                return Ok(request.wants_total());
+            }
+            keys.push(Sort::Id.key(row.id, &header)?);
+            rows.push(row);
+            Ok(true)
+        })?;
+        let page = request.finish_ordered(
+            self.snapshot,
+            query,
+            Some(target),
+            &keys,
+            more,
+            request.wants_total().then_some(total),
+        )?;
+        Ok(query::OpeningRows {
+            snapshot: self.snapshot,
+            rows,
+            page,
+        })
+    }
+}
 impl RecordStream for Session5<'_> {
     type Coverage = logical_reader::Coverage;
     fn stream_records<V>(
@@ -692,6 +849,48 @@ mod tests {
                     );
                 }
             }
+            let selection = Query::new(Expr::True);
+            let expected_rows = expected
+                .iter()
+                .map(|(id, hits)| query::ExplorerRow {
+                    id: *id,
+                    ply: hits[0].0,
+                    next: hits[0].1,
+                })
+                .collect::<Vec<_>>();
+            let stats = s.opening_statistics(&selection, &target)?;
+            assert_eq!(stats.total, expected_rows.len() as u64);
+            assert_eq!(s.opening_count(&selection, &target)?, stats.total);
+            let mut expected_stats =
+                std::collections::BTreeMap::<Option<u16>, query::ExplorerStats>::new();
+            for row in &expected_rows {
+                let r = s.read_record(row.id, &mut scratch)?;
+                expected_stats
+                    .entry(row.next)
+                    .or_default()
+                    .observe(&r.record)?;
+            }
+            assert_eq!(stats.continuations, expected_stats);
+            let all = s.opening_rows(&selection, &target, &PageRequest::new(112)?.with_total())?;
+            assert_eq!(all.rows, expected_rows);
+            assert_eq!(all.page.exact_total, Some(stats.total));
+            let mut page = s.opening_rows(&selection, &target, &PageRequest::new(1)?)?;
+            assert_eq!(page.page.exact_total, None);
+            let mut paged = page.rows;
+            while let Some(cursor) = page.page.next {
+                page = s.opening_rows(&selection, &target, &PageRequest::new(1)?.after(cursor))?;
+                assert_eq!(page.page.exact_total, None);
+                paged.extend(page.rows);
+            }
+            assert_eq!(paged, expected_rows);
+            let ranked = s.opening_rows(
+                &selection.clone().with_sort(Sort::DateDescending),
+                &target,
+                &PageRequest::new(112)?.with_total(),
+            )?;
+            assert_eq!(ranked.rows.len(), expected_rows.len());
+            assert_eq!(ranked.page.exact_total, Some(stats.total));
+            assert_eq!(s.opening_count(&Query::new(Expr::False), &target)?, 0);
             let q = Query::new(Expr::atom(RecordAtom::Annotation(Predicate::new(
                 Scope::Initial,
                 Criterion::Text {
@@ -700,6 +899,10 @@ mod tests {
                 },
             ))));
             assert_eq!(s.query_count(&q)?, 112);
+            assert!(matches!(
+                s.opening_count(&q, &target),
+                Err(Error::Unsupported(_))
+            ));
             Ok(())
         })
         .unwrap();
