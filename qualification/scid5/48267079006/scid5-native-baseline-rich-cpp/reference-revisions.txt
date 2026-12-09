@@ -1,0 +1,2 @@
+benini/scid 4a0d935680980ef135db089d7292bac18f76b1ca
+gillesmaire/mychessbaselib 99d52203848f5829fc412c61c781212ed93e1676

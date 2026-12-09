@@ -303,3 +303,54 @@ Sparse owned projection 2dde15b independently tests reusable sparse
 comment spans and bounded native ply-count allocation hint, preserving
 validation of actual decoded ordinals and all comment bytes. It is
 isolated from the cache-demand experiment and compared with ba6196d.
+
+### Phase 1 continued — 2026-12-09, independent research active
+
+All eight SI5 independent fixture suites, all six runtime platforms,
+strict Rust, independent legacy conformance, metadata and historical SI3
+passed for cache-demand a455706 and sparse-owned 2dde15b.
+Cache-demand robustness/fuzzing/comparative diagnostics also passed.
+
+Same-runner paired latency changes, percent (negative is faster):
+
+| Candidate / tier | Header | Fast-mainline | Owned mainline | Tree |
+| --- | ---: | ---: | ---: | ---: |
+| a455706 / 25k | +0.004 | -5.767 | -7.943 | -8.030 |
+| a455706 / rich | -1.897 | -10.479 | -6.060 | -5.693 |
+| 2dde15b / 25k | -0.341 | -0.314 | -5.413 | -5.881 |
+| 2dde15b / rich | +0.497 | +0.400 | -3.660 | -2.332 |
+
+Receipts 48266807236 and 48267079006. All target C++ arms admitted.
+Rich cache-demand A/A2 varied by up to 5.804%; the native fast-mainline
+win is larger than its control, while the owned-path improvements need
+combined requalification. Sparse metadata/header changes are small and
+not treated as accepted regressions or speedups. RSS essentially flat
+or slightly improved. These are separate A/B experiments; do not add
+the percentage changes across runners.
+
+Consolidated candidate bf9000a contains sequential windows, demand-specific
+checked GigaChess replay, release LTO and sparse projection. Strict and
+eight independent SI5 fixtures passed, full focused C++ paired matrix
+48291562326 against 746091a submitted. The window candidate's prior rich
+regression remains subject to attribution and aggregate acceptance.
+
+Two independent follow-ups fork bf9000a:
+* 4e5a592: retain complete parent state only when the following physical
+  annotation suffix leads to a variation; checked replay remains
+  mandatory. Full cache path still retains parent for every move. Strict,
+  robustness and fuzzing passed. Independent fixtures 48291651451,
+  focused C++ ablation 48291656599 pending.
+* bab246f: lazy native name directory resolution, shared scalar calendar
+  specialization and actual SI5 session/query/explorer paired diagnostic
+  against bf9000a. Calendar test covers 28,672 combinations of year,
+  month, day, state, event-date and negation. Query benchmark includes
+  exact position count/page, opening count/statistics/page, event text,
+  game date, event date, Elo and date-filtered opening count. Independent
+  A/A2/B builds use identical benchmark source and exact stable digest
+  with official-produced and independently verified corpora. Query
+  benchmark 48292280045 is a Rust-to-Rust performance experiment;
+  do not represent it as equivalent C++ query performance.
+
+Owner has launched the separate observation agent. No restricted source,
+unreviewed research output or implementation suggestions from that room
+have been accessed by this phase-one implementation work.
