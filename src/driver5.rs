@@ -114,14 +114,11 @@ impl Session5<'_> {
 
     fn header(&self, id: GameId) -> Result<HeaderView5<'_>> {
         let row = self.source.row(self.slot(id)?).ok_or(Error::NotFound)?;
-        let mut raw = [None; 5];
-        for (out, (kind, native_id)) in raw
-            .iter_mut()
-            .zip([0, 0, 1, 2, 3].into_iter().zip(row.ids()))
-        {
-            *out = self.source.names().get(kind, native_id);
-        }
-        Ok(HeaderView5::new5(row, raw, self.source.encoding()))
+        Ok(HeaderView5::indexed5(
+            row,
+            self.source.names(),
+            self.source.encoding(),
+        ))
     }
 
     fn state(&self, id: GameId) -> Result<RecordState> {
@@ -287,6 +284,20 @@ impl QueryPages for Session5<'_> {
         let cancel = Cancellation(Some(&stop));
         cancel.check()?;
         query::validate_capabilities(query, &self.capabilities())?;
+        if let Some(date) = search::DateSelection::compile_validated(query)? {
+            return ordered_page(
+                self.snapshot,
+                query,
+                request,
+                self.source.len(),
+                cancel,
+                |i| {
+                    let row = self.source.row(i).ok_or(Error::NotFound)?;
+                    Ok(date.evaluate(row)?)
+                },
+                |i, sort| Ok(sort.key(GameId(i as u64), &self.header(GameId(i as u64))?)?),
+            );
+        }
         let plan = search::compile_reference(query)?;
         let mut executor = search::Executor::shared(&plan);
         let mut reader = self.source.sequential(1 << 20).map_err(source_error)?;

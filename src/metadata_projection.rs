@@ -101,14 +101,21 @@ impl NameFacts for &Names {
 }
 /// Only legacy text explicitly requested for a SI5 header needs decoding;
 /// native UTF-8 stays borrowed. No cache allocation on the legacy hot path.
+enum NameSource5<'a> {
+    Raw([Option<&'a [u8]>; 5]),
+    Directory(&'a crate::codec::si5::Names<'a>),
+}
 pub(crate) struct Names5<'a> {
-    raw: [Option<&'a [u8]>; 5],
+    source: NameSource5<'a>,
     encoding: crate::codec::TextEncoding,
     decoded: [OnceCell<Option<String>>; 5],
 }
 impl NameFacts for Names5<'_> {
-    fn name(&self, slot: usize, _kind: usize, _id: u32) -> Fact<&str> {
-        let Some(raw) = self.raw[slot] else {
+    fn name(&self, slot: usize, kind: usize, id: u32) -> Fact<&str> {
+        let Some(raw) = (match &self.source {
+            NameSource5::Raw(raw) => raw[slot],
+            NameSource5::Directory(names) => names.get(kind, id),
+        }) else {
             return Fact::Undecodable;
         };
         if raw == b"" || raw == b"?" {
@@ -151,7 +158,25 @@ impl<'a> HeaderView5<'a> {
         Self {
             entry,
             names: Names5 {
-                raw,
+                source: NameSource5::Raw(raw),
+                encoding,
+                decoded: Default::default(),
+            },
+            eco_text: OnceCell::new(),
+        }
+    }
+    /// Resolve only the requested dictionary slot. Board-only and scalar
+    /// operations do not touch the namebase; missing/invalid IDs retain
+    /// the same typed facts when a consumer actually asks for them.
+    pub fn indexed5(
+        entry: crate::codec::si5::RowView<'a>,
+        directory: &'a crate::codec::si5::Names<'a>,
+        encoding: crate::codec::TextEncoding,
+    ) -> Self {
+        Self {
+            entry,
+            names: Names5 {
+                source: NameSource5::Directory(directory),
                 encoding,
                 decoded: Default::default(),
             },

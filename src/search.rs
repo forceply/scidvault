@@ -4,7 +4,7 @@ use chessdb_exec::query::ReplayPlan;
 
 use crate::{
     codec::{self, Event, IndexRecord, Names},
-    metadata_projection::{HeaderView, HeaderView5},
+    metadata_projection::{HeaderView, HeaderView5, RowFacts},
 };
 use chessdb::{
     GameId, MoveNumbering, OccurrenceRef,
@@ -171,7 +171,7 @@ impl DateSelection {
         }))
     }
     #[inline]
-    pub fn evaluate(self, header: IndexRecord<'_>) -> chessdb::query::Result<bool> {
+    pub fn evaluate(self, header: impl RowFacts) -> chessdb::query::Result<bool> {
         if header.flags() & 8 != 0 {
             return Ok(false);
         }
@@ -1278,6 +1278,71 @@ mod tests {
                                 assert_eq!(
                                     a, b,
                                     "year={year} month={month} day={day} event={event}"
+                                );
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    #[test]
+    fn packed_si5_calendar_matches_shared_reference() {
+        use chessdb::metadata::{DateRange, PartialDate};
+        let range = DateRange {
+            from: Some(PartialDate {
+                year: 2000,
+                month: Some(2),
+                day: Some(1),
+            }),
+            to: Some(PartialDate {
+                year: 2000,
+                month: Some(2),
+                day: Some(29),
+            }),
+        };
+        for event in [false, true] {
+            for negated in [false, true] {
+                let atom = Expr::atom(RecordAtom::Metadata(if event {
+                    MetadataAtom::EventDate(range)
+                } else {
+                    MetadataAtom::Date(range)
+                }));
+                let q = Query::new(if negated { atom.negate() } else { atom });
+                let plan = compile_reference(&q).unwrap();
+                let mut generic = Executor::shared(&plan);
+                let native = DateSelection::compile(&q).unwrap().unwrap();
+                for year in [0u32, 1899, 1900, 1999, 2000, 2001, 2047] {
+                    for month in 0..16u32 {
+                        for day in 0..32u32 {
+                            let raw = (year << 9) | (month << 5) | day;
+                            for flags in [0, 8] {
+                                let row = codec::si5::Row {
+                                    dates: [raw, raw],
+                                    flags,
+                                    length: 3,
+                                    ..Default::default()
+                                };
+                                let bytes = row.encode().unwrap();
+                                let index = codec::si5::Index::parse(&bytes).unwrap();
+                                let view = HeaderView5::new5(
+                                    index.view(0).unwrap(),
+                                    [None; 5],
+                                    codec::TextEncoding::Utf8,
+                                );
+                                let a = native.evaluate(view.row());
+                                let b = generic
+                                    .evaluate5(
+                                        GameId(0),
+                                        &view,
+                                        codec::TextEncoding::Utf8,
+                                        || panic!("scalar date accessed body"),
+                                        Cancellation::default(),
+                                    )
+                                    .map(|x| x.0);
+                                assert_eq!(
+                                    a, b,
+                                    "year={year} month={month} day={day} event={event} negated={negated} flags={flags}"
                                 );
                             }
                         }

@@ -20,12 +20,12 @@ pub(crate) enum Selection {
 }
 impl Selection {
     pub fn new(query: &Query) -> Result<Self> {
-        Self::compile(query, true)
+        Self::compile(query)
     }
     pub fn new5(query: &Query) -> Result<Self> {
-        Self::compile(query, false)
+        Self::compile(query)
     }
-    fn compile(query: &Query, legacy_date: bool) -> Result<Self> {
+    fn compile(query: &Query) -> Result<Self> {
         chessdb::query::validate_capabilities(query, &search::MainlineCaps)?;
         if query.projection() != Projection::Ids {
             return Err(QueryError::Unsupported("opening projection"));
@@ -45,7 +45,7 @@ impl Selection {
         if matches!(query.expression(), Expr::False) {
             return Ok(Self::None);
         }
-        if legacy_date && let Some(date) = search::DateSelection::compile_validated(query)? {
+        if let Some(date) = search::DateSelection::compile_validated(query)? {
             return Ok(Self::Date(date));
         }
         Ok(Self::Metadata(CompiledMetadata::new(
@@ -74,7 +74,7 @@ impl Selection {
             Self::All => Ok(true),
             Self::None => Ok(false),
             Self::Metadata(plan) => Ok(plan.evaluate(h, scratch)? == Truth::Yes),
-            Self::Date(_) => Err(QueryError::Backend("legacy date plan on SI5")),
+            Self::Date(date) => date.evaluate(h.row()),
         }
     }
 }
