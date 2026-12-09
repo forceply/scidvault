@@ -1245,7 +1245,7 @@ mod tests {
         // 1: e4 d5 exd5. 2: empty game. 3: deleted duplicate of 1.
         let bodies: [&[u8]; 4] = [
             &[
-                0, 0, 0xcf, 13, 0xbf, 0xbf, 13, 0xaf, 14, 14, 0xcf, 13, 0xbf, 0xc0, 14, 15,
+                0, 0, 0xcf, 13, 0xbf, 0xbf, 13, 0xaf, 11, 3, 14, 14, 0xcf, 13, 0xbf, 0xc0, 14, 15,
             ],
             &[0, 0, 0xcf, 0xbf, 0xc0, 15],
             &[0, 0, 15],
@@ -1440,6 +1440,102 @@ mod tests {
                 assert_eq!(rows.rows[0].id, GameId(1));
                 assert_eq!(rows.rows[0].next, None);
                 assert_eq!(s.opening_statistics(&date, &captured)?.total, 1);
+                // Unbounded exact membership is the distinct certified shortcut.
+                let start = ExactPosition::from_board(&Board::startpos());
+                for (position, expected) in [
+                    (start.clone(), vec![GameId(0), GameId(1), GameId(2)]),
+                    (captured.clone(), vec![GameId(1)]),
+                    (nested.clone(), vec![]),
+                ] {
+                    let q = Query::new(Expr::atom(RecordAtom::Exists(PositionSearch::new(
+                        Expr::atom(BoardAtom::Exact(position.clone())),
+                        Window::new(
+                            1,
+                            u16::MAX,
+                            1,
+                            MoveNumbering::Relative,
+                            VariationScope::Mainline,
+                        )?,
+                    )?)));
+                    let page = s.page(
+                        &q,
+                        &PageRequest::new(4)?.with_total(),
+                        Cancellation::default(),
+                    )?;
+                    assert_eq!(page.ids, expected);
+                    assert_eq!(s.query_count_parallel(&q, 4)?, expected.len() as u64);
+                    let all = Query::new(Expr::True);
+                    assert_eq!(s.opening_count(&all, &position)?, expected.len() as u64);
+                    let rows =
+                        s.opening_rows(&all, &position, &PageRequest::new(4)?.with_total())?;
+                    assert_eq!(rows.rows.iter().map(|r| r.id).collect::<Vec<_>>(), expected);
+                }
+                // Explicit ranked ordering and count-free resumption.
+                let ranked = Query::new(Expr::True).with_sort(Sort::DateDescending);
+                let mut request = PageRequest::new(1)?;
+                let mut ranked_ids = Vec::new();
+                loop {
+                    let page = s.page(&ranked, &request, Cancellation::default())?;
+                    assert_eq!(page.exact_total, None);
+                    ranked_ids.extend(page.ids);
+                    let Some(cursor) = page.next else {
+                        break;
+                    };
+                    request = PageRequest::new(1)?.after(cursor);
+                }
+                assert_eq!(ranked_ids, [GameId(2), GameId(0), GameId(1)]);
+                // A variation annotation combined with an existential board clause.
+                let annotated =
+                    Expr::atom(RecordAtom::Annotation(chessdb::annotation::Predicate::new(
+                        chessdb::annotation::Scope::VariationMove,
+                        chessdb::annotation::Criterion::Symbol(3),
+                    )));
+                let exists = make(
+                    Expr::atom(BoardAtom::Exact(captured.clone())),
+                    VariationScope::AllVariations,
+                    1,
+                    MoveNumbering::Relative,
+                )?;
+                let combined = Query::new(exists.expression().clone().and(annotated.clone()));
+                let page = s.page(
+                    &combined,
+                    &PageRequest::new(4)?.with_total(),
+                    Cancellation::default(),
+                )?;
+                assert_eq!(page.ids, [GameId(0)]);
+                let alternative = Query::new(exists.expression().clone().or(annotated.negate()));
+                assert_eq!(s.query_count(&alternative)?, 3);
+            }
+            Ok(())
+        })
+        .unwrap();
+    }
+
+    #[test]
+    fn independent_failed_si5_certificate_preparation_is_atomic() {
+        let (_temp, path) = Temp::fixture();
+        let material = codec::logical_writer::material(&gigachess::Board::startpos());
+        let mut index = Vec::new();
+        for i in 0..65 {
+            let row = codec::si5::Row {
+                offset: if i == 64 { 3 } else { 0 },
+                length: 3,
+                material,
+                ..Default::default()
+            };
+            index.extend_from_slice(&row.encode().unwrap());
+        }
+        fs::write(&path, index).unwrap();
+        fs::write(path.with_extension("sg5"), [0, 0, 15, 0, 0, 0xcf]).unwrap();
+        fs::write(path.with_extension("sn5"), b"\x08P\x09E\x0aS\x0bR").unwrap();
+        let cancel = Cancel::default();
+        let db = open(&path, &cancel).unwrap();
+        db.read(&cancel, |s| {
+            for workers in [1, 2, 4] {
+                assert!(s.prepare_reachability_with_workers(16, workers).is_err());
+                assert_eq!(s.reachability_info(), None);
+                assert!(s.prepare_material_with_workers(16, workers).is_err());
+                assert_eq!(s.material_info(), None);
             }
             Ok(())
         })
