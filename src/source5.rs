@@ -147,6 +147,19 @@ pub(crate) struct Scratch {
     body: Vec<u8>,
     annotation: codec::AnnotationScratch,
 }
+/// Reusable explicitly mainline-only projection. This is not a complete
+/// logical Game: raw tags, annotations and alternative lines are validated
+/// physically but not materialized or decoded as text. No stale-cache
+/// board escapes from the projection; only the fully initialized start.
+#[derive(Default)]
+pub(crate) struct MainlineScratch {
+    decoder: codec::AnnotationScratch,
+    words: Vec<u16>,
+}
+pub(crate) struct MainlineView<'s> {
+    pub start: gigachess::Board,
+    pub words: &'s [u16],
+}
 /// Validated and provisional inputs are distinct internal types. Only a
 /// successful full annotated traversal can produce a validated record.
 pub(crate) type Record<'a, 's> = RecordInput<'a, 's, true>;
@@ -171,6 +184,54 @@ impl<'a, 's, const VALIDATED: bool> RecordInput<'a, 's, VALIDATED> {
     }
     pub fn encoding(&self) -> codec::TextEncoding {
         self.encoding
+    }
+
+    pub fn mainline<'m>(
+        &self,
+        scratch: &'m mut MainlineScratch,
+        stop: Option<&dyn Fn() -> bool>,
+    ) -> Result<MainlineView<'m>> {
+        check_stop(stop)?;
+        scratch.words.clear();
+        let hint = usize::from(self.row.reported_plies()).min(self.body.len());
+        scratch
+            .words
+            .try_reserve(hint)
+            .map_err(|_| Error::ResourceLimit)?;
+        let mut start = None;
+        let mut failure = None;
+        codec::scan_projection_cancelable::<true>(
+            self.body,
+            &mut scratch.decoder,
+            self.row.chess960(),
+            stop,
+            |item| {
+                if failure.is_some() {
+                    return;
+                }
+                if let codec::AnnotatedEvent::Physical { event, .. } = item {
+                    match event {
+                        codec::Event::Start { board, .. } => start = Some(*board),
+                        codec::Event::Move { word, depth: 0, .. } => {
+                            if scratch.words.try_reserve(1).is_err() {
+                                failure = Some(Error::ResourceLimit);
+                            } else {
+                                scratch.words.push(word.word());
+                            }
+                        }
+                        _ => {}
+                    }
+                }
+            },
+        )?;
+        if let Some(error) = failure {
+            return Err(error);
+        }
+        check_stop(stop)?;
+        Ok(MainlineView {
+            start: start.ok_or(codec::Error::InvalidStart)?,
+            words: &scratch.words,
+        })
     }
 
     pub fn scan(
@@ -432,6 +493,39 @@ mod tests {
             Ok(())
         })
         .unwrap();
+    }
+    #[test]
+    fn mainline_projection_fails_closed_on_malformed_suffix() {
+        let temp = Temp::new();
+        let path = temp.fixture();
+        let mut row = si5::Row {
+            length: 4,
+            ..Default::default()
+        };
+        let mut scratch = MainlineScratch::default();
+        for body in [
+            &[0, 0, 0xcf, 15][..],
+            &[0, 0, 0xcf, 13][..],
+            &[0, 0, 0xcf, 12, 15][..],
+            &[0, 0, 15][..],
+        ] {
+            row.length = body.len() as u32;
+            fs::write(&path, row.encode().unwrap()).unwrap();
+            fs::write(path.with_extension("sg5"), body).unwrap();
+            let db = open(&path, Limits::default()).unwrap();
+            db.read(None, |s| {
+                let mut raw = Scratch::default();
+                let record = s.record_input(0, &mut raw)?;
+                let result = record.mainline(&mut scratch, None);
+                match body {
+                    [0, 0, 0xcf, 15] => assert_eq!(result.unwrap().words.len(), 1),
+                    [0, 0, 15] => assert!(result.unwrap().words.is_empty()),
+                    _ => assert!(result.is_err()),
+                }
+                Ok(())
+            })
+            .unwrap();
+        }
     }
     static NEXT: AtomicUsize = AtomicUsize::new(0);
     struct Temp(PathBuf);

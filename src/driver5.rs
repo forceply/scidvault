@@ -1000,6 +1000,40 @@ mod tests {
     }
 
     #[test]
+    fn borrowed_moves2_matches_owned_geometry_and_reuses_scratch() {
+        let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("scripts/scid5/fixtures/geometry-48130628491/geometry.si5");
+        let cancel = Cancel::default();
+        let db = open(&path, &cancel).unwrap();
+        db.read(&cancel, |s| {
+            let mut native = s.source.sequential(128 << 10).map_err(source_error)?;
+            let mut scratch = source5::MainlineScratch::default();
+            let mut owned = Scratch5::default();
+            for i in (0..s.source.len()).chain((0..s.source.len()).rev()) {
+                let record = native.record_input(i).map_err(source_error)?;
+                let view = record.mainline(&mut scratch, None).map_err(source_error)?;
+                let expected = s.read_record(GameId(i as u64), &mut owned)?;
+                assert_eq!(view.start, expected.record.game.start.board()?);
+                assert!(
+                    view.words.iter().copied().eq(expected
+                        .record
+                        .game
+                        .line
+                        .moves
+                        .iter()
+                        .map(|n| n.word))
+                );
+                assert!(matches!(
+                    record.mainline(&mut scratch, Some(&|| true)),
+                    Err(crate::source::Error::Codec(codec::Error::Cancelled))
+                ));
+            }
+            Ok(())
+        })
+        .unwrap();
+    }
+
+    #[test]
     fn shared_variant_queries_match_owned_native_board_replay() {
         use chessdb::{
             MoveNumbering,
