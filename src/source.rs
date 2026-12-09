@@ -336,32 +336,33 @@ impl<'a> Session<'a> {
         Ok(())
     }
 }
-/// Bounded sequential window, scoped to this immutable read session so that
-/// cached bytes cannot survive into a different source or generation.
-pub(crate) struct Sequential<'s, 'a> {
-    session: &'s Session<'a>,
+/// Shared bounded window for a single immutable companion. Invalidate
+/// before I/O and do not retain beyond the enclosing read scope.
+pub(crate) struct BodyWindow<'a> {
+    member: &'a Member,
     limit: usize,
     start: Option<u64>,
     bytes: Vec<u8>,
-    decoder: codec::Scratch,
 }
-impl<'a> Session<'a> {
-    pub fn sequential(&self, window_bytes: usize) -> Result<Sequential<'_, 'a>> {
-        if !(128 * 1024..=8 * 1024 * 1024).contains(&window_bytes) {
+impl<'a> BodyWindow<'a> {
+    pub fn new(member: &'a Member, limit: usize) -> Result<Self> {
+        if !(128 * 1024..=8 * 1024 * 1024).contains(&limit) {
             return Err(Error::ResourceLimit);
         }
-        Ok(Sequential {
-            session: self,
-            limit: window_bytes,
+        Ok(Self {
+            member,
+            limit,
             start: None,
             bytes: Vec::new(),
-            decoder: codec::Scratch::default(),
         })
     }
-}
-impl Sequential<'_, '_> {
-    fn range(&mut self, id: usize) -> Result<std::ops::Range<usize>> {
-        let (offset, len) = self.session.location(id)?;
+    fn range(&mut self, offset: u64, len: usize) -> Result<std::ops::Range<usize>> {
+        let end = offset
+            .checked_add(len as u64)
+            .ok_or(codec::Error::InvalidIndex)?;
+        if end > self.member.len() {
+            return Err(codec::Error::InvalidIndex.into());
+        }
         if len > self.limit {
             return Err(Error::ResourceLimit);
         }
@@ -373,26 +374,47 @@ impl Sequential<'_, '_> {
         {
             return Ok(relative..end);
         }
-        // Invalidate before I/O, including on a partially failed read.
         self.start = None;
-        let n = (self.session.source.game.stamp.len - offset).min(self.limit as u64) as usize;
+        let n = (self.member.len() - offset).min(self.limit as u64) as usize;
         if n > self.bytes.len() {
             self.bytes
                 .try_reserve_exact(n - self.bytes.len())
                 .map_err(|_| Error::ResourceLimit)?;
         }
         self.bytes.resize(n, 0);
-        self.session.read_game_at(&mut self.bytes, offset)?;
+        self.member.read_positional(&mut self.bytes, offset)?;
         self.start = Some(offset);
         Ok(0..len)
     }
-    pub fn record_bytes(&mut self, id: usize) -> Result<&[u8]> {
-        let range = self.range(id)?;
+    pub fn record_bytes(&mut self, offset: u64, len: usize) -> Result<&[u8]> {
+        let range = self.range(offset, len)?;
         Ok(&self.bytes[range])
     }
+}
+/// Bounded sequential window, scoped to this immutable read session.
+pub(crate) struct Sequential<'s, 'a> {
+    session: &'s Session<'a>,
+    window: BodyWindow<'a>,
+    decoder: codec::Scratch,
+}
+impl<'a> Session<'a> {
+    pub fn sequential(&self, window_bytes: usize) -> Result<Sequential<'_, 'a>> {
+        Ok(Sequential {
+            session: self,
+            window: BodyWindow::new(&self.source.game, window_bytes)?,
+            decoder: codec::Scratch::default(),
+        })
+    }
+}
+impl Sequential<'_, '_> {
+    pub fn record_bytes(&mut self, id: usize) -> Result<&[u8]> {
+        let (offset, len) = self.session.location(id)?;
+        self.window.record_bytes(offset, len)
+    }
     pub fn scan(&mut self, id: usize, visit: impl for<'b, 'c> FnMut(Event<'b, 'c>)) -> Result<()> {
-        let range = self.range(id)?;
-        codec::scan(&self.bytes[range], &mut self.decoder, visit)?;
+        let (offset, len) = self.session.location(id)?;
+        let bytes = self.window.record_bytes(offset, len)?;
+        codec::scan(bytes, &mut self.decoder, visit)?;
         Ok(())
     }
 }

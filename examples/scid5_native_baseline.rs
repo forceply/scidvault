@@ -149,7 +149,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let t = Instant::now();
     let mut sink = Sink::new();
     let records = db.read(None, |s| {
-        let mut raw = source5::Scratch::default();
+        let mut reader = s.sequential(1 << 20)?;
         let mut logical = logical_reader::Scratch::default();
         let mut annotations = codec::AnnotationScratch::default();
         let cancel = Cancel::default();
@@ -165,7 +165,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     sink.text(s.names().get(k, id).ok_or(codec::Error::InvalidName)?);
                 }
             } else if mode == "fast-mainline" {
-                let r = s.record_input(i, &mut raw)?;
+                let r = reader.record_input(i)?;
                 if r.row_view().chess960() {
                     return Err(codec::Error::UnsupportedVariant.into());
                 }
@@ -188,7 +188,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     return Err(codec::Error::UnsupportedVariant.into());
                 }
             } else {
-                let r = s.record_input(i, &mut raw)?;
+                let r = reader.record_input(i)?;
                 let (p, _) = logical_reader::project5(
                     GameId(i as u64),
                     Snapshot {

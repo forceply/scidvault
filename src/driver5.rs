@@ -289,7 +289,7 @@ impl QueryPages for Session5<'_> {
         query::validate_capabilities(query, &self.capabilities())?;
         let plan = search::compile_reference(query)?;
         let mut executor = search::Executor::shared(&plan);
-        let mut scratch = source5::Scratch::default();
+        let mut reader = self.source.sequential(1 << 20).map_err(source_error)?;
         ordered_page(
             self.snapshot,
             query,
@@ -305,7 +305,7 @@ impl QueryPages for Session5<'_> {
                     &view,
                     self.source.encoding(),
                     || {
-                        self.source.record_bytes(i, &mut scratch).map_err(|e| {
+                        reader.record_bytes(i).map_err(|e| {
                             error = Some(e);
                             QueryError::Backend("SCID5 body read")
                         })
@@ -386,7 +386,7 @@ impl Session5<'_> {
         cancel.check()?;
         let selection = crate::opening::Selection::new5(query)?;
         let mut text = String::new();
-        let mut raw = source5::Scratch::default();
+        let mut reader = self.source.sequential(1 << 20).map_err(source_error)?;
         let mut scratch = codec::Scratch::default();
         for i in start..self.source.len() {
             cancel.check()?;
@@ -536,7 +536,12 @@ impl RecordStream for Session5<'_> {
         selection(scope).map_err(VisitError::Request)?;
         self.cancel.check().map_err(VisitError::Driver)?;
         let mut catalogue = RecordCatalogue::default();
-        let mut scratch = Scratch5::default();
+        let mut reader = self
+            .source
+            .sequential(1 << 20)
+            .map_err(source_error)
+            .map_err(VisitError::Driver)?;
+        let mut scratch = logical_reader::Scratch::default();
         for i in 0..self.source.len() {
             self.cancel.check().map_err(VisitError::Driver)?;
             let id = GameId(i as u64);
@@ -547,10 +552,26 @@ impl RecordStream for Session5<'_> {
             if state != RecordState::Active {
                 continue;
             }
-            visit(
-                self.read_any(id, &mut scratch)
-                    .map_err(VisitError::Driver)?,
+            let native = reader
+                .record_input(i)
+                .map_err(source_error)
+                .map_err(VisitError::Driver)?;
+            let (record, coverage) = logical_reader::project5(
+                id,
+                self.snapshot,
+                native.row_view(),
+                native.names(),
+                native.encoding(),
+                native.body(),
+                &mut scratch,
+                self.cancel,
             )
+            .map_err(VisitError::Driver)?;
+            visit(ReadRecord {
+                record,
+                coverage,
+                state,
+            })
             .map_err(VisitError::Visitor)?;
             catalogue.delivered().map_err(VisitError::Driver)?;
         }

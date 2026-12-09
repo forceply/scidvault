@@ -63,6 +63,11 @@ impl<'a> RowView<'a> {
             high >> 15,
         )
     }
+    /// Selective checked location; no unrelated metadata unpacking.
+    pub fn body_range(self, size: u64) -> Result<Range<u64>> {
+        let (offset, length) = self.location();
+        checked_body_range(offset, length, size)
+    }
     pub fn dates(self) -> [u32; 2] {
         [self.word(5) & 0xfffff, self.word(6) & 0xfffff]
     }
@@ -253,20 +258,20 @@ impl Row {
         Ok(out)
     }
     pub fn body_range(self, size: u64) -> Result<Range<u64>> {
-        let end = self
-            .offset
-            .checked_add(u64::from(self.length))
-            .ok_or(Error::Range)?;
-        if self.offset >= 1 << 47
-            || self.length == 0
-            || self.length >= 1 << 17
-            || end > size
-            || self.offset / 131072 != (end - 1) / 131072
-        {
-            return Err(Error::Range);
-        }
-        Ok(self.offset..end)
+        checked_body_range(self.offset, self.length, size)
     }
+}
+fn checked_body_range(offset: u64, length: u32, size: u64) -> Result<Range<u64>> {
+    let end = offset.checked_add(u64::from(length)).ok_or(Error::Range)?;
+    if offset >= 1 << 47
+        || length == 0
+        || length >= 1 << 17
+        || end > size
+        || offset / 131072 != (end - 1) / 131072
+    {
+        return Err(Error::Range);
+    }
+    Ok(offset..end)
 }
 /// Borrow the original payload; no per-name text copying, no guessing encoding.
 /// Retain unknown database-info items and their ordering.

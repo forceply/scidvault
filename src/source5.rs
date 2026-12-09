@@ -2,7 +2,7 @@
 //! integration. Reuses immutable companion stamps and positional I/O.
 use crate::{
     codec::{self, si5},
-    source::{Error, Member},
+    source::{BodyWindow, Error, Member},
 };
 use std::path::Path;
 
@@ -206,12 +206,20 @@ impl<'a> Session<'a> {
     /// The borrowed slice must never be exposed as a validated record.
     pub fn record_bytes<'s>(&self, id: usize, scratch: &'s mut Scratch) -> Result<&'s [u8]> {
         check_stop(self.stop)?;
-        let row = self.row(id).ok_or(codec::Error::InvalidIndex)?.decode();
+        let row = self.row(id).ok_or(codec::Error::InvalidIndex)?;
         let range = row.body_range(self.game.len()).map_err(physical_error)?;
         self.game
             .read_bounded_at(range, self.body_limit, &mut scratch.body)?;
         check_stop(self.stop)?;
         Ok(&scratch.body)
+    }
+    /// Shared legacy window, with SI5's own checked block-range and body
+    /// budget. Lazy callers need not read a byte until metadata matches.
+    pub fn sequential(&self, window_bytes: usize) -> Result<Sequential<'_, 'a>> {
+        Ok(Sequential {
+            session: self,
+            window: BodyWindow::new(self.game, window_bytes)?,
+        })
     }
     /// Provisional bytes for a consumer performing complete validation in
     /// its own traversal. It must discard all provisional output on error.
@@ -288,6 +296,49 @@ impl<'a> Session<'a> {
     }
 }
 
+pub(crate) struct Sequential<'s, 'a> {
+    session: &'s Session<'a>,
+    window: BodyWindow<'a>,
+}
+impl<'a> Sequential<'_, 'a> {
+    pub fn record_bytes(&mut self, id: usize) -> Result<&[u8]> {
+        check_stop(self.session.stop)?;
+        let row = self.session.row(id).ok_or(codec::Error::InvalidIndex)?;
+        let range = row
+            .body_range(self.session.game.len())
+            .map_err(physical_error)?;
+        let len = (range.end - range.start) as usize;
+        if len > self.session.body_limit {
+            return Err(Error::ResourceLimit);
+        }
+        let body = self.window.record_bytes(range.start, len)?;
+        check_stop(self.session.stop)?;
+        Ok(body)
+    }
+    pub fn record_input(&mut self, id: usize) -> Result<RecordInput<'a, '_, false>> {
+        let row = self.session.row(id).ok_or(codec::Error::InvalidIndex)?;
+        let encoding = self.session.encoding;
+        let mut names = [&[][..]; 5];
+        for (out, (kind, native_id)) in names
+            .iter_mut()
+            .zip([0, 0, 1, 2, 3].into_iter().zip(row.ids()))
+        {
+            *out = self
+                .session
+                .names
+                .get(kind, native_id)
+                .ok_or(codec::Error::InvalidName)?;
+        }
+        let body = self.record_bytes(id)?;
+        Ok(RecordInput {
+            row,
+            names,
+            body,
+            encoding,
+        })
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -296,6 +347,27 @@ mod tests {
         path::PathBuf,
         sync::atomic::{AtomicUsize, Ordering},
     };
+    #[test]
+    fn sequential_matches_positional_on_independent_geometry() {
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("scripts/scid5/fixtures/geometry-48130628491/geometry.si5");
+        let db = Source::open(&path, Limits::default(), codec::TextEncoding::Utf8, None).unwrap();
+        db.read(None, |s| {
+            let mut reader = s.sequential(128 << 10)?;
+            let mut raw = Scratch::default();
+            for i in (0..s.len()).chain((0..s.len()).rev()) {
+                let input = reader.record_input(i)?;
+                let expected = s.record(i, &mut raw, None)?;
+                assert_eq!(input.body(), expected.body());
+                assert_eq!(input.names(), expected.names());
+                assert_eq!(input.row_view().bytes(), expected.row_view().bytes());
+            }
+            assert!(reader.record_bytes(s.len()).is_err());
+            assert!(s.sequential(1).is_err());
+            Ok(())
+        })
+        .unwrap();
+    }
     static NEXT: AtomicUsize = AtomicUsize::new(0);
     struct Temp(PathBuf);
     impl Temp {
