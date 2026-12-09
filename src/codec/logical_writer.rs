@@ -451,6 +451,7 @@ impl EncodeScratch {
         if custom {
             self.summary.flags |= 1;
         }
+        let mut legacy_text = [None, None];
         for (k, v) in &h.tags {
             cancel.check()?;
             if [
@@ -481,18 +482,33 @@ impl EncodeScratch {
             {
                 return Err(unsupported("reserved or conflicting logical header tag"));
             }
-            if (k.eq_ignore_ascii_case("Annotator") && a.annotator.is_some())
-                || (k.eq_ignore_ascii_case("Source") && a.source.is_some())
-            {
-                return Err(invalid("duplicate supplemental tag"));
+            let slot = if k.eq_ignore_ascii_case("Annotator") {
+                Some(0)
+            } else if k.eq_ignore_ascii_case("Source") {
+                Some(1)
+            } else {
+                None
+            };
+            if let Some(i) = slot {
+                if legacy_text[i].replace(v.as_str()).is_some()
+                    || [a.annotator.as_ref(), a.source.as_ref()][i].is_some()
+                {
+                    return Err(invalid("duplicate supplemental tag"));
+                }
+            } else {
+                self.tag(k, v)?;
             }
-            self.tag(k, v)?;
         }
-        if let Some(v) = &a.annotator {
-            self.tag("Annotator", v)?;
-        }
-        if let Some(v) = &a.source {
-            self.tag("Source", v)?;
+        for (i, (key, typed)) in [
+            ("Annotator", a.annotator.as_deref()),
+            ("Source", a.source.as_deref()),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            if let Some(v) = typed.or(legacy_text[i]).filter(|v| !v.is_empty()) {
+                self.tag(key, v)?;
+            }
         }
         self.reserve_record_bytes(2)?;
         self.record.push(0);

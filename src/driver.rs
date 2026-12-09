@@ -1333,6 +1333,142 @@ mod tests {
         }
     }
     #[test]
+    fn canonical_supplemental_text_survives_two_native_roundtrips() {
+        use chessdb::metadata::MetadataView;
+        let tmp = Temp(std::env::temp_dir().join(format!(
+            "scid-text-facts-{}-{}",
+            std::process::id(),
+            NEXT.fetch_add(1, Ordering::Relaxed)
+        )));
+        std::fs::create_dir(&tmp.0).unwrap();
+        let mut typed = game();
+        typed.attributes.source = Some("Public review fixture".into());
+        typed.attributes.annotator = Some("Example annotator".into());
+        typed
+            .game
+            .header
+            .tags
+            .insert("UnknownTag".into(), "keep".into());
+        let mut raw = game();
+        raw.game
+            .header
+            .tags
+            .insert("sOuRcE".into(), "Legacy".into());
+        raw.game.header.tags.insert("ANNOTATOR".into(), "".into());
+        let mut absent = game();
+        absent.attributes.source = Some("".into());
+        let mut invalid = game();
+        invalid.attributes.source = Some("badx".into());
+        let cancel = Cancel::default();
+        let dest = tmp.0.join("first");
+        crate::codec::logical_writer::create4(
+            &dest,
+            [&typed, &raw, &absent, &invalid].into_iter().map(Ok),
+            &cancel,
+        )
+        .unwrap();
+        let sg = dest.join("database.sg4");
+        let mut bytes = std::fs::read(&sg).unwrap();
+        let at = bytes.windows(4).position(|b| b == b"badx").unwrap();
+        bytes[at + 3] = 0xff;
+        std::fs::write(&sg, bytes).unwrap();
+        let limits = source::Limits {
+            index_bytes: 1 << 20,
+            name_bytes: 1 << 20,
+        };
+        let db = Database::open(&dest.join("database.si4"), limits).unwrap();
+        db.read(&cancel, |s| {
+            let mut scratch = Scratch::default();
+            let mut records = Vec::new();
+            for (id, source, annotator) in [
+                (
+                    0,
+                    Fact::Value("Public review fixture"),
+                    Fact::Value("Example annotator"),
+                ),
+                (1, Fact::Value("Legacy"), Fact::Missing),
+                (2, Fact::Missing, Fact::Missing),
+                (3, Fact::Undecodable, Fact::Missing),
+            ] {
+                let r = s.read_record(GameId(id), &mut scratch)?.record;
+                assert_eq!(r.text(TextField::Source), source);
+                assert_eq!(r.text(TextField::Annotator), annotator);
+                assert!(!r.game.header.tags.keys().any(
+                    |k| k.eq_ignore_ascii_case("source") || k.eq_ignore_ascii_case("annotator")
+                ));
+                if id == 0 {
+                    assert_eq!(r.game.header.tags["UnknownTag"], "keep");
+                }
+                if id == 3 {
+                    assert!(
+                        r.attributes
+                            .additional
+                            .as_ref()
+                            .unwrap()
+                            .details
+                            .as_ref()
+                            .unwrap()
+                            .provenance
+                            .iter()
+                            .any(|p| p.payload() == b"bad\xff")
+                    );
+                }
+                records.push(r);
+            }
+            let policy = crate::codec::logical_writer::LossPolicy {
+                source_evidence: true,
+                reported_count: false,
+            };
+            let second = tmp.0.join("second");
+            crate::codec::logical_writer::create4_with_policy(
+                &second,
+                records[..3].iter().map(Ok),
+                &cancel,
+                policy,
+            )?;
+            let copy = Database::open(&second.join("database.si4"), limits)?;
+            copy.read(&cancel, |cs| {
+                for (i, expected) in records[..3].iter().enumerate() {
+                    let r = cs.read_record(GameId(i as u64), &mut scratch)?.record;
+                    for field in [TextField::Source, TextField::Annotator] {
+                        assert_eq!(r.text(field), expected.text(field));
+                    }
+                    assert_eq!(r.game.header.tags, expected.game.header.tags);
+                }
+                Ok(())
+            })?;
+            assert!(
+                crate::codec::logical_writer::create4_with_policy(
+                    &tmp.0.join("invalid"),
+                    [Ok(&records[3])],
+                    &cancel,
+                    policy
+                )
+                .is_err()
+            );
+            Ok(())
+        })
+        .unwrap();
+        typed
+            .game
+            .header
+            .tags
+            .insert("source".into(), "conflict".into());
+        assert!(
+            crate::codec::logical_writer::create4(&tmp.0.join("conflict"), [Ok(&typed)], &cancel)
+                .is_err()
+        );
+        raw.game
+            .header
+            .tags
+            .insert("Source".into(), "duplicate".into());
+        assert!(
+            crate::codec::logical_writer::create4(&tmp.0.join("duplicate"), [Ok(&raw)], &cancel)
+                .is_err()
+        );
+    }
+
+    #[test]
     fn explicit_legacy_encoding_applies_to_reads_and_queries() {
         let tmp = Temp(std::env::temp_dir().join(format!(
             "scidvault-encoding-{}-{}",
@@ -1377,7 +1513,8 @@ mod tests {
                 let r = s.read_record(GameId(0), &mut Scratch::default())?;
                 assert_eq!(r.record.game.header.white.name.as_deref(), Some("Jörg"));
                 assert_eq!(r.record.game.line.initial_comments, ["café"]);
-                assert_eq!(r.record.game.header.tags["Source"], expected);
+                assert_eq!(r.record.attributes.source.as_deref(), Some(expected));
+                assert!(!r.record.game.header.tags.contains_key("Source"));
                 let name = |field| {
                     Expr::atom(RecordAtom::Metadata(query::MetadataAtom::Text {
                         field,

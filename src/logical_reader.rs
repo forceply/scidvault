@@ -200,6 +200,9 @@ pub(crate) fn project(
         tags: BTreeMap::new(),
         mainline_plies: 0,
     };
+    // Recognized supplemental text has one canonical authority. Raw values
+    // remain bytes until the physical inventory has been validated.
+    let mut authored_text: [Option<Vec<u8>>; 2] = [None, None];
     let mut lines = vec![Line::default()];
     let mut comments = Vec::<Option<&[u8]>>::new();
     let mut coverage = Coverage::default();
@@ -228,6 +231,19 @@ pub(crate) fn project(
                                         .ok_or(Error::Unsupported("unknown native SCID tag code"))?
                                         .to_string(),
                                 };
+                                let slot = if key.eq_ignore_ascii_case("Annotator") {
+                                    Some(0)
+                                } else if key.eq_ignore_ascii_case("Source") {
+                                    Some(1)
+                                } else {
+                                    None
+                                };
+                                if let Some(i) = slot {
+                                    if authored_text[i].replace(value.to_vec()).is_some() {
+                                        return Err(corrupt("duplicate canonical SCID text tag"));
+                                    }
+                                    return Ok(());
+                                }
                                 // A FEN/SetUp tag is redundant with the native start,
                                 // but retain it as source evidence only if consistent.
                                 if key.eq_ignore_ascii_case("FEN")
@@ -408,6 +424,35 @@ pub(crate) fn project(
             )?
             .with_origin(snapshot),
         );
+    }
+    for (i, raw) in authored_text.into_iter().enumerate() {
+        let Some(raw) = raw else { continue };
+        let field = [TextField::Annotator, TextField::Source][i];
+        let dest = if i == 0 {
+            &mut attributes.annotator
+        } else {
+            &mut attributes.source
+        };
+        match names.encoding().decode(&raw) {
+            Some(text) => *dest = (!text.is_empty()).then(|| text.into_owned()),
+            None => {
+                // Unknown is not absent. Retain the undecodable wire bytes
+                // as explicitly scoped source evidence.
+                static ANNOTATOR: ProvenanceSchema =
+                    ProvenanceSchema::new("forceply.scidvault", "annotator-tag", 1);
+                static SOURCE: ProvenanceSchema =
+                    ProvenanceSchema::new("forceply.scidvault", "source-tag", 1);
+                extra.details_mut().undecodable_text.push(field);
+                extra.details_mut().provenance.push(
+                    SourceProvenance::from_static(
+                        if i == 0 { &ANNOTATOR } else { &SOURCE },
+                        Some(id),
+                        &raw,
+                    )?
+                    .with_origin(snapshot),
+                );
+            }
+        }
     }
     attributes.additional = Some(Box::new(extra));
     attributes.validate_playable(&game)?;
