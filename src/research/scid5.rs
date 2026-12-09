@@ -615,6 +615,12 @@ impl<'a> Names<'a> {
             directory: std::borrow::Cow::Owned(directory),
         })
     }
+    pub fn count(&self, kind: usize) -> usize {
+        match self.directory.as_ref() {
+            NameDirectory::Compact(d) => d.names.get(kind).map_or(0, Vec::len),
+            NameDirectory::Wide(d) => d.names.get(kind).map_or(0, Vec::len),
+        }
+    }
     pub fn get(&self, kind: usize, id: u32) -> Option<&'a [u8]> {
         let id = id as usize;
         let range = match self.directory.as_ref() {
