@@ -395,10 +395,7 @@ impl Session5<'_> {
             if !selection.accepts5(&header, &mut text)? {
                 continue;
             }
-            let body = self
-                .source
-                .record_bytes(i, &mut raw)
-                .map_err(source_error)?;
+            let body = reader.record_bytes(i).map_err(source_error)?;
             if let Some(row) = crate::opening::first5(
                 id,
                 body,

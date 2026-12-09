@@ -608,7 +608,7 @@ mod tests {
                         session.record_bytes(id, &mut direct)?
                     );
                 }
-                assert!(sequential.bytes.capacity() <= 128 * 1024);
+                assert!(sequential.window.bytes.capacity() <= 128 * 1024);
                 assert!(matches!(
                     sequential.record_bytes(3),
                     Err(Error::Codec(codec::Error::InvalidIndex))
