@@ -569,3 +569,45 @@ No automatic adoption or performance claim.
 onto the newer material/parallel/borrowed stack, isolated from adaptive
 I/O. Focused C++ paired comparison and independent fixture suite
 submitted to re-establish benefit after integration.
+
+### Phase 1 continuation — preparation and metadata regression attribution
+
+Borrowed moves2 48305570124 completed both tiers. 25k corpus
+1,648,722 mainline plies, digest 4a3ba595855850e0. Median
+owned 210.603790ms, borrowed 109.105301ms; paired -48.2376%.
+Same start/move projection parity, not full logical game parity.
+
+Adaptive I/O 20a79db rich 48308436690: fixed/adaptive/positional
+median ms at stride 1: 7.8826/7.8715/8.1349; stride 4:
+2.6286/2.2138/2.2122; stride 16: 1.0502/0.5927/0.5779;
+stride 64: 0.5306/0.1491/0.1446; stride 256:
+0.3259/0.0371/0.0355; stride 1024: 0.0768/0.0088/0.0085.
+Exact byte parity. End-to-end rich 48308444310: exact count -1.55%,
+opening count/statistics +0.98%, opening first +1.04%, event name
++0.93%, exact first -0.91%, game date +2.55%, event date +2.66%,
+Elo +2.19%, date-opening -0.07%. Mixed result; not accepted as
+default I/O policy. 25k diagnostics and paired query tier pending.
+
+2f920be integrated variation-state retention strict 48308588016
+passed; independent 5/8 completed successful, C++ paired queued.
+
+9edde81 implements common serial/parallel SI5 certificate preparation
+for both reachability and material; const specialization, one final
+bitmap, disjoint word ranges, shared parallel admission, bounded
+threads and windows, ordered errors, no publication after failure or
+cancellation. Independent geometry test compares every bit across
+1/2/4/8 worker choices, checks invalid worker/budget/busy handling.
+Strict 48309694785 passed. 57fa222 adds preparation-only benchmark
+48309802890, fresh handles for each sample, 9 rotating rounds at
+1/2/4/8 workers. Preparation count and retained byte parity per
+sample; exact per-bit parity in strict fixture test. No speed claim.
+
+d99f0de adds isolated metadata attribution 48309985370 against
+bab246f, identical copied benchmark source, independent A/A2/B,
+30 randomized pairs each with 32 repeated queries in one scoped
+session. Event-name, game-date, event-date and Elo counts checked
+every iteration; no code or policy change to production paths.
+Intended to reduce measurement noise and identify whether the
+accumulated stack actually regresses metadata relative to the
+pre-native-specialization candidate. Existing regressions remain
+unwaived; adaptive I/O not included in this stack.
