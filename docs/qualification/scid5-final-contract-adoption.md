@@ -849,3 +849,43 @@ unbounded fixture (cancelled 48342358297); exact test-only successor
 0704123 strict 48342498276. Performance on identical production
 code: legacy comparative 48342358372, metadata 48342358111,
 query 48342366492. Pending, no acceptance claim. Phase 1 not frozen.
+
+### Final measured regression closure and remaining evidence
+
+0704123 exact strict 48342498276, independent legacy 48342498488,
+metadata 48342498145, six runtime platforms 48342497972 all passed.
+970dd6a differs only in the test range; historical 48342358486,
+coverage-guided 48342358311 and deterministic robustness 48342358438
+passed. Legacy comparative 48342358372 six exact outputs, all paired
+medians improved vs original 7fddfa3: exact count -4.46%, opening
+count -3.78%, stats -3.48%, opening first -74.88%, metadata -10.15%,
+exact first -28.14%. Previous opening and writer gains retained in
+code; previously measured writer evidence applies to f724b6a.
+
+Metadata 48342358111: 25k event-name -93.42%, date -3.86%,
+event-date +2.87% (A/A2 +1.89%), Elo -50.85%; rich -93.98/-14.08/
+-7.57/-61.86%. All fingerprints match. Elo regression corrected.
+End-to-end 48342366492 exact output parity, vs 842e870:
+25k -5.43/-2.05/-2.85/-2.56/-90.73/-12.43/-13.01/-15.91/-45.01/
+-2.19% for exact count/opening count/stats/opening first/metadata/
+exact first/date/event-date/Elo/date opening; rich -4.72/-1.12/
+-1.07/-1.14/-74.29/-5.39/-1.21/-10.20/-57.34/+5.64%.
+Two small residual differences need targeted verification; not waived.
+
+Full C++ comparison 48337039816 f724b6a vs original f098d24:
+25k paired header -4.317%, fast -54.510%, owned -38.850%, tree -37.999%;
+100k -12.779/-51.805/-36.475/-36.742%. Exact parity. 1M still active.
+100k median B/official/Qt ms: header 55.155/45.734/45.513,
+fast 783.540/181.128/171.142, owned 1773.817/478.037/2734.312,
+tree 1794.602/511.097/2768.644. Differing validation scope remains
+explicit; no general competitive equivalence claim.
+
+4ce1117 adds ONLY test and benchmark changes to 0704123. Expanded
+independent material matrix: 36 predicate/window/scope/numbering
+combinations, all 112 fixture records, exact ID and total parity
+against shared executor, prepared and unprepared. Batched filtered
+opening count, exact fingerprint includes the count, 256 repetitions
+for short rich path and 3 for dense 25k date selection; fresh paired
+metadata runs against both d99f0de and 842e870. Re-run exact final
+source independent SI5 and 5M/10M qualification. No production
+behavior changes; no acceptance or freeze claim before results.
