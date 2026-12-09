@@ -1,0 +1,4 @@
+ 560000000 /home/runner/work/_temp/si5-native-capacity.qK8Ma6/corpus.si5
+ 301788206 /home/runner/work/_temp/si5-native-capacity.qK8Ma6/corpus.sn5
+3630161422 /home/runner/work/_temp/si5-native-capacity.qK8Ma6/corpus.sg5
+4491949628 total

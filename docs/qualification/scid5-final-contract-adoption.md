@@ -196,3 +196,57 @@ mainline median latency 84.052ms ScidVault, 25.132ms official SCID,
 515.603ms JFXChess; matched output, fresh-process JVM execution,
 not a steady-state JIT comparison. The isolated sourcepath build
 avoids the unrelated missing GUI class. No Java source modification.
+
+### Completed scale and paired qualification, 2026-12-09
+
+The final 1M independent physical and owned PGN parity gate passed
+(48179765285). Both large capacity native canonical stream comparisons
+passed (48186870982). Official producer C++ and Rust outputs were
+compared byte-for-byte. All sample PGN checks passed, source companions
+were unchanged. These standard-chess archive prefixes contain zero
+variations; rich/Chess960 correctness is qualified separately.
+
+| Records | Moves | Comments | NAGs | Exact matched canonical bytes |
+| ---: | ---: | ---: | ---: | ---: |
+| 5,000,000 | 333,492,964 | 49,452,924 | 12,670,044 | 8,773,974,476 |
+| 10,000,000 | 666,619,782 | 96,052,629 | 24,479,627 | 17,475,918,301 |
+
+| Records | Open ms | Header ms | Validated physical scan s | Peak RSS KiB |
+| ---: | ---: | ---: | ---: | ---: |
+| 1,000,000 | 63.927829 | 14.702377 | 9.644985734 | 96,068 |
+| 5,000,000 | 361.706202 | 66.206374 | 55.863858252 | 463,952 |
+| 10,000,000 | 646.484129 | 160.696786 | 95.074992425 | 924,044 |
+
+Five samples per tier, independently qualified inputs, warm filesystem,
+fresh processes. Capacity resource limits explicitly enlarged. The
+10M database is 4,491,949,628 native bytes (SG5 3,630,161,422 bytes).
+Sparse >4GiB addressing is separately tested, not implied here.
+
+Final same-runner paired 1M baseline (48179765289), exact sink parity:
+
+| Workload | A ms | B ms | Official ms | Paired B/A |
+| --- | ---: | ---: | ---: | ---: |
+| Header | 428.229 | 428.761 | 339.326 | 0.99702 |
+| Fast-mainline | 10528.591 | 10472.691 | 1361.262 | 0.99513 |
+| Owned mainline | 19718.863 | 19994.678 | 3325.841 | 1.01342 |
+| Tree | 20232.079 | 20503.850 | 3610.363 | 1.01146 |
+
+Different validation/materialization scope from official C++. The
+owned mainline and tree regressions are not waived. First isolate
+redundant validation/replay and bounded sequential source access,
+then qualify performance against the frozen integration checkpoint
+and pre-integration baseline. No unqualified accelerated path enabled.
+
+The shared native query revision 9a94294 passed strict Rust (76/0/2),
+six-platform runtime, independent SI3/4 conformance, historical SI3,
+metadata, robustness, fuzzing, and comparative diagnostics
+(48189955292, 48189955232, 48189955197, 48189955247, 48189955163,
+48189955260, 48189955248, 48189955195). Both previous SI4 paired
+comparative reruns also passed (48186012858, 48186006029); retained
+exact 100k unprepared-session paired evidence. At 9a94294 median
+paired changes range from -0.665% to -2.121%; metadata and exact-first
+p95 increases remain visible. This does not resolve SI4 writer
+regression findings or imply a complete public SI5 driver.
+
+All receipts here are diagnostics tied to exact commits, not release
+authorization. The original capacity runs remain cancelled.

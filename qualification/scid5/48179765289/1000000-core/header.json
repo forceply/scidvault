@@ -1,0 +1,571 @@
+{
+  "status": "matched-output-native-baseline-diagnostics",
+  "scope": "header",
+  "cache": "fresh processes; warmed filesystem; includes runtime initialization within open; excludes process launch",
+  "source": {
+    ".si5": "1379da25870763e550175e23baac5cb401a43a1ff63839d9487cd551f4a37ac1",
+    ".sn5": "8441096e204a0347bfb03707248405958f463b3bf3613a64453c853605918cad",
+    ".sg5": "33ef4e4e710709a5a90c45f5f9619ccef665e4e79a756518fe5f16e88fa3a25a"
+  },
+  "arms": {
+    "A": [
+      "/home/runner/work/_temp/si5-native-baseline.BQZB9u/A-target/release/examples/scid5_native_baseline"
+    ],
+    "A2": [
+      "/home/runner/work/_temp/si5-native-baseline.BQZB9u/A2-target/release/examples/scid5_native_baseline"
+    ],
+    "B": [
+      "/home/runner/work/scidvault/scidvault/target/release/examples/scid5_native_baseline"
+    ],
+    "official": [
+      "/home/runner/work/_temp/si5-native-baseline.BQZB9u/build/scid_native_bench"
+    ]
+  },
+  "samples": [
+    {
+      "arm": "official",
+      "exit": 0,
+      "records": 1000000,
+      "moves": 0,
+      "comments": 0,
+      "nags": 0,
+      "variations": 0,
+      "digest": "7cfbf3e3fa3cc596",
+      "open_ns": 1345894414,
+      "scan_ns": 335556636,
+      "peak_rss_kib": 181108,
+      "total_ns": 1681451050,
+      "round": 0
+    },
+    {
+      "arm": "A",
+      "exit": 0,
+      "records": 1000000,
+      "moves": 0,
+      "comments": 0,
+      "nags": 0,
+      "variations": 0,
+      "digest": "7cfbf3e3fa3cc596",
+      "open_ns": 60336263,
+      "scan_ns": 428100423,
+      "peak_rss_kib": 95196,
+      "total_ns": 488436686,
+      "round": 0
+    },
+    {
+      "arm": "A2",
+      "exit": 0,
+      "records": 1000000,
+      "moves": 0,
+      "comments": 0,
+      "nags": 0,
+      "variations": 0,
+      "digest": "7cfbf3e3fa3cc596",
+      "open_ns": 61530152,
+      "scan_ns": 428765110,
+      "peak_rss_kib": 95092,
+      "total_ns": 490295262,
+      "round": 0
+    },
+    {
+      "arm": "B",
+      "exit": 0,
+      "records": 1000000,
+      "moves": 0,
+      "comments": 0,
+      "nags": 0,
+      "variations": 0,
+      "digest": "7cfbf3e3fa3cc596",
+      "open_ns": 62641214,
+      "scan_ns": 428816979,
+      "peak_rss_kib": 95196,
+      "total_ns": 491458193,
+      "round": 0
+    },
+    {
+      "arm": "A",
+      "exit": 0,
+      "records": 1000000,
+      "moves": 0,
+      "comments": 0,
+      "nags": 0,
+      "variations": 0,
+      "digest": "7cfbf3e3fa3cc596",
+      "open_ns": 62723609,
+      "scan_ns": 430482477,
+      "peak_rss_kib": 95188,
+      "total_ns": 493206086,
+      "round": 1
+    },
+    {
+      "arm": "official",
+      "exit": 0,
+      "records": 1000000,
+      "moves": 0,
+      "comments": 0,
+      "nags": 0,
+      "variations": 0,
+      "digest": "7cfbf3e3fa3cc596",
+      "open_ns": 1438194017,
+      "scan_ns": 341395336,
+      "peak_rss_kib": 181020,
+      "total_ns": 1779589353,
+      "round": 1
+    },
+    {
+      "arm": "B",
+      "exit": 0,
+      "records": 1000000,
+      "moves": 0,
+      "comments": 0,
+      "nags": 0,
+      "variations": 0,
+      "digest": "7cfbf3e3fa3cc596",
+      "open_ns": 62471848,
+      "scan_ns": 429200374,
+      "peak_rss_kib": 95196,
+      "total_ns": 491672222,
+      "round": 1
+    },
+    {
+      "arm": "A2",
+      "exit": 0,
+      "records": 1000000,
+      "moves": 0,
+      "comments": 0,
+      "nags": 0,
+      "variations": 0,
+      "digest": "7cfbf3e3fa3cc596",
+      "open_ns": 61104454,
+      "scan_ns": 428119630,
+      "peak_rss_kib": 95144,
+      "total_ns": 489224084,
+      "round": 1
+    },
+    {
+      "arm": "B",
+      "exit": 0,
+      "records": 1000000,
+      "moves": 0,
+      "comments": 0,
+      "nags": 0,
+      "variations": 0,
+      "digest": "7cfbf3e3fa3cc596",
+      "open_ns": 60962267,
+      "scan_ns": 425990562,
+      "peak_rss_kib": 95064,
+      "total_ns": 486952829,
+      "round": 2
+    },
+    {
+      "arm": "official",
+      "exit": 0,
+      "records": 1000000,
+      "moves": 0,
+      "comments": 0,
+      "nags": 0,
+      "variations": 0,
+      "digest": "7cfbf3e3fa3cc596",
+      "open_ns": 1397465092,
+      "scan_ns": 339325941,
+      "peak_rss_kib": 181112,
+      "total_ns": 1736791033,
+      "round": 2
+    },
+    {
+      "arm": "A2",
+      "exit": 0,
+      "records": 1000000,
+      "moves": 0,
+      "comments": 0,
+      "nags": 0,
+      "variations": 0,
+      "digest": "7cfbf3e3fa3cc596",
+      "open_ns": 61864434,
+      "scan_ns": 425193859,
+      "peak_rss_kib": 95148,
+      "total_ns": 487058293,
+      "round": 2
+    },
+    {
+      "arm": "A",
+      "exit": 0,
+      "records": 1000000,
+      "moves": 0,
+      "comments": 0,
+      "nags": 0,
+      "variations": 0,
+      "digest": "7cfbf3e3fa3cc596",
+      "open_ns": 59016503,
+      "scan_ns": 428228745,
+      "peak_rss_kib": 95032,
+      "total_ns": 487245248,
+      "round": 2
+    },
+    {
+      "arm": "A",
+      "exit": 0,
+      "records": 1000000,
+      "moves": 0,
+      "comments": 0,
+      "nags": 0,
+      "variations": 0,
+      "digest": "7cfbf3e3fa3cc596",
+      "open_ns": 62424671,
+      "scan_ns": 430501257,
+      "peak_rss_kib": 95136,
+      "total_ns": 492925928,
+      "round": 3
+    },
+    {
+      "arm": "B",
+      "exit": 0,
+      "records": 1000000,
+      "moves": 0,
+      "comments": 0,
+      "nags": 0,
+      "variations": 0,
+      "digest": "7cfbf3e3fa3cc596",
+      "open_ns": 61053479,
+      "scan_ns": 427935326,
+      "peak_rss_kib": 95196,
+      "total_ns": 488988805,
+      "round": 3
+    },
+    {
+      "arm": "official",
+      "exit": 0,
+      "records": 1000000,
+      "moves": 0,
+      "comments": 0,
+      "nags": 0,
+      "variations": 0,
+      "digest": "7cfbf3e3fa3cc596",
+      "open_ns": 1466251362,
+      "scan_ns": 339204949,
+      "peak_rss_kib": 181104,
+      "total_ns": 1805456311,
+      "round": 3
+    },
+    {
+      "arm": "A2",
+      "exit": 0,
+      "records": 1000000,
+      "moves": 0,
+      "comments": 0,
+      "nags": 0,
+      "variations": 0,
+      "digest": "7cfbf3e3fa3cc596",
+      "open_ns": 62579934,
+      "scan_ns": 431343136,
+      "peak_rss_kib": 95116,
+      "total_ns": 493923070,
+      "round": 3
+    },
+    {
+      "arm": "A2",
+      "exit": 0,
+      "records": 1000000,
+      "moves": 0,
+      "comments": 0,
+      "nags": 0,
+      "variations": 0,
+      "digest": "7cfbf3e3fa3cc596",
+      "open_ns": 66098281,
+      "scan_ns": 433237503,
+      "peak_rss_kib": 95148,
+      "total_ns": 499335784,
+      "round": 4
+    },
+    {
+      "arm": "A",
+      "exit": 0,
+      "records": 1000000,
+      "moves": 0,
+      "comments": 0,
+      "nags": 0,
+      "variations": 0,
+      "digest": "7cfbf3e3fa3cc596",
+      "open_ns": 60848982,
+      "scan_ns": 425748643,
+      "peak_rss_kib": 95188,
+      "total_ns": 486597625,
+      "round": 4
+    },
+    {
+      "arm": "B",
+      "exit": 0,
+      "records": 1000000,
+      "moves": 0,
+      "comments": 0,
+      "nags": 0,
+      "variations": 0,
+      "digest": "7cfbf3e3fa3cc596",
+      "open_ns": 61655786,
+      "scan_ns": 428760552,
+      "peak_rss_kib": 95252,
+      "total_ns": 490416338,
+      "round": 4
+    },
+    {
+      "arm": "official",
+      "exit": 0,
+      "records": 1000000,
+      "moves": 0,
+      "comments": 0,
+      "nags": 0,
+      "variations": 0,
+      "digest": "7cfbf3e3fa3cc596",
+      "open_ns": 1395019926,
+      "scan_ns": 341353755,
+      "peak_rss_kib": 181128,
+      "total_ns": 1736373681,
+      "round": 4
+    }
+  ],
+  "verification": {
+    "A": {
+      "arm": "A",
+      "exit": 0,
+      "records": 1000000,
+      "moves": 0,
+      "comments": 0,
+      "nags": 0,
+      "variations": 0,
+      "digest": "7cfbf3e3fa3cc596",
+      "open_ns": 63439918,
+      "scan_ns": 430088540,
+      "peak_rss_kib": 95136,
+      "total_ns": 493528458
+    },
+    "A2": {
+      "arm": "A2",
+      "exit": 0,
+      "records": 1000000,
+      "moves": 0,
+      "comments": 0,
+      "nags": 0,
+      "variations": 0,
+      "digest": "7cfbf3e3fa3cc596",
+      "open_ns": 60604235,
+      "scan_ns": 426405059,
+      "peak_rss_kib": 95148,
+      "total_ns": 487009294
+    },
+    "B": {
+      "arm": "B",
+      "exit": 0,
+      "records": 1000000,
+      "moves": 0,
+      "comments": 0,
+      "nags": 0,
+      "variations": 0,
+      "digest": "7cfbf3e3fa3cc596",
+      "open_ns": 61753721,
+      "scan_ns": 426339291,
+      "peak_rss_kib": 95184,
+      "total_ns": 488093012
+    },
+    "official": {
+      "arm": "official",
+      "exit": 0,
+      "records": 1000000,
+      "moves": 0,
+      "comments": 0,
+      "nags": 0,
+      "variations": 0,
+      "digest": "7cfbf3e3fa3cc596",
+      "open_ns": 1376289182,
+      "scan_ns": 338675965,
+      "peak_rss_kib": 181184,
+      "total_ns": 1714965147
+    }
+  },
+  "control": "independently compiled baseline binaries",
+  "scope_detail": "32 scalar native fields and five exact raw names; no bodies",
+  "independent_receipt": {
+    "status": "physical-read-diagnostic-parity",
+    "counts": {
+      "records": 1000000,
+      "chess960": 0,
+      "moves": 66636922,
+      "mainline": 66636922,
+      "comments": 11676264,
+      "nags": 3003555,
+      "extra_tags": 7014111
+    },
+    "sha256": "afc53116a5c608a2ad3dd3ecbb5267cad34efab378fefc13d70e90a2fa811d98",
+    "owned_missing_name_normalizations": 1000000
+  },
+  "admitted": [
+    "A",
+    "A2",
+    "B",
+    "official"
+  ],
+  "excluded": {},
+  "summary": {
+    "A": {
+      "open_ns": {
+        "median": 60848982,
+        "p95": 62723609,
+        "p99": 62723609,
+        "min": 59016503,
+        "max": 62723609
+      },
+      "scan_ns": {
+        "median": 428228745,
+        "p95": 430501257,
+        "p99": 430501257,
+        "min": 425748643,
+        "max": 430501257
+      },
+      "total_ns": {
+        "median": 488436686,
+        "p95": 493206086,
+        "p99": 493206086,
+        "min": 486597625,
+        "max": 493206086
+      },
+      "peak_rss_kib": {
+        "median": 95188,
+        "p95": 95196,
+        "p99": 95196,
+        "min": 95032,
+        "max": 95196
+      }
+    },
+    "A2": {
+      "open_ns": {
+        "median": 61864434,
+        "p95": 66098281,
+        "p99": 66098281,
+        "min": 61104454,
+        "max": 66098281
+      },
+      "scan_ns": {
+        "median": 428765110,
+        "p95": 433237503,
+        "p99": 433237503,
+        "min": 425193859,
+        "max": 433237503
+      },
+      "total_ns": {
+        "median": 490295262,
+        "p95": 499335784,
+        "p99": 499335784,
+        "min": 487058293,
+        "max": 499335784
+      },
+      "peak_rss_kib": {
+        "median": 95144,
+        "p95": 95148,
+        "p99": 95148,
+        "min": 95092,
+        "max": 95148
+      }
+    },
+    "B": {
+      "open_ns": {
+        "median": 61655786,
+        "p95": 62641214,
+        "p99": 62641214,
+        "min": 60962267,
+        "max": 62641214
+      },
+      "scan_ns": {
+        "median": 428760552,
+        "p95": 429200374,
+        "p99": 429200374,
+        "min": 425990562,
+        "max": 429200374
+      },
+      "total_ns": {
+        "median": 490416338,
+        "p95": 491672222,
+        "p99": 491672222,
+        "min": 486952829,
+        "max": 491672222
+      },
+      "peak_rss_kib": {
+        "median": 95196,
+        "p95": 95252,
+        "p99": 95252,
+        "min": 95064,
+        "max": 95252
+      }
+    },
+    "official": {
+      "open_ns": {
+        "median": 1397465092,
+        "p95": 1466251362,
+        "p99": 1466251362,
+        "min": 1345894414,
+        "max": 1466251362
+      },
+      "scan_ns": {
+        "median": 339325941,
+        "p95": 341395336,
+        "p99": 341395336,
+        "min": 335556636,
+        "max": 341395336
+      },
+      "total_ns": {
+        "median": 1736791033,
+        "p95": 1805456311,
+        "p99": 1805456311,
+        "min": 1681451050,
+        "max": 1805456311
+      },
+      "peak_rss_kib": {
+        "median": 181108,
+        "p95": 181128,
+        "p99": 181128,
+        "min": 181020,
+        "max": 181128
+      }
+    }
+  },
+  "paired_scan_ratios": {
+    "A": {
+      "ratios": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "median": 1.0
+    },
+    "A2": {
+      "ratios": [
+        1.0015526427078536,
+        0.9945111656658675,
+        0.9929129325496353,
+        1.0019555784943968,
+        1.0175898622887682
+      ],
+      "median": 1.0015526427078536
+    },
+    "B": {
+      "ratios": [
+        1.0016738035318409,
+        0.9970217068789075,
+        0.9947733938318409,
+        0.9940396666484066,
+        1.0070743830885212
+      ],
+      "median": 0.9970217068789075
+    },
+    "official": {
+      "ratios": [
+        0.7838269199748022,
+        0.7930528052597132,
+        0.7923941233790833,
+        0.7879302173559043,
+        0.8017729724155574
+      ],
+      "median": 0.7923941233790833
+    }
+  }
+}
