@@ -129,6 +129,63 @@ impl Certified {
         }
         Ok(())
     }
+    /// Separate certificate for a verified standard-start, promotion-free
+    /// mainline with an exact terminal material summary. All role counts
+    /// can only decrease along such a mainline. No custom-start assumption.
+    pub fn verify_material5(
+        &mut self,
+        id: usize,
+        header: si5::RowView<'_>,
+        body: &[u8],
+        scratch: &mut Scratch,
+        stop: Option<&dyn Fn() -> bool>,
+    ) -> super::Result<()> {
+        if header.flags() & 8 != 0 {
+            return Ok(());
+        }
+        let mut valid = false;
+        let mut terminal = None;
+        scan_variant_cancelable::<true>(
+            body,
+            scratch,
+            header.chess960(),
+            stop,
+            |event| match event {
+                Event::Start { board, .. } => {
+                    valid = !board.is_chess960() && *board == Board::startpos()
+                }
+                Event::Move {
+                    facts, depth: 0, ..
+                } if valid => {
+                    if let gigachess::move_event::MoveAction::Piece {
+                        mover,
+                        resulting_role,
+                        ..
+                    } = facts.action
+                        && mover.role != resulting_role
+                    {
+                        valid = false;
+                    }
+                }
+                Event::CommentBytes { board, .. } if valid => {
+                    terminal = Some(super::logical_writer::material(board))
+                }
+                _ => {}
+            },
+        )?;
+        if valid && terminal == Some(header.material()) {
+            let word = self
+                .bits
+                .get_mut(id / 64)
+                .ok_or(super::Error::InvalidIndex)?;
+            let bit = 1u64 << (id % 64);
+            if *word & bit == 0 {
+                *word |= bit;
+                self.count += 1;
+            }
+        }
+        Ok(())
+    }
     /// Split the existing final allocation into disjoint word-aligned
     /// ranges. No copied bitmaps or shared mutable words.
     pub fn words_mut(&mut self) -> &mut [u64] {
@@ -152,6 +209,29 @@ impl Certified {
     }
     pub fn excludes(&self, id: usize, h: impl SummaryRow, probe: Probe) -> bool {
         self.contains(id) && !probe.permits(h.home_pawn_data())
+    }
+}
+/// Conservative count envelope only, with unknown geometry represented by
+/// all possible squares and no always-occupied square. Only callers holding
+/// the separate material certificate may use this native terminal field.
+pub(crate) fn material_bounds(raw: u32) -> chessdb_exec::material::MaterialBounds {
+    let mut min = [0i16; 12];
+    for (i, shift) in [12, 0].into_iter().enumerate() {
+        let side = raw >> shift;
+        min[i * 6..i * 6 + 6].copy_from_slice(&[
+            (side & 15) as i16,
+            ((side >> 4) & 3) as i16,
+            ((side >> 6) & 3) as i16,
+            ((side >> 8) & 3) as i16,
+            ((side >> 10) & 3) as i16,
+            1,
+        ]);
+    }
+    chessdb_exec::material::MaterialBounds {
+        min,
+        max: [8, 2, 2, 2, 1, 1, 8, 2, 2, 2, 1, 1],
+        ever: [u64::MAX; 12],
+        always: [0; 12],
     }
 }
 pub(crate) fn verify_signature(
@@ -213,6 +293,49 @@ fn verify_signature_variant<const SI5: bool>(
 mod tests {
     use super::*;
     use crate::codec::Index;
+    #[test]
+    fn material_certificate_requires_verified_terminal_and_standard_start() {
+        let mut cert = Certified::new(3, 8).unwrap();
+        let mut scratch = Scratch::default();
+        let body = [0, 0, 0xcf, 15];
+        let mut row = si5::Row {
+            length: 4,
+            ..Default::default()
+        };
+        let bytes = row.encode().unwrap();
+        cert.verify_material5(
+            0,
+            si5::Index::parse(&bytes).unwrap().view(0).unwrap(),
+            &body,
+            &mut scratch,
+            None,
+        )
+        .unwrap();
+        assert!(!cert.contains(0));
+        row.material = super::super::logical_writer::material(&Board::startpos());
+        let bytes = row.encode().unwrap();
+        let h = si5::Index::parse(&bytes).unwrap().view(0).unwrap();
+        cert.verify_material5(1, h, &body, &mut scratch, None)
+            .unwrap();
+        assert!(cert.contains(1));
+        assert!(
+            cert.verify_material5(2, h, &body[..3], &mut scratch, None)
+                .is_err()
+        );
+        assert!(!cert.contains(2));
+        let bounds = material_bounds(row.material);
+        assert_eq!(bounds.min, bounds.max);
+        let mut q = chessdb::material::MaterialCondition::default();
+        q.white.queens = Some(chessdb::material::Count::exactly(0));
+        let m = chessdb_exec::material::Material::new(&q).unwrap();
+        assert!(!m.may_match_bounds(&bounds));
+        assert!(
+            chessdb_exec::material::Material::new(&Default::default())
+                .unwrap()
+                .may_match_bounds(&bounds)
+        );
+    }
+
     #[test]
     fn si5_summary_certification_admits_only_verified_standard_rows() {
         let mut bits = Certified::new(3, 8).unwrap();

@@ -98,7 +98,7 @@ fn count_code(n: usize) -> u16 {
         _ => 15,
     }
 }
-fn material(b: &Board) -> u32 {
+pub(crate) fn material(b: &Board) -> u32 {
     let side = |c| {
         let n = |r| b.piece_bb(c, r).count_ones();
         n(Role::Pawn).min(15)

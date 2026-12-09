@@ -40,6 +40,8 @@ pub(crate) struct Database5 {
     reachability: OnceLock<codec::reachability::Certified>,
     reachability_lock: Mutex<()>,
     parallel_lock: Mutex<()>,
+    material: OnceLock<codec::reachability::Certified>,
+    material_lock: Mutex<()>,
 }
 
 impl Database5 {
@@ -60,6 +62,8 @@ impl Database5 {
             reachability: OnceLock::new(),
             reachability_lock: Mutex::new(()),
             parallel_lock: Mutex::new(()),
+            material: OnceLock::new(),
+            material_lock: Mutex::new(()),
         })
     }
 }
@@ -71,6 +75,8 @@ pub(crate) struct Session5<'a> {
     reachability: &'a OnceLock<codec::reachability::Certified>,
     reachability_lock: &'a Mutex<()>,
     parallel_lock: &'a Mutex<()>,
+    material: &'a OnceLock<codec::reachability::Certified>,
+    material_lock: &'a Mutex<()>,
 }
 
 #[derive(Default)]
@@ -99,6 +105,8 @@ impl DatabaseContract for Database5 {
                     reachability: &self.reachability,
                     reachability_lock: &self.reachability_lock,
                     parallel_lock: &self.parallel_lock,
+                    material: &self.material,
+                    material_lock: &self.material_lock,
                 }))
             })
             .map_err(source_error)?
@@ -167,6 +175,51 @@ impl Session5<'_> {
             .map(|bits| (bits.count(), bits.bytes()))
     }
 
+    /// Explicit, bounded preparation under the same immutable companion
+    /// contract as SI3/4. No trust in native summaries before full replay.
+    pub fn prepare_material(&self, max_bytes: usize) -> Result<()> {
+        self.cancel.check()?;
+        let fits = |bits: &codec::reachability::Certified| {
+            if bits.bytes() <= max_bytes {
+                Ok(())
+            } else {
+                Err(Error::ResourceLimit)
+            }
+        };
+        if let Some(bits) = self.material.get() {
+            return fits(bits);
+        }
+        let _guard = self.material_lock.try_lock().map_err(|e| match e {
+            TryLockError::WouldBlock => Error::Busy,
+            TryLockError::Poisoned(_) => Error::Internal("material preparation lock".into()),
+        })?;
+        if let Some(bits) = self.material.get() {
+            return fits(bits);
+        }
+        let mut bits = codec::reachability::Certified::new(self.source.len(), max_bytes)
+            .map_err(|e| source_error(e.into()))?;
+        let mut reader = self.source.sequential(1 << 20).map_err(source_error)?;
+        let mut scratch = codec::Scratch::default();
+        let stop = || self.cancel.check().is_err();
+        for i in 0..self.source.len() {
+            self.cancel.check()?;
+            let row = self.source.row(i).ok_or(Error::NotFound)?;
+            if row.flags() & 8 != 0 {
+                continue;
+            }
+            let body = reader.record_bytes(i).map_err(source_error)?;
+            bits.verify_material5(i, row, body, &mut scratch, Some(&stop))
+                .map_err(|e| source_error(e.into()))?;
+        }
+        self.cancel.check()?;
+        self.material
+            .set(bits)
+            .map_err(|_| Error::Internal("material already initialized".into()))
+    }
+    pub fn material_info(&self) -> Option<(usize, usize)> {
+        self.material.get().map(|bits| (bits.count(), bits.bytes()))
+    }
+
     /// Experimental exact-count parallelism only. No automatic worker
     /// selection, no parallel count-free pages and no independent query
     /// evaluator. All workers borrow the same immutable scoped source.
@@ -186,7 +239,10 @@ impl Session5<'_> {
         let plan = search::compile(&query)?;
         // Cheap metadata paths and prepared exact searches already have
         // dedicated serial accelerators. Do not bypass those fast paths.
-        if !plan.needs_body() || self.reachability.get().is_some() && plan.exact_target().is_some()
+        if !plan.needs_body()
+            || self.reachability.get().is_some() && plan.exact_target().is_some()
+            || self.material.get().is_some()
+                && matches!(query.expression(), query::Expr::Atom(query::RecordAtom::Exists(p)) if matches!(&p.expression,query::Expr::Atom(query::BoardAtom::Material(_))))
         {
             return self.query_count(&query);
         }
@@ -483,6 +539,16 @@ impl QueryPages for Session5<'_> {
             .reachability
             .get()
             .and_then(|bits| plan.exact_probe().map(|probe| (bits, probe)));
+        let material = if let Some(bits) = self.material.get()
+            && query.projection() == query::Projection::Ids
+            && let query::Expr::Atom(query::RecordAtom::Exists(p)) = query.expression()
+            && p.window.scope() == query::VariationScope::Mainline
+            && let query::Expr::Atom(query::BoardAtom::Material(m)) = &p.expression
+        {
+            Some((bits, chessdb_exec::material::Material::new(m)?))
+        } else {
+            None
+        };
         let mut prefix = codec::Scratch::default();
         ordered_page(
             self.snapshot,
@@ -508,6 +574,14 @@ impl QueryPages for Session5<'_> {
                             &mut prefix,
                             cancel,
                         )?);
+                    }
+                }
+                if let Some((bits, m)) = &material
+                    && bits.contains(i)
+                {
+                    let row = self.source.row(i).ok_or(Error::NotFound)?;
+                    if !m.may_match_bounds(&codec::reachability::material_bounds(row.material())) {
+                        return Ok(false);
                     }
                 }
                 self.native_membership(i, &mut reader, &mut executor, cancel)
@@ -1163,6 +1237,35 @@ mod tests {
                 let guard = s.parallel_lock.lock().unwrap();
                 assert_eq!(s.query_count_parallel(&q, 2), Err(Error::Busy));
                 drop(guard);
+            }
+            let material_queries = [0, 1, 2]
+                .into_iter()
+                .map(|n| {
+                    let mut m = chessdb::material::MaterialCondition::default();
+                    m.white.queens = Some(chessdb::material::Count::exactly(n));
+                    Ok(Query::new(Expr::atom(RecordAtom::Exists(
+                        PositionSearch::new(
+                            Expr::atom(BoardAtom::Material(m)),
+                            Window::new(
+                                1,
+                                u16::MAX,
+                                1,
+                                MoveNumbering::Relative,
+                                VariationScope::Mainline,
+                            )?,
+                        )?,
+                    ))))
+                })
+                .collect::<query::Result<Vec<_>>>()?;
+            let before = material_queries
+                .iter()
+                .map(|q| s.query_count(q))
+                .collect::<Result<Vec<_>>>()?;
+            assert_eq!(s.prepare_material(0), Err(Error::ResourceLimit));
+            assert_eq!(s.material_info(), None);
+            s.prepare_material(16)?;
+            for (q, expected) in material_queries.iter().zip(before) {
+                assert_eq!(s.query_count(q)?, expected);
             }
             assert_eq!(s.reachability_info(), None);
             assert_eq!(s.prepare_reachability(0), Err(Error::ResourceLimit));
