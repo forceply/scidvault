@@ -235,7 +235,7 @@ mod tests {
                 gigachess::Square(28),
             ))
             .unwrap();
-        let removed = 0xffffu16 & !mask(&board);
+        let removed = !mask(&board);
         assert_eq!(removed.count_ones(), 1);
         row.home_count = 1;
         row.home[0] = (removed.trailing_zeros() as u8) << 4;
