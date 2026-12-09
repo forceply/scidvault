@@ -488,3 +488,46 @@ Hosted same-binary alternating diagnostic compares exact start Board96
 and mainline move-word digest, count and timing, not equal full-game
 materialization scope or C++ performance. No speedup claim until
 benchmark and strict qualification complete.
+
+### Phase 1 continuation — parallel 25k, borrowed retrieval and material bounds
+
+Parallel count 48301993076 completed both tiers, every sample equal
+to the serial count. 25k runner available parallelism 4, median ms
+for 1/2/4/8 workers: exact 87.727/44.062/32.110/35.035,
+all variations 108.839/54.398/41.595/43.704, material
+99.451/49.745/36.901/40.377, persistence
+108.269/54.333/41.917/44.408, annotation 103.585/51.632/39.885/42.684,
+combined 190.534/95.457/73.562/79.476. Eight workers slower in
+all workloads. Explicit worker admission remains appropriate.
+
+79bb74d borrowed moves2 strict 48305570769 passed. Rich 48305570124
+15 alternating pairs, 1,000 records, 17,957 mainline plies, stable
+digest baa81f52a35c81ee, owned projection 56.229371ms vs reusable
+borrowed 20.856440ms (2.696x). Equivalent projected start and moves
+only, not equivalent complete logical record fidelity. 25k active.
+
+1f259df adds separate optional terminal-material certificate.
+Only standard-start, promotion-free mainlines that successfully
+complete checked physical replay and match the packed terminal
+material field can receive a certificate. Monotonic role counts
+provide a conservative interval from actual final counts to the
+standard initial counts. Unknown geometry remains unconstrained.
+The shared ChessDB-exec Material::may_match_bounds predicate is used
+only for positive, single-leaf mainline material ID queries; no
+positive membership inference and no pruning of unverified rows,
+negated/mixed predicates, variations or witnesses. No new native
+material-format assumptions beyond the existing independently
+developed writer's packing, verified against actual replay. Explicit
+preparation, one additional bitmap; preparation and memory measured
+separately. Geometry tests compare prepared/unprepared counts and
+budget admission. Six-query benchmark includes queenless, rookless,
+low material, mirrored/passed-pawn persistence, material difference,
+and all-variations fallback.
+
+Initial d49bd67 strict passed but standalone logical writer storage
+exhaustion gate 48306606336 failed because codec-level material bounds
+introduced chessdb-exec into a codec-only qualification crate.
+Corrected 1f259df moves query bounds to driver5, leaving codec
+independent. Rerun writer-fault, independent SI5 fixture and material
+performance workflow (48306940542) submitted. No acceleration
+claim until receipts. No source-level clean-room findings accessed.
