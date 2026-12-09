@@ -150,6 +150,95 @@ fn material_bounds(raw: u32) -> chessdb_exec::material::MaterialBounds {
         always: [0; 12],
     }
 }
+/// Single dictionary-text leaf. Cache results lazily, never observe an
+/// unused invalid name or a deleted record. Shared Unicode fold/Needle
+/// semantics; missing is Unknown and therefore selects neither polarity.
+struct NameSelection {
+    slot: usize,
+    kind: usize,
+    needle: chessdb::text::Needle,
+    negated: bool,
+    memo: Vec<u8>,
+    folded: String,
+}
+impl NameSelection {
+    fn compile(query: &Query, names: &codec::si5::Names<'_>) -> Result<Option<Self>> {
+        use chessdb::{
+            metadata::TextField,
+            query::{Expr, MetadataAtom, Projection, RecordAtom},
+        };
+        if query.projection() != Projection::Ids {
+            return Ok(None);
+        }
+        let (expr, negated) = match query.expression() {
+            Expr::Not(inner) => (inner.as_ref(), true),
+            expr => (expr, false),
+        };
+        let Expr::Atom(RecordAtom::Metadata(MetadataAtom::Text { field, value, mode })) = expr
+        else {
+            return Ok(None);
+        };
+        let (slot, kind) = match field {
+            TextField::White => (0, 0),
+            TextField::Black => (1, 0),
+            TextField::Event => (2, 1),
+            TextField::Site => (3, 2),
+            TextField::Round => (4, 3),
+            _ => return Ok(None),
+        };
+        let Some(needle) = chessdb::text::Needle::new(value, *mode) else {
+            return Ok(None);
+        };
+        let count = names.count(kind);
+        // Bounded optional acceleration; large dictionaries use the same
+        // direct canonical evaluation without retained per-ID storage.
+        let mut memo = Vec::new();
+        if count <= 1 << 20 && memo.try_reserve_exact(count).is_ok() {
+            memo.resize(count, 0);
+        }
+        Ok(Some(Self {
+            slot,
+            kind,
+            needle,
+            negated,
+            memo,
+            folded: String::new(),
+        }))
+    }
+    fn matches(
+        &mut self,
+        row: codec::si5::RowView<'_>,
+        names: &codec::si5::Names<'_>,
+        encoding: codec::TextEncoding,
+    ) -> Result<bool> {
+        if row.flags() & 8 != 0 {
+            return Ok(false);
+        }
+        let id = row.ids()[self.slot];
+        if let Some(&v) = self.memo.get(id as usize)
+            && v != 0
+        {
+            return Ok(v == 2);
+        }
+        let raw = names
+            .get(self.kind, id)
+            .ok_or(QueryError::Undecodable("metadata field"))?;
+        let yes = if raw.is_empty() || raw == b"?" {
+            false
+        } else {
+            let text = encoding
+                .decode(raw)
+                .ok_or(QueryError::Undecodable("metadata field"))?;
+            self.folded.clear();
+            chessdb::text::fold_into(&text, &mut self.folded);
+            self.needle.matches_folded(&self.folded) != self.negated
+        };
+        if let Some(v) = self.memo.get_mut(id as usize) {
+            *v = if yes { 2 } else { 1 };
+        }
+        Ok(yes)
+    }
+}
 impl Session5<'_> {
     /// Explicit, bounded certificate preparation. Both certificate types
     /// share the same admission, ordered validation and atomic publication.
@@ -608,6 +697,23 @@ impl QueryPages for Session5<'_> {
                 |i, sort| Ok(sort.key(GameId(i as u64), &self.header(GameId(i as u64))?)?),
             );
         }
+        if let Some(mut names) = NameSelection::compile(query, self.source.names())? {
+            return ordered_page(
+                self.snapshot,
+                query,
+                request,
+                self.source.len(),
+                cancel,
+                |i| {
+                    names.matches(
+                        self.source.row(i).ok_or(Error::NotFound)?,
+                        self.source.names(),
+                        self.source.encoding(),
+                    )
+                },
+                |i, sort| Ok(sort.key(GameId(i as u64), &self.header(GameId(i as u64))?)?),
+            );
+        }
         let plan = search::compile(query)?;
         let mut executor = search::Executor::new(&plan);
         let mut reader = self.source.sequential(1 << 20).map_err(source_error)?;
@@ -1028,6 +1134,64 @@ mod tests {
         }
     }
 
+    #[test]
+    fn dictionary_text_selection_matches_reference() {
+        use chessdb::{
+            query::{Expr, MetadataAtom, RecordAtom},
+            text::TextMatch,
+        };
+        let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("scripts/scid5/fixtures/geometry-48130628491/geometry.si5");
+        let cancel = Cancel::default();
+        let db = open(&path, &cancel).unwrap();
+        db.read(&cancel, |s| {
+            for field in [
+                TextField::White,
+                TextField::Black,
+                TextField::Event,
+                TextField::Site,
+                TextField::Round,
+            ] {
+                for mode in [TextMatch::Exact, TextMatch::Prefix, TextMatch::Contains] {
+                    for value in ["geometry", "?", "é", "1", "a"] {
+                        for negated in [false, true] {
+                            let e = Expr::atom(RecordAtom::Metadata(MetadataAtom::Text {
+                                field,
+                                value: value.into(),
+                                mode,
+                            }));
+                            let q = Query::new(if negated { e.negate() } else { e });
+                            let plan = search::compile_reference(&q)?;
+                            let mut reference = search::Executor::shared(&plan);
+                            let mut native = NameSelection::compile(&q, s.source.names())?.unwrap();
+                            for i in 0..s.source.len() {
+                                let id = GameId(i as u64);
+                                let h = s.header(id)?;
+                                let expected = reference
+                                    .evaluate5(
+                                        id,
+                                        &h,
+                                        s.source.encoding(),
+                                        || panic!("metadata must not read body"),
+                                        Cancellation::default(),
+                                    )
+                                    .map(|v| v.0)
+                                    .map_err(Error::from);
+                                let actual =
+                                    native.matches(h.row(), s.source.names(), s.source.encoding());
+                                assert_eq!(
+                                    actual, expected,
+                                    "{field:?} {mode:?} {value} {negated} {i}"
+                                );
+                            }
+                        }
+                    }
+                }
+            }
+            Ok(())
+        })
+        .unwrap();
+    }
     #[test]
     fn canonical_session_profiles_and_lifecycle() {
         let (_temp, path) = Temp::fixture();
