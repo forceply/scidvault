@@ -889,3 +889,39 @@ for short rich path and 3 for dense 25k date selection; fresh paired
 metadata runs against both d99f0de and 842e870. Re-run exact final
 source independent SI5 and 5M/10M qualification. No production
 behavior changes; no acceptance or freeze claim before results.
+
+### Immutable candidate checkpoint and handoff hold
+
+4ce1117 strict 48352990652 passed, expanded material matrix included.
+All eight independent SI5 suites 48353002878 passed. Historical
+48352991143, legacy 48352991054, metadata 48352990982 passed; runtime
+5/6 completed, Intel macOS pending. Exact source capacity smoke passed,
+5M/10M running. Previous capacity full pass on f724b6a retained.
+
+Rich batched date-opening diagnostic 48352988326 vs 842e870:
+date opening +7.039%, A/A2 +1.636% (12.499 -> 13.526 us).
+48352996315 vs d99f0de +2.131%, A/A2 -1.040%
+(9.845 -> 10.083 us). Both exact parity. Residual difference
+reproduces, cannot be waived as timer noise. Other four metadata
+medians all improved on both rich runs. 25k jobs active.
+
+Owner requested freeze. Annotated tag phase1-freeze-candidate-20261209
+published at 4ce11174ba358ebaa87556e4e4f687baff32349c.
+Immutable checkpoint only; NOT qualified acceptance or release.
+Cargo.lock SHA256
+9f1a2632270bdb88afdb122606ae1333f6844dc355418f70f43de4c6da462b45.
+Do not move tag. No Room 2 implementation authorization.
+
+242644e separate final narrow correction: date-filtered opening
+count tests packed native date directly before body read, removes
+name-view construction on rejected rows; same checked replay,
+certified negative pruning, cancellation and count semantics.
+Prepared/unprepared date/event-date, positive/negative, range
+parity with existing row traversal and statistics on geometry.
+Targeted paired diagnostics and query qualification submitted;
+strict and other CI pending. No claims of improvement yet.
+Once verified, establish a new accepted tag, preserve earlier
+candidate tag, and hand off ONLY independent reviewer-approved
+sanitized manifest and accepted exact commit. No raw restricted
+Room 1 materials accessed. ChessDB official registry integration
+remains a separate production release gate.
