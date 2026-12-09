@@ -1,0 +1,704 @@
+{
+  "status": "matched-output-native-baseline-diagnostics",
+  "scope": "fast-mainline",
+  "cache": "fresh processes; warmed filesystem; includes runtime initialization within open; excludes process launch",
+  "source": {
+    ".si5": "1379da25870763e550175e23baac5cb401a43a1ff63839d9487cd551f4a37ac1",
+    ".sn5": "8441096e204a0347bfb03707248405958f463b3bf3613a64453c853605918cad",
+    ".sg5": "33ef4e4e710709a5a90c45f5f9619ccef665e4e79a756518fe5f16e88fa3a25a"
+  },
+  "arms": {
+    "A": [
+      "/home/runner/work/_temp/si5-native-baseline.Y0Vvz6/A-target/release/examples/scid5_native_baseline"
+    ],
+    "A2": [
+      "/home/runner/work/_temp/si5-native-baseline.Y0Vvz6/A2-target/release/examples/scid5_native_baseline"
+    ],
+    "B": [
+      "/home/runner/work/scidvault/scidvault/target/release/examples/scid5_native_baseline"
+    ],
+    "official": [
+      "/home/runner/work/_temp/si5-native-baseline.Y0Vvz6/build/scid_native_bench"
+    ],
+    "qt-scid": [
+      "/home/runner/work/_temp/si5-native-baseline.Y0Vvz6/qt-bench"
+    ]
+  },
+  "samples": [
+    {
+      "arm": "official",
+      "exit": 0,
+      "records": 1000000,
+      "moves": 66636922,
+      "comments": 0,
+      "nags": 0,
+      "variations": 0,
+      "digest": "adc924c90be5fcef",
+      "open_ns": 1273603772,
+      "scan_ns": 1402430801,
+      "peak_rss_kib": 565848,
+      "total_ns": 2676034573,
+      "round": 0
+    },
+    {
+      "arm": "A",
+      "exit": 0,
+      "records": 1000000,
+      "moves": 66636922,
+      "comments": 0,
+      "nags": 0,
+      "variations": 0,
+      "digest": "adc924c90be5fcef",
+      "open_ns": 72259609,
+      "scan_ns": 12959759503,
+      "peak_rss_kib": 96084,
+      "total_ns": 13032019112,
+      "round": 0
+    },
+    {
+      "arm": "A2",
+      "exit": 0,
+      "records": 1000000,
+      "moves": 66636922,
+      "comments": 0,
+      "nags": 0,
+      "variations": 0,
+      "digest": "adc924c90be5fcef",
+      "open_ns": 71084031,
+      "scan_ns": 13979618962,
+      "peak_rss_kib": 96052,
+      "total_ns": 14050702993,
+      "round": 0
+    },
+    {
+      "arm": "B",
+      "exit": 0,
+      "records": 1000000,
+      "moves": 66636922,
+      "comments": 0,
+      "nags": 0,
+      "variations": 0,
+      "digest": "adc924c90be5fcef",
+      "open_ns": 72172509,
+      "scan_ns": 6427689804,
+      "peak_rss_kib": 97092,
+      "total_ns": 6499862313,
+      "round": 0
+    },
+    {
+      "arm": "qt-scid",
+      "exit": 0,
+      "records": 1000000,
+      "moves": 66636922,
+      "comments": 0,
+      "nags": 0,
+      "variations": 0,
+      "digest": "adc924c90be5fcef",
+      "open_ns": 1620143710,
+      "scan_ns": 1318434794,
+      "peak_rss_kib": 192740,
+      "total_ns": 2938578504,
+      "round": 0
+    },
+    {
+      "arm": "B",
+      "exit": 0,
+      "records": 1000000,
+      "moves": 66636922,
+      "comments": 0,
+      "nags": 0,
+      "variations": 0,
+      "digest": "adc924c90be5fcef",
+      "open_ns": 70402620,
+      "scan_ns": 6252053688,
+      "peak_rss_kib": 97100,
+      "total_ns": 6322456308,
+      "round": 1
+    },
+    {
+      "arm": "qt-scid",
+      "exit": 0,
+      "records": 1000000,
+      "moves": 66636922,
+      "comments": 0,
+      "nags": 0,
+      "variations": 0,
+      "digest": "adc924c90be5fcef",
+      "open_ns": 1352779890,
+      "scan_ns": 1325008924,
+      "peak_rss_kib": 192764,
+      "total_ns": 2677788814,
+      "round": 1
+    },
+    {
+      "arm": "A",
+      "exit": 0,
+      "records": 1000000,
+      "moves": 66636922,
+      "comments": 0,
+      "nags": 0,
+      "variations": 0,
+      "digest": "adc924c90be5fcef",
+      "open_ns": 70381799,
+      "scan_ns": 12798312982,
+      "peak_rss_kib": 96060,
+      "total_ns": 12868694781,
+      "round": 1
+    },
+    {
+      "arm": "official",
+      "exit": 0,
+      "records": 1000000,
+      "moves": 66636922,
+      "comments": 0,
+      "nags": 0,
+      "variations": 0,
+      "digest": "adc924c90be5fcef",
+      "open_ns": 1290712427,
+      "scan_ns": 1405751273,
+      "peak_rss_kib": 565816,
+      "total_ns": 2696463700,
+      "round": 1
+    },
+    {
+      "arm": "A2",
+      "exit": 0,
+      "records": 1000000,
+      "moves": 66636922,
+      "comments": 0,
+      "nags": 0,
+      "variations": 0,
+      "digest": "adc924c90be5fcef",
+      "open_ns": 71656000,
+      "scan_ns": 13042571890,
+      "peak_rss_kib": 96100,
+      "total_ns": 13114227890,
+      "round": 1
+    },
+    {
+      "arm": "A",
+      "exit": 0,
+      "records": 1000000,
+      "moves": 66636922,
+      "comments": 0,
+      "nags": 0,
+      "variations": 0,
+      "digest": "adc924c90be5fcef",
+      "open_ns": 71367281,
+      "scan_ns": 12781843503,
+      "peak_rss_kib": 96088,
+      "total_ns": 12853210784,
+      "round": 2
+    },
+    {
+      "arm": "B",
+      "exit": 0,
+      "records": 1000000,
+      "moves": 66636922,
+      "comments": 0,
+      "nags": 0,
+      "variations": 0,
+      "digest": "adc924c90be5fcef",
+      "open_ns": 71738387,
+      "scan_ns": 6290233919,
+      "peak_rss_kib": 97108,
+      "total_ns": 6361972306,
+      "round": 2
+    },
+    {
+      "arm": "official",
+      "exit": 0,
+      "records": 1000000,
+      "moves": 66636922,
+      "comments": 0,
+      "nags": 0,
+      "variations": 0,
+      "digest": "adc924c90be5fcef",
+      "open_ns": 1477795227,
+      "scan_ns": 1399641145,
+      "peak_rss_kib": 565760,
+      "total_ns": 2877436372,
+      "round": 2
+    },
+    {
+      "arm": "qt-scid",
+      "exit": 0,
+      "records": 1000000,
+      "moves": 66636922,
+      "comments": 0,
+      "nags": 0,
+      "variations": 0,
+      "digest": "adc924c90be5fcef",
+      "open_ns": 1571116796,
+      "scan_ns": 1331787732,
+      "peak_rss_kib": 192684,
+      "total_ns": 2902904528,
+      "round": 2
+    },
+    {
+      "arm": "A2",
+      "exit": 0,
+      "records": 1000000,
+      "moves": 66636922,
+      "comments": 0,
+      "nags": 0,
+      "variations": 0,
+      "digest": "adc924c90be5fcef",
+      "open_ns": 72078628,
+      "scan_ns": 12888912216,
+      "peak_rss_kib": 96144,
+      "total_ns": 12960990844,
+      "round": 2
+    },
+    {
+      "arm": "B",
+      "exit": 0,
+      "records": 1000000,
+      "moves": 66636922,
+      "comments": 0,
+      "nags": 0,
+      "variations": 0,
+      "digest": "adc924c90be5fcef",
+      "open_ns": 71168421,
+      "scan_ns": 6432804638,
+      "peak_rss_kib": 97064,
+      "total_ns": 6503973059,
+      "round": 3
+    },
+    {
+      "arm": "qt-scid",
+      "exit": 0,
+      "records": 1000000,
+      "moves": 66636922,
+      "comments": 0,
+      "nags": 0,
+      "variations": 0,
+      "digest": "adc924c90be5fcef",
+      "open_ns": 1542586945,
+      "scan_ns": 1326753384,
+      "peak_rss_kib": 192680,
+      "total_ns": 2869340329,
+      "round": 3
+    },
+    {
+      "arm": "A2",
+      "exit": 0,
+      "records": 1000000,
+      "moves": 66636922,
+      "comments": 0,
+      "nags": 0,
+      "variations": 0,
+      "digest": "adc924c90be5fcef",
+      "open_ns": 71678129,
+      "scan_ns": 12974510579,
+      "peak_rss_kib": 96080,
+      "total_ns": 13046188708,
+      "round": 3
+    },
+    {
+      "arm": "A",
+      "exit": 0,
+      "records": 1000000,
+      "moves": 66636922,
+      "comments": 0,
+      "nags": 0,
+      "variations": 0,
+      "digest": "adc924c90be5fcef",
+      "open_ns": 72542428,
+      "scan_ns": 13034177644,
+      "peak_rss_kib": 96076,
+      "total_ns": 13106720072,
+      "round": 3
+    },
+    {
+      "arm": "official",
+      "exit": 0,
+      "records": 1000000,
+      "moves": 66636922,
+      "comments": 0,
+      "nags": 0,
+      "variations": 0,
+      "digest": "adc924c90be5fcef",
+      "open_ns": 1536276076,
+      "scan_ns": 1399320646,
+      "peak_rss_kib": 565880,
+      "total_ns": 2935596722,
+      "round": 3
+    },
+    {
+      "arm": "A2",
+      "exit": 0,
+      "records": 1000000,
+      "moves": 66636922,
+      "comments": 0,
+      "nags": 0,
+      "variations": 0,
+      "digest": "adc924c90be5fcef",
+      "open_ns": 71300255,
+      "scan_ns": 12976387327,
+      "peak_rss_kib": 96104,
+      "total_ns": 13047687582,
+      "round": 4
+    },
+    {
+      "arm": "official",
+      "exit": 0,
+      "records": 1000000,
+      "moves": 66636922,
+      "comments": 0,
+      "nags": 0,
+      "variations": 0,
+      "digest": "adc924c90be5fcef",
+      "open_ns": 1319425900,
+      "scan_ns": 1397900193,
+      "peak_rss_kib": 565936,
+      "total_ns": 2717326093,
+      "round": 4
+    },
+    {
+      "arm": "B",
+      "exit": 0,
+      "records": 1000000,
+      "moves": 66636922,
+      "comments": 0,
+      "nags": 0,
+      "variations": 0,
+      "digest": "adc924c90be5fcef",
+      "open_ns": 71240012,
+      "scan_ns": 6182708702,
+      "peak_rss_kib": 97004,
+      "total_ns": 6253948714,
+      "round": 4
+    },
+    {
+      "arm": "A",
+      "exit": 0,
+      "records": 1000000,
+      "moves": 66636922,
+      "comments": 0,
+      "nags": 0,
+      "variations": 0,
+      "digest": "adc924c90be5fcef",
+      "open_ns": 71434219,
+      "scan_ns": 12861253588,
+      "peak_rss_kib": 96156,
+      "total_ns": 12932687807,
+      "round": 4
+    },
+    {
+      "arm": "qt-scid",
+      "exit": 0,
+      "records": 1000000,
+      "moves": 66636922,
+      "comments": 0,
+      "nags": 0,
+      "variations": 0,
+      "digest": "adc924c90be5fcef",
+      "open_ns": 1105002518,
+      "scan_ns": 1326656474,
+      "peak_rss_kib": 192712,
+      "total_ns": 2431658992,
+      "round": 4
+    }
+  ],
+  "verification": {
+    "A": {
+      "arm": "A",
+      "exit": 0,
+      "records": 1000000,
+      "moves": 66636922,
+      "comments": 0,
+      "nags": 0,
+      "variations": 0,
+      "digest": "adc924c90be5fcef",
+      "open_ns": 72205511,
+      "scan_ns": 12818538330,
+      "peak_rss_kib": 96024,
+      "total_ns": 12890743841
+    },
+    "A2": {
+      "arm": "A2",
+      "exit": 0,
+      "records": 1000000,
+      "moves": 66636922,
+      "comments": 0,
+      "nags": 0,
+      "variations": 0,
+      "digest": "adc924c90be5fcef",
+      "open_ns": 71152754,
+      "scan_ns": 14024505451,
+      "peak_rss_kib": 96080,
+      "total_ns": 14095658205
+    },
+    "B": {
+      "arm": "B",
+      "exit": 0,
+      "records": 1000000,
+      "moves": 66636922,
+      "comments": 0,
+      "nags": 0,
+      "variations": 0,
+      "digest": "adc924c90be5fcef",
+      "open_ns": 70919397,
+      "scan_ns": 6442422807,
+      "peak_rss_kib": 97064,
+      "total_ns": 6513342204
+    },
+    "official": {
+      "arm": "official",
+      "exit": 0,
+      "records": 1000000,
+      "moves": 66636922,
+      "comments": 0,
+      "nags": 0,
+      "variations": 0,
+      "digest": "adc924c90be5fcef",
+      "open_ns": 1347837963,
+      "scan_ns": 1398310862,
+      "peak_rss_kib": 565940,
+      "total_ns": 2746148825
+    },
+    "qt-scid": {
+      "arm": "qt-scid",
+      "exit": 0,
+      "records": 1000000,
+      "moves": 66636922,
+      "comments": 0,
+      "nags": 0,
+      "variations": 0,
+      "digest": "adc924c90be5fcef",
+      "open_ns": 1404717282,
+      "scan_ns": 1328153175,
+      "peak_rss_kib": 192772,
+      "total_ns": 2732870457
+    }
+  },
+  "control": "independently compiled baseline binaries",
+  "scope_detail": "official GameView versus current ScidVault validated borrowed traversal; same output, different validation scope",
+  "independent_receipt": {
+    "status": "physical-read-diagnostic-parity",
+    "counts": {
+      "records": 1000000,
+      "chess960": 0,
+      "moves": 66636922,
+      "mainline": 66636922,
+      "comments": 11676264,
+      "nags": 3003555,
+      "extra_tags": 7014111
+    },
+    "sha256": "afc53116a5c608a2ad3dd3ecbb5267cad34efab378fefc13d70e90a2fa811d98",
+    "owned_missing_name_normalizations": 1000000
+  },
+  "admitted": [
+    "A",
+    "A2",
+    "B",
+    "official",
+    "qt-scid"
+  ],
+  "excluded": {},
+  "summary": {
+    "A": {
+      "open_ns": {
+        "median": 71434219,
+        "p95": 72542428,
+        "p99": 72542428,
+        "min": 70381799,
+        "max": 72542428
+      },
+      "scan_ns": {
+        "median": 12861253588,
+        "p95": 13034177644,
+        "p99": 13034177644,
+        "min": 12781843503,
+        "max": 13034177644
+      },
+      "total_ns": {
+        "median": 12932687807,
+        "p95": 13106720072,
+        "p99": 13106720072,
+        "min": 12853210784,
+        "max": 13106720072
+      },
+      "peak_rss_kib": {
+        "median": 96084,
+        "p95": 96156,
+        "p99": 96156,
+        "min": 96060,
+        "max": 96156
+      }
+    },
+    "A2": {
+      "open_ns": {
+        "median": 71656000,
+        "p95": 72078628,
+        "p99": 72078628,
+        "min": 71084031,
+        "max": 72078628
+      },
+      "scan_ns": {
+        "median": 12976387327,
+        "p95": 13979618962,
+        "p99": 13979618962,
+        "min": 12888912216,
+        "max": 13979618962
+      },
+      "total_ns": {
+        "median": 13047687582,
+        "p95": 14050702993,
+        "p99": 14050702993,
+        "min": 12960990844,
+        "max": 14050702993
+      },
+      "peak_rss_kib": {
+        "median": 96100,
+        "p95": 96144,
+        "p99": 96144,
+        "min": 96052,
+        "max": 96144
+      }
+    },
+    "B": {
+      "open_ns": {
+        "median": 71240012,
+        "p95": 72172509,
+        "p99": 72172509,
+        "min": 70402620,
+        "max": 72172509
+      },
+      "scan_ns": {
+        "median": 6290233919,
+        "p95": 6432804638,
+        "p99": 6432804638,
+        "min": 6182708702,
+        "max": 6432804638
+      },
+      "total_ns": {
+        "median": 6361972306,
+        "p95": 6503973059,
+        "p99": 6503973059,
+        "min": 6253948714,
+        "max": 6503973059
+      },
+      "peak_rss_kib": {
+        "median": 97092,
+        "p95": 97108,
+        "p99": 97108,
+        "min": 97004,
+        "max": 97108
+      }
+    },
+    "official": {
+      "open_ns": {
+        "median": 1319425900,
+        "p95": 1536276076,
+        "p99": 1536276076,
+        "min": 1273603772,
+        "max": 1536276076
+      },
+      "scan_ns": {
+        "median": 1399641145,
+        "p95": 1405751273,
+        "p99": 1405751273,
+        "min": 1397900193,
+        "max": 1405751273
+      },
+      "total_ns": {
+        "median": 2717326093,
+        "p95": 2935596722,
+        "p99": 2935596722,
+        "min": 2676034573,
+        "max": 2935596722
+      },
+      "peak_rss_kib": {
+        "median": 565848,
+        "p95": 565936,
+        "p99": 565936,
+        "min": 565760,
+        "max": 565936
+      }
+    },
+    "qt-scid": {
+      "open_ns": {
+        "median": 1542586945,
+        "p95": 1620143710,
+        "p99": 1620143710,
+        "min": 1105002518,
+        "max": 1620143710
+      },
+      "scan_ns": {
+        "median": 1326656474,
+        "p95": 1331787732,
+        "p99": 1331787732,
+        "min": 1318434794,
+        "max": 1331787732
+      },
+      "total_ns": {
+        "median": 2869340329,
+        "p95": 2938578504,
+        "p99": 2938578504,
+        "min": 2431658992,
+        "max": 2938578504
+      },
+      "peak_rss_kib": {
+        "median": 192712,
+        "p95": 192764,
+        "p99": 192764,
+        "min": 192680,
+        "max": 192764
+      }
+    }
+  },
+  "paired_scan_ratios": {
+    "A": {
+      "ratios": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "median": 1.0
+    },
+    "A2": {
+      "ratios": [
+        1.0786943198107894,
+        1.0190852425896706,
+        1.0083766252477484,
+        0.995422260872172,
+        1.0089519842068446
+      ],
+      "median": 1.0089519842068446
+    },
+    "B": {
+      "ratios": [
+        0.4959729231481557,
+        0.4885060786365445,
+        0.49212258916514134,
+        0.4935336017122033,
+        0.48072364483728736
+      ],
+      "median": 0.49212258916514134
+    },
+    "official": {
+      "ratios": [
+        0.10821426128126507,
+        0.10983879476748992,
+        0.1095022908605862,
+        0.10735780071588535,
+        0.10869081955621261
+      ],
+      "median": 0.10869081955621261
+    },
+    "qt-scid": {
+      "ratios": [
+        0.10173296762912931,
+        0.10352996725924264,
+        0.10419371287775656,
+        0.10179034076697137,
+        0.10315141249044471
+      ],
+      "median": 0.10315141249044471
+    }
+  }
+}

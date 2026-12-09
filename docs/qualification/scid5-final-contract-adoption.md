@@ -925,3 +925,67 @@ candidate tag, and hand off ONLY independent reviewer-approved
 sanitized manifest and accepted exact commit. No raw restricted
 Room 1 materials accessed. ChessDB official registry integration
 remains a separate production release gate.
+
+### Response to interim independent Phase 1 review (F1–F6)
+
+2026-12-09 17:21 UTC. Retain CONDITIONAL verdict, not accepted.
+242644e strict 48354627754 93 passed, 2 ignored, six platforms
+48354627726 passed. Final query and metadata suites both 2/2
+passed exact fingerprints. Rich repeated date-opening -32.04%,
+A/A2 +0.20%; end-to-end -14.60%. Dense 25k end-to-end -0.97%,
+but repeated diagnostic +2.06% (A/A2 -0.19%, 162.695 ->166.101ms).
+Earlier 4ce1117 batched 25k diagnostics +1.01% vs 842e870 and
++3.27% vs d99f0de. F1 remains open; no regression waiver.
+
+Narrow count-only candidate 03f8f2bf7d82db36fa444190055e47f9a6a9e9e1
+uses existing checked traversal, same pre-move and terminal
+positions as continuation-bearing first5, no row construction,
+periodic codec cancellation plus final cancellation, identical
+decode-error mapping; prefix only for previously certified
+immutable bodies. Tests compare first5 and boolean result on
+valid and malformed suffix/variation bodies, cancellation,
+and existing prepared/unprepared date opening parity.
+Strict 48361058770, metadata 48361057625, query 48361064660
+submitted. No measured improvement claim.
+
+F2: 48353010199 smoke passed, 5M/10M still running on 4ce1117;
+earlier f724b6a complete capacity evidence retained. Scope is
+standard games, no variations. Independent high-offset tests
+are separate: exact 242644e strict log 48354627754 explicitly
+passes source5::tests::full_source_reads_actual_sparse_high_offset
+and source::tests::si5_sparse_high_offset_bounded_read. Both
+author sparse SG5 at 2^32+131072; full source read verifies
+actual row offset and bytes; bounded member test verifies two
+decoded moves, allocation limit, out-of-range rejection and
+unchanged file stamp. Historical 48130629021 is documented;
+latest strict log is direct evidence. 10M SG5 is not >4GiB.
+
+F3 preliminary implementation-side inventory, NOT independent
+clearance: driver5::tests::shared_variant_queries_match_owned_native_board_replay
+compares exact IDs/counts/witness plies/continuations against
+owned board replay for both scopes, parallel 1/2/4/8, prepared
+and unprepared exact search, opening stats/count/full and
+resumed pages, ranked date page totals, initial annotations.
+Geometry is not a rich nested-variation corpus. Material matrix
+covers 36 simple count/window configurations, prepared/unprepared
+IDs and totals. search::tests covers initial/terminal and branch
+exclusion, sibling persistence, material transition, annotation
+scope, fused Boolean error order and witness branch paths on
+legacy fixtures. examples/scid5_material_bench includes mirrored
+pawn persistence and material difference, with count parity;
+this is not an independent expected-ID/witness oracle. Need
+reviewer cross-test reconciliation of mirrored, difference,
+alternative, excluded pieces, pawn masks, rich SI5 branch
+witnesses, combined conditions and exact ranking. Do not infer
+coverage from a function name or benchmark count parity.
+
+F4 independent full production delta and certificate consumer
+audit still required. Candidate tag remains unchanged.
+F5 full 48337039816 all five tiers passed, earlier f724b6a.
+1M paired header -12.735%, fast -50.788%, owned -36.191%,
+tree -35.384%. B/official/Qt ms 439.634/362.709/369.928,
+6290.234/1399.641/1326.656, 14065.883/3770.178/21307.223,
+14427.220/4055.200/21361.836. Different validation and
+materialization scopes; gap remains Phase 2 scope.
+F6 retain these receipts and exact source attribution; no
+claim that 03f8f2b is accepted. No restricted materials read.
