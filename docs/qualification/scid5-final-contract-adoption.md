@@ -250,3 +250,25 @@ regression findings or imply a complete public SI5 driver.
 
 All receipts here are diagnostics tied to exact commits, not release
 authorization. The original capacity runs remain cancelled.
+
+### Phase 1 optimization program
+
+Owner-directed two-stage performance program: see
+openspec/changes/add-scid5-read-support/performance-plan.md.
+Single-pass 746091a passed eight independent SI5 fixture suites
+(48236413261) and six runtime platforms (48236370135), strict Rust
+77/0/2 (48236370257). Same-runner paired 100k results (48236416803):
+header -0.022%, fast-mainline -43.363%, owned mainline -24.850%,
+tree -24.286%. All admitted sink outputs matched. 1M still pending.
+25k with Qt comparator: native owned mainline 505.157ms vs
+Qt 661.406ms, official 121.783ms; tree 521.937ms vs Qt 669.000ms,
+official 131.277ms. Native validated fast-mainline 231.337ms vs
+Qt 39.929ms, official 41.898ms; different validation scope. No general
+C++ parity claim.
+
+Independent experiments: shared bounded sequential windows 869818e
+(initial compile failure 9ce6321 retained; corrected strict 48248756535
+passed), demand-specific validated GigaChess projection 92dcd32,
+release codegen ba6196d. Paired focused C++ suite requires both target
+arms; all additional correctness/performance results pending at this
+checkpoint. Original integration baseline is preserved.
