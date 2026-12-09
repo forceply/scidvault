@@ -43,4 +43,4 @@ PYFIXTURE
 "$work/oracle/target/release/scidtopgn" import "$work/100000.pgn" -o "$work/corpus" --on-error=abort > evidence/import.txt 2>&1
 "$work/oracle/target/release/scidtopgn" "$work/corpus" --count >> evidence/import.txt
 sha256sum "$work/100000.pgn" "$work/corpus".{si4,sn4,sg4} | sed "s|$work/||" > evidence/corpus.sha256
-python3 scripts/scale/paired_sessions.py --database "$work/corpus.si4" --baseline "$work/base-target/release/examples/unprepared_query_bench" --candidate "$work/head-target/release/examples/unprepared_query_bench" --output evidence/unprepared-session-paired-100000.json
+python3 scripts/scale/paired_sessions.py --database "$work/corpus.si4" --baseline "$work/base-target/release/examples/unprepared_query_bench" --candidate "$work/head-target/release/examples/unprepared_query_bench" --seed "${SESSION_SEED:-20261208}" --output evidence/unprepared-session-paired-100000.json

@@ -1,7 +1,7 @@
 name: Final contract paired session qualification
 on:
   push:
-    branches: [experiment/sparse-rating-projection, experiment/opening-count-qualification]
+    branches: [experiment/sparse-rating-projection, experiment/opening-count-qualification, experiment/reviewer-contract-adoption]
     paths: ["src/**", ".github/workflows/final-contract-session.yml", "scripts/comparison/session_regression_hosted.sh", "scripts/scale/paired_sessions.py"]
   workflow_dispatch:
 permissions:
@@ -10,6 +10,12 @@ jobs:
   paired:
     runs-on: ubuntu-24.04
     timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: [20261208, 96401, 4824, 19471]
+    env:
+      SESSION_SEED: ${{ matrix.seed }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -20,6 +26,40 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: paired-session-evidence
+          name: paired-session-evidence-${{ matrix.seed }}
           path: evidence/
           retention-days: 30
+
+  coverage:
+    if: always()
+    needs: paired
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: paired-session-evidence-*
+          path: evidence
+      - name: Require independent coverage of both CPU vendors
+        run: |
+          python3 - <<'PY'
+          import json,pathlib
+          files = sorted(pathlib.Path("evidence").rglob("unprepared-session-paired-100000.json"))
+          receipts = [json.loads(p.read_text()) for p in files]
+          assert len(receipts) == 4, "missing measurement receipt"
+          assert {r["seed"] for r in receipts} == {20261208,96401,4824,19471}
+          vendors = {}
+          for r in receipts:
+              v = tuple(r["cpu"]["vendor_id"])
+              assert len(v)==1, ("unidentified CPU vendor",r["cpu"])
+              vendors.setdefault(v[0],[]).append({"seed":r["seed"],"cpu":r["cpu"],"flags":r["flags"],"inconclusive":r["inconclusive"]})
+          pathlib.Path("cpu-coverage.json").write_text(json.dumps(vendors,indent=2)+"\n")
+          print(json.dumps(vendors,indent=2))
+          assert {"GenuineIntel","AuthenticAMD"} <= set(vendors), "both Intel and AMD hosted evidence required; missing vendor is not a pass"
+          assert len({json.dumps(r["source"],sort_keys=True) for r in receipts})==1
+          assert all(not r["flags"] for r in receipts), "positive flags retained in CPU-specific measurements"
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: cpu-coverage
+          path: cpu-coverage.json
