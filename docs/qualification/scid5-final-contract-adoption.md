@@ -408,3 +408,45 @@ uses the same documented lint exception. Prepared-query diagnostic
 48298395490 uses same frozen f27c2ba code in A/A2/B, only B requests
 preparation, records preparation latency and retained bytes separately.
 Pending correctness and performance; no acceleration claim yet.
+
+### Phase 1 continued — 100k and explicit preparation, 2026-12-09
+
+100k consolidated bf9000a paired C++ tier 48291562326 completed:
+header -13.884%, fast-mainline -16.645%, owned mainline -15.240%,
+tree -15.790% against 746091a. Native medians respectively
+48.185/777.132/1710.250/1756.049ms; official
+39.574/168.576/492.079/525.726ms; Qt
+39.529/159.805/2673.009/2701.655ms. Exact output parity, both C++
+arms admitted. Work scopes remain distinct; 1M active.
+
+4afb990 unprepared specialization 48297821698 completed both tiers:
+25k exact count -15.94%, first page -7.52%, Elo -20.05%,
+event name +2.65%, game date +15.72% (A/A2 -5.61%), event date
+-12.08%; rich exact count -21.95%, first page -21.93%, Elo
+-35.03%, event name +2.57%. No regression waiver. The date path
+was not logically changed by this specialization; codegen/noise
+attribution and repeat controlled measurements remain required.
+
+f27c2ba prepared rich benchmark 48298395490, 15 randomized paired
+rounds: exact count -91.84%, opening count -90.22%, opening statistics
+-90.17%, opening first page -89.61%, exact first page -91.33%.
+All ten output fingerprints matched. Preparation median 21.319610ms,
+1,000 certified, 128 retained bitmap bytes (excludes source and scratch).
+The 25k tier remains active. Strict test lint identity_op failed on
+198ab0e; 842e870 corrected the test expression without production
+change and strict 48301766591 passed. No prepared/cold equivalence
+claim, no final acceptance while larger qualification is outstanding.
+
+d4bbbe8 transfers explicit bounded parallel count execution from the
+legacy driver to SI5. Same serial/parallel membership evaluator,
+one immutable shared directory, per-worker bounded 1MiB windows and
+2MiB stacks (additional decoder scratch), ordered worker error reduction,
+1..8 admission, no implicit threading, serial fallback for prepared
+exact and metadata paths. Source session stop callback is Sync for
+scoped workers; source-open and record-local callbacks remain unchanged.
+Geometry test compares worker counts 1/2/4/8, invalid counts and busy
+admission. Hosted 48301993076 rotates worker order across six workloads
+(exact, all variations, material, persistence, annotation, combined
+annotation/position) with serial output equality and independent native
+physical and owned corpus parity. Strict 48301994767 pending.
+This is within-Rust scaling, not a single-threaded C++ comparison.
