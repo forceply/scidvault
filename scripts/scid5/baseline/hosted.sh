@@ -3,10 +3,10 @@
 set -euo pipefail
 root="$PWD"
 tier="${1:?tier}"
-mode="${2:?core or alternatives}"
+mode="${2:?core, cpp or alternatives}"
 samples="${3:?sample count}"
 case "$tier" in 1000|25000|100000|1000000|rich) ;; *) exit 2;; esac
-case "$mode" in core|alternatives) ;; *) exit 2;; esac
+case "$mode" in core|alternatives|cpp) ;; *) exit 2;; esac
 work="$(mktemp -d "${RUNNER_TEMP:?}/si5-native-baseline.XXXXXX")"
 cleanup() {
     if [[ -d "$work/pinned" ]]; then git worktree remove --force "$work/pinned" || true; fi
@@ -150,11 +150,17 @@ if [[ "$mode" == alternatives ]]; then
     if attempt jfxchess build_java; then
         others+=(--other "jfxchess=$(argv_json "$JAVA_HOME/bin/java" -Xmx4096m -cp "$(cat "$work/java-runtime-cp.txt")" JfxBaseline)")
     fi
+    if attempt libscid build_libscid; then
+        others+=(--other "libscid=$(argv_json "$work/libscid-build/scidvault_libscid_bench")")
+    fi
+fi
+if [[ "$mode" == cpp || "$mode" == alternatives ]]; then
     if attempt qt-scid build_qt; then
         qt+=(--other "qt-scid=$(argv_json "$work/qt-bench")")
     fi
-    if attempt libscid build_libscid; then
-        others+=(--other "libscid=$(argv_json "$work/libscid-build/scidvault_libscid_bench")")
+    if [[ "$mode" == cpp && "${#qt[@]}" == 0 ]]; then
+        echo "required Qt C++ comparator failed build" >&2
+        exit 1
     fi
 fi
 # Baselines use the actual pinned ScidVault checkout, not a later source
@@ -164,5 +170,8 @@ for workload in header mainline fast-mainline tree; do
     args=("${qt[@]}")
     if [[ "$workload" == mainline ]]; then args+=("${others[@]}"); fi
     "$py" scripts/scid5/baseline/paired.py "$db" "evidence/$workload.json" --native "$root/target/release/examples/scid5_native_baseline" --official "$work/build/scid_native_bench" --samples "$samples" --mode "$workload" --parity evidence/owned-parity.json "${baseline_args[@]}" "${args[@]}"
+    if [[ "$mode" == cpp ]]; then
+        "$py" -c 'import json,sys; d=json.load(open(sys.argv[1])); assert "official" in d["admitted"] and "qt-scid" in d["admitted"], d["excluded"]' "evidence/$workload.json"
+    fi
     sha256sum -c "$work/before.sha256"
 done

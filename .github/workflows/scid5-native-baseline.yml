@@ -15,6 +15,11 @@ on:
         required: false
         type: string
         default: ''
+      suite:
+        description: 'Choose established full comparison or focused C++ optimization matrix'
+        type: choice
+        options: [full, cpp, cpp-smoke]
+        default: full
 permissions:
   contents: read
 env:
@@ -27,12 +32,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - {tier: 1000, mode: alternatives, samples: 30}
-          - {tier: 25000, mode: alternatives, samples: 30}
-          - {tier: 100000, mode: core, samples: 30}
-          - {tier: 1000000, mode: core, samples: 5}
-          - {tier: rich, mode: core, samples: 30}
+        include: ${{ fromJSON(inputs.suite == 'cpp-smoke' && '[{"tier":25000,"mode":"cpp","samples":30},{"tier":"rich","mode":"cpp","samples":30}]' || inputs.suite == 'cpp' && '[{"tier":1000,"mode":"cpp","samples":30},{"tier":25000,"mode":"cpp","samples":30},{"tier":100000,"mode":"cpp","samples":30},{"tier":1000000,"mode":"cpp","samples":5},{"tier":"rich","mode":"cpp","samples":30}]' || '[{"tier":1000,"mode":"alternatives","samples":30},{"tier":25000,"mode":"alternatives","samples":30},{"tier":100000,"mode":"core","samples":30},{"tier":1000000,"mode":"core","samples":5},{"tier":"rich","mode":"core","samples":30}]') }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -40,8 +40,11 @@ jobs:
       - run: rustup toolchain install 1.97.1 --profile minimal && rustup default 1.97.1
       - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends cmake tcl-dev python3-venv zstd time
       - name: Install optional comparator dependencies only on hosted runner
+        if: matrix.mode == 'alternatives' || matrix.mode == 'cpp'
+        run: sudo apt-get install -y --no-install-recommends qt6-base-dev qmake6 pkg-config
+      - name: Install deferred Java comparator dependencies only for full matrix
         if: matrix.mode == 'alternatives'
-        run: sudo apt-get install -y --no-install-recommends openjdk-21-jdk-headless maven qt6-base-dev qmake6 pkg-config
+        run: sudo apt-get install -y --no-install-recommends openjdk-21-jdk-headless maven
       - run: bash scripts/scid5/baseline/hosted.sh ${{ matrix.tier }} ${{ matrix.mode }} ${{ matrix.samples }}
         env:
           JAVA_HOME: /usr/lib/jvm/java-21-openjdk-amd64
