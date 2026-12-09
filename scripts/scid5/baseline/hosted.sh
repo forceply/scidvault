@@ -6,7 +6,7 @@ tier="${1:?tier}"
 mode="${2:?core, cpp or alternatives}"
 samples="${3:?sample count}"
 case "$tier" in 1000|25000|100000|1000000|rich) ;; *) exit 2;; esac
-case "$mode" in core|alternatives|cpp|query|prepared-query|parallel-query|moves2|material-query|parallel-prepare) ;; *) exit 2;; esac
+case "$mode" in core|alternatives|cpp|query|prepared-query|parallel-query|moves2|material-query|parallel-prepare|metadata-query) ;; *) exit 2;; esac
 work="$(mktemp -d "${RUNNER_TEMP:?}/si5-native-baseline.XXXXXX")"
 cleanup() {
     if [[ -d "$work/pinned" ]]; then git worktree remove --force "$work/pinned" || true; fi
@@ -39,7 +39,11 @@ target_link_libraries(scid_native_bench PRIVATE polyglot ${CMAKE_THREAD_LIBS_INI
 set_property(TARGET scid_native_bench PROPERTY INTERPROCEDURAL_OPTIMIZATION_RELEASE True)
 CMAKE
 cmake -S "$work/scid" -B "$work/build" -DCMAKE_BUILD_TYPE=Release
-if [[ "$mode" == parallel-prepare ]]; then
+if [[ "$mode" == metadata-query ]]; then
+    cmake --build "$work/build" --target scid --parallel 2
+    bench=scid5_metadata_bench
+    test -n "${SCID5_BASELINE_REVISION:-}"
+elif [[ "$mode" == parallel-prepare ]]; then
     cmake --build "$work/build" --target scid --parallel 2
     bench=scid5_parallel_prepare_bench
 elif [[ "$mode" == material-query ]]; then
@@ -51,7 +55,7 @@ elif [[ "$mode" == moves2 ]]; then
 elif [[ "$mode" == parallel-query ]]; then
     cmake --build "$work/build" --target scid --parallel 2
     bench=scid5_parallel_bench
-elif [[ "$mode" == query || "$mode" == prepared-query ]]; then
+elif [[ "$mode" == query || "$mode" == prepared-query || "$mode" == metadata-query ]]; then
     cmake --build "$work/build" --target scid --parallel 2
     bench=scid5_query_bench
     test -n "${SCID5_BASELINE_REVISION:-}"
@@ -68,7 +72,7 @@ if [[ -n "${SCID5_BASELINE_REVISION:-}" ]]; then
     test "$(git rev-parse FETCH_HEAD)" = "$rev"
     git worktree add --detach "$work/pinned" "$rev"
     printf '%s\n' "$rev" > evidence/pinned-baseline-revision.txt
-    if [[ "$mode" == query || "$mode" == prepared-query ]]; then
+    if [[ "$mode" == query || "$mode" == prepared-query || "$mode" == metadata-query ]]; then
         # Exact identical diagnostic source across all three native arms.
         cp "examples/$bench.rs" "$work/pinned/examples/$bench.rs"
         sha256sum "examples/$bench.rs" > evidence/query-harness.sha256
@@ -137,7 +141,7 @@ if [[ "$mode" == parallel-query ]]; then
     exit 0
 fi
 
-if [[ "$mode" == query || "$mode" == prepared-query ]]; then
+if [[ "$mode" == query || "$mode" == prepared-query || "$mode" == metadata-query ]]; then
     query_args=()
     if [[ "$mode" == prepared-query ]]; then
         query_args=(--candidate-arg=--prepared)
