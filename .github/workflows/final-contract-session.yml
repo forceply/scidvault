@@ -1,7 +1,7 @@
 name: Final contract paired session qualification
 on:
   push:
-    branches: [experiment/sparse-rating-projection, experiment/opening-count-qualification, experiment/reviewer-contract-adoption]
+    branches: [experiment/sparse-rating-projection, experiment/opening-count-qualification, experiment/reviewer-contract-adoption, experiment/exact-session-selection]
     paths: ["src/**", ".github/workflows/final-contract-session.yml", "scripts/comparison/session_regression_hosted.sh", "scripts/scale/paired_sessions.py"]
   workflow_dispatch:
 permissions:
