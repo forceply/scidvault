@@ -153,7 +153,7 @@ fn export(
         .ok_or("range outside database")?;
     for id in first..end {
         let record = session
-            .record(id, &mut record_scratch, None)
+            .record_input(id, &mut record_scratch)
             .map_err(|e| format!("record {id}: {e}"))?;
         let row = record.row();
         writeln!(output, "G\t{}", id - first)?;

@@ -165,7 +165,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     sink.text(s.names().get(k, id).ok_or(codec::Error::InvalidName)?);
                 }
             } else if mode == "fast-mainline" {
-                let r = s.record(i, &mut raw, None)?;
+                let r = s.record_input(i, &mut raw)?;
                 if r.row_view().chess960() {
                     return Err(codec::Error::UnsupportedVariant.into());
                 }
@@ -188,7 +188,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     return Err(codec::Error::UnsupportedVariant.into());
                 }
             } else {
-                let r = s.record(i, &mut raw, None)?;
+                let r = s.record_input(i, &mut raw)?;
                 let (p, _) = logical_reader::project5(
                     GameId(i as u64),
                     Snapshot {

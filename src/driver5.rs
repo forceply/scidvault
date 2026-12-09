@@ -142,11 +142,7 @@ impl Session5<'_> {
         let state = self.state(id)?;
         let native = self
             .source
-            .record(
-                self.slot(id)?,
-                &mut scratch.raw,
-                Some(&|| self.cancel.check().is_err()),
-            )
+            .record_input(self.slot(id)?, &mut scratch.raw)
             .map_err(source_error)?;
         let (record, coverage) = logical_reader::project5(
             id,
@@ -903,6 +899,35 @@ mod tests {
                 s.opening_count(&q, &target),
                 Err(Error::Unsupported(_))
             ));
+            Ok(())
+        })
+        .unwrap();
+    }
+
+    #[test]
+    fn provisional_body_cannot_escape_as_owned_success() {
+        let (_temp, path) = Temp::fixture();
+        let mut bytes = fs::read(&path).unwrap();
+        let index = codec::si5::Index::parse(&bytes).unwrap();
+        let mut row = index.view(0).unwrap().decode();
+        row.length = 1;
+        bytes[..56].copy_from_slice(&row.encode().unwrap());
+        fs::write(&path, bytes).unwrap();
+        let cancel = Cancel::default();
+        let db = open(&path, &cancel).unwrap();
+        db.read(&cancel, |s| {
+            let mut raw = source5::Scratch::default();
+            assert!(s.source.record(0, &mut raw, None).is_err());
+            assert!(s.read_record(GameId(0), &mut Scratch5::default()).is_err());
+            let mut delivered = 0;
+            assert!(matches!(
+                s.stream_records(Eligibility::Games, |_| {
+                    delivered += 1;
+                    Ok::<_, Error>(())
+                }),
+                Err(VisitError::Driver(_))
+            ));
+            assert_eq!(delivered, 0);
             Ok(())
         })
         .unwrap();

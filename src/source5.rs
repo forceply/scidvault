@@ -147,15 +147,16 @@ pub(crate) struct Scratch {
     body: Vec<u8>,
     annotation: codec::AnnotationScratch,
 }
-/// A record can only be constructed after full native body validation.
-/// Raw text and native row evidence are available without transcoding.
-pub(crate) struct Record<'a, 's> {
+/// Validated and provisional inputs are distinct internal types. Only a
+/// successful full annotated traversal can produce a validated record.
+pub(crate) type Record<'a, 's> = RecordInput<'a, 's, true>;
+pub(crate) struct RecordInput<'a, 's, const VALIDATED: bool> {
     row: si5::RowView<'a>,
     names: [&'a [u8]; 5],
     body: &'s [u8],
     encoding: codec::TextEncoding,
 }
-impl<'a, 's> Record<'a, 's> {
+impl<'a, 's, const VALIDATED: bool> RecordInput<'a, 's, VALIDATED> {
     pub fn row(&self) -> si5::Row {
         self.row.decode()
     }
@@ -212,6 +213,33 @@ impl<'a> Session<'a> {
         check_stop(self.stop)?;
         Ok(&scratch.body)
     }
+    /// Provisional bytes for a consumer performing complete validation in
+    /// its own traversal. It must discard all provisional output on error.
+    pub fn record_input<'s>(
+        &self,
+        id: usize,
+        scratch: &'s mut Scratch,
+    ) -> Result<RecordInput<'a, 's, false>> {
+        check_stop(self.stop)?;
+        let row = self.row(id).ok_or(codec::Error::InvalidIndex)?;
+        let mut names = [&[][..]; 5];
+        for (out, (kind, native_id)) in names
+            .iter_mut()
+            .zip([0, 0, 1, 2, 3].into_iter().zip(row.ids()))
+        {
+            *out = self
+                .names
+                .get(kind, native_id)
+                .ok_or(codec::Error::InvalidName)?;
+        }
+        let body = self.record_bytes(id, scratch)?;
+        Ok(RecordInput {
+            row,
+            names,
+            body,
+            encoding: self.encoding,
+        })
+    }
     /// Full structural validation before returning a record. Cancellation or
     /// malformed annotations cannot leak a partial successful record.
     pub fn record<'s>(
@@ -251,7 +279,7 @@ impl<'a> Session<'a> {
             |_| {},
         )?;
         check_stop(stop)?;
-        Ok(Record {
+        Ok(RecordInput {
             row: view,
             names,
             body: &scratch.body,

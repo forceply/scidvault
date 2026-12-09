@@ -146,7 +146,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let mut logical = logical_reader::Scratch::default();
         let cancel = Cancel::default();
         for i in 0..s.len() {
-            let r = s.record(i, &mut raw, None)?;
+            let r = s.record_input(i, &mut raw)?;
             let h = r.row_view();
             let (p, _) = logical_reader::project5(
                 GameId(i as u64),
