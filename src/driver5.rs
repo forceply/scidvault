@@ -674,6 +674,53 @@ impl LifecycleRead for Session5<'_> {
         self.read_any(id, scratch)
     }
 }
+impl Session5<'_> {
+    #[inline(never)]
+    fn date_page(
+        &self,
+        query: &Query,
+        request: &PageRequest,
+        cancel: Cancellation<'_>,
+        date: search::DateSelection,
+    ) -> Result<Page> {
+        ordered_page(
+            self.snapshot,
+            query,
+            request,
+            self.source.len(),
+            cancel,
+            |i| Ok(date.evaluate(self.source.row(i).ok_or(Error::NotFound)?)?),
+            |i, sort| Ok(sort.key(GameId(i as u64), &self.header(GameId(i as u64))?)?),
+        )
+    }
+    #[inline(never)]
+    fn dictionary_page(
+        &self,
+        query: &Query,
+        request: &PageRequest,
+        cancel: Cancellation<'_>,
+    ) -> Result<Option<Page>> {
+        let Some(mut names) = NameSelection::compile(query, self.source.names())? else {
+            return Ok(None);
+        };
+        ordered_page(
+            self.snapshot,
+            query,
+            request,
+            self.source.len(),
+            cancel,
+            |i| {
+                names.matches(
+                    self.source.row(i).ok_or(Error::NotFound)?,
+                    self.source.names(),
+                    self.source.encoding(),
+                )
+            },
+            |i, sort| Ok(sort.key(GameId(i as u64), &self.header(GameId(i as u64))?)?),
+        )
+        .map(Some)
+    }
+}
 impl QueryPages for Session5<'_> {
     fn capabilities(&self) -> impl Capabilities + '_ {
         SessionCaps { witnesses: false }
@@ -684,35 +731,10 @@ impl QueryPages for Session5<'_> {
         cancel.check()?;
         query::validate_capabilities(query, &self.capabilities())?;
         if let Some(date) = search::DateSelection::compile_validated(query)? {
-            return ordered_page(
-                self.snapshot,
-                query,
-                request,
-                self.source.len(),
-                cancel,
-                |i| {
-                    let row = self.source.row(i).ok_or(Error::NotFound)?;
-                    Ok(date.evaluate(row)?)
-                },
-                |i, sort| Ok(sort.key(GameId(i as u64), &self.header(GameId(i as u64))?)?),
-            );
+            return self.date_page(query, request, cancel, date);
         }
-        if let Some(mut names) = NameSelection::compile(query, self.source.names())? {
-            return ordered_page(
-                self.snapshot,
-                query,
-                request,
-                self.source.len(),
-                cancel,
-                |i| {
-                    names.matches(
-                        self.source.row(i).ok_or(Error::NotFound)?,
-                        self.source.names(),
-                        self.source.encoding(),
-                    )
-                },
-                |i, sort| Ok(sort.key(GameId(i as u64), &self.header(GameId(i as u64))?)?),
-            );
+        if let Some(result) = self.dictionary_page(query, request, cancel)? {
+            return Ok(result);
         }
         let plan = search::compile(query)?;
         let mut executor = search::Executor::new(&plan);

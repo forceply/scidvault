@@ -507,9 +507,7 @@ impl<'a> Cursor<'a> {
         Ok(s)
     }
     fn byte(&mut self) -> Result<u8> {
-        let byte = *self.bytes.get(self.pos).ok_or(Error::Truncated)?;
-        self.pos += 1;
-        Ok(byte)
+        Ok(self.take(1)?[0])
     }
     /// Look ahead only across the physical suffix attached to the current
     /// move. A NAG owns its following byte, even when that byte is 13.
