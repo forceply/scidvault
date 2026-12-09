@@ -151,57 +151,44 @@ fn material_bounds(raw: u32) -> chessdb_exec::material::MaterialBounds {
     }
 }
 impl Session5<'_> {
-    /// Explicit, bounded preparation under the same immutable companion
-    /// contract as SI3/4. No trust in native summaries before full replay.
+    /// Explicit, bounded certificate preparation. Both certificate types
+    /// share the same admission, ordered validation and atomic publication.
     pub fn prepare_reachability(&self, max_bytes: usize) -> Result<()> {
-        self.cancel.check()?;
-        let fits = |bits: &codec::reachability::Certified| {
-            if bits.bytes() <= max_bytes {
-                Ok(())
-            } else {
-                Err(Error::ResourceLimit)
-            }
-        };
-        if let Some(bits) = self.reachability.get() {
-            return fits(bits);
-        }
-        let _guard = self.reachability_lock.try_lock().map_err(|e| match e {
-            TryLockError::WouldBlock => Error::Busy,
-            TryLockError::Poisoned(_) => Error::Internal("reachability preparation lock".into()),
-        })?;
-        if let Some(bits) = self.reachability.get() {
-            return fits(bits);
-        }
-        let mut bits = codec::reachability::Certified::new(self.source.len(), max_bytes)
-            .map_err(|e| source_error(e.into()))?;
-        let mut reader = self.source.sequential(1 << 20).map_err(source_error)?;
-        let mut scratch = codec::Scratch::default();
-        let stop = || self.cancel.check().is_err();
-        for i in 0..self.source.len() {
-            self.cancel.check()?;
-            let row = self.source.row(i).ok_or(Error::NotFound)?;
-            if row.flags() & 8 != 0 {
-                continue;
-            }
-            let body = reader.record_bytes(i).map_err(source_error)?;
-            bits.verify_variant::<true>(i, row, body, row.chess960(), &mut scratch, Some(&stop))
-                .map_err(|e| source_error(e.into()))?;
-        }
-        self.cancel.check()?;
-        self.reachability
-            .set(bits)
-            .map_err(|_| Error::Internal("reachability already initialized".into()))
+        self.prepare_reachability_with_workers(max_bytes, 1)
+    }
+    pub fn prepare_reachability_with_workers(
+        &self,
+        max_bytes: usize,
+        workers: usize,
+    ) -> Result<()> {
+        self.prepare_certificate::<false>(max_bytes, workers)
     }
     pub fn reachability_info(&self) -> Option<(usize, usize)> {
-        self.reachability
-            .get()
-            .map(|bits| (bits.count(), bits.bytes()))
+        self.reachability.get().map(|b| (b.count(), b.bytes()))
     }
-
-    /// Explicit, bounded preparation under the same immutable companion
-    /// contract as SI3/4. No trust in native summaries before full replay.
     pub fn prepare_material(&self, max_bytes: usize) -> Result<()> {
+        self.prepare_material_with_workers(max_bytes, 1)
+    }
+    pub fn prepare_material_with_workers(&self, max_bytes: usize, workers: usize) -> Result<()> {
+        self.prepare_certificate::<true>(max_bytes, workers)
+    }
+    pub fn material_info(&self) -> Option<(usize, usize)> {
+        self.material.get().map(|b| (b.count(), b.bytes()))
+    }
+    fn prepare_certificate<const MATERIAL: bool>(
+        &self,
+        max_bytes: usize,
+        workers: usize,
+    ) -> Result<()> {
         self.cancel.check()?;
+        if !(1..=8).contains(&workers) {
+            return Err(Error::Invalid("parallel worker count must be 1..8".into()));
+        }
+        let (published, lock) = if MATERIAL {
+            (self.material, self.material_lock)
+        } else {
+            (self.reachability, self.reachability_lock)
+        };
         let fits = |bits: &codec::reachability::Certified| {
             if bits.bytes() <= max_bytes {
                 Ok(())
@@ -209,38 +196,107 @@ impl Session5<'_> {
                 Err(Error::ResourceLimit)
             }
         };
-        if let Some(bits) = self.material.get() {
+        if let Some(bits) = published.get() {
             return fits(bits);
         }
-        let _guard = self.material_lock.try_lock().map_err(|e| match e {
+        let _guard = lock.try_lock().map_err(|e| match e {
             TryLockError::WouldBlock => Error::Busy,
-            TryLockError::Poisoned(_) => Error::Internal("material preparation lock".into()),
+            TryLockError::Poisoned(_) => Error::Internal("certificate preparation lock".into()),
         })?;
-        if let Some(bits) = self.material.get() {
+        if let Some(bits) = published.get() {
             return fits(bits);
         }
         let mut bits = codec::reachability::Certified::new(self.source.len(), max_bytes)
             .map_err(|e| source_error(e.into()))?;
-        let mut reader = self.source.sequential(1 << 20).map_err(source_error)?;
-        let mut scratch = codec::Scratch::default();
-        let stop = || self.cancel.check().is_err();
-        for i in 0..self.source.len() {
-            self.cancel.check()?;
-            let row = self.source.row(i).ok_or(Error::NotFound)?;
-            if row.flags() & 8 != 0 {
-                continue;
+        let fill = |start_word: usize, words: &mut [u64]| -> Result<()> {
+            let mut reader = self.source.sequential(1 << 20).map_err(source_error)?;
+            let mut scratch = codec::Scratch::default();
+            let stop = || self.cancel.check().is_err();
+            for (j, word) in words.iter_mut().enumerate() {
+                let start = (start_word + j) * 64;
+                for i in start..(start + 64).min(self.source.len()) {
+                    self.cancel.check()?;
+                    let row = self.source.row(i).ok_or(Error::NotFound)?;
+                    if row.flags() & 8 != 0 {
+                        continue;
+                    }
+                    let body = reader.record_bytes(i).map_err(source_error)?;
+                    let valid = if MATERIAL {
+                        codec::reachability::verify_material_signature5(
+                            row,
+                            body,
+                            &mut scratch,
+                            Some(&stop),
+                        )
+                    } else {
+                        codec::reachability::verify_signature_variant::<true>(
+                            row,
+                            body,
+                            row.chess960(),
+                            &mut scratch,
+                            Some(&stop),
+                        )
+                    }
+                    .map_err(|e| source_error(e.into()))?;
+                    if valid {
+                        *word |= 1u64 << (i % 64);
+                    }
+                }
             }
-            let body = reader.record_bytes(i).map_err(source_error)?;
-            bits.verify_material5(i, row, body, &mut scratch, Some(&stop))
-                .map_err(|e| source_error(e.into()))?;
+            self.cancel.check()?;
+            Ok(())
+        };
+        if workers == 1 || self.source.len() <= 64 {
+            fill(0, bits.words_mut())?;
+        } else {
+            let _parallel = self.parallel_lock.try_lock().map_err(|e| match e {
+                TryLockError::WouldBlock => Error::Busy,
+                TryLockError::Poisoned(_) => Error::Internal("parallel admission lock".into()),
+            })?;
+            let words = bits.words_mut();
+            let chunk = words.len().div_ceil(workers);
+            let fill = &fill;
+            std::thread::scope(|scope| -> Result<()> {
+                let mut handles = Vec::new();
+                handles
+                    .try_reserve_exact(workers)
+                    .map_err(|_| Error::ResourceLimit)?;
+                let mut spawn_error = None;
+                for (part, words) in words.chunks_mut(chunk).enumerate() {
+                    match std::thread::Builder::new()
+                        .stack_size(2 << 20)
+                        .spawn_scoped(scope, move || fill(part * chunk, words))
+                    {
+                        Ok(handle) => handles.push(handle),
+                        Err(e) => {
+                            spawn_error = Some(Error::Unavailable(e.to_string()));
+                            break;
+                        }
+                    }
+                }
+                let mut result = Ok(());
+                for h in handles {
+                    let r = h.join().unwrap_or_else(|_| {
+                        Err(Error::Internal(
+                            "parallel certificate worker panicked".into(),
+                        ))
+                    });
+                    if result.is_ok() {
+                        result = r;
+                    }
+                }
+                self.cancel.check()?;
+                if let Some(e) = spawn_error {
+                    return Err(e);
+                }
+                result
+            })?;
         }
+        bits.recount();
         self.cancel.check()?;
-        self.material
+        published
             .set(bits)
-            .map_err(|_| Error::Internal("material already initialized".into()))
-    }
-    pub fn material_info(&self) -> Option<(usize, usize)> {
-        self.material.get().map(|bits| (bits.count(), bits.bytes()))
+            .map_err(|_| Error::Internal("certificate already initialized".into()))
     }
 
     /// Experimental exact-count parallelism only. No automatic worker
@@ -1096,6 +1152,55 @@ mod tests {
         ));
     }
 
+    #[test]
+    fn parallel_certificates_match_serial_every_bit() {
+        let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("scripts/scid5/fixtures/geometry-48130628491/geometry.si5");
+        let cancel = Cancel::default();
+        let serial = open(&path, &cancel).unwrap();
+        serial
+            .read(&cancel, |s| {
+                s.prepare_reachability(16)?;
+                s.prepare_material(16)
+            })
+            .unwrap();
+        for workers in [2, 4, 8] {
+            let candidate = open(&path, &cancel).unwrap();
+            candidate
+                .read(&cancel, |s| {
+                    assert!(matches!(
+                        s.prepare_material_with_workers(16, 0),
+                        Err(Error::Invalid(_))
+                    ));
+                    assert_eq!(
+                        s.prepare_reachability_with_workers(15, workers),
+                        Err(Error::ResourceLimit)
+                    );
+                    assert_eq!(s.reachability_info(), None);
+                    let guard = s.parallel_lock.lock().unwrap();
+                    assert_eq!(
+                        s.prepare_material_with_workers(16, workers),
+                        Err(Error::Busy)
+                    );
+                    assert_eq!(s.material_info(), None);
+                    drop(guard);
+                    s.prepare_reachability_with_workers(16, workers)?;
+                    s.prepare_material_with_workers(16, workers)?;
+                    for i in 0..s.source.len() {
+                        assert_eq!(
+                            serial.reachability.get().unwrap().contains(i),
+                            s.reachability.get().unwrap().contains(i)
+                        );
+                        assert_eq!(
+                            serial.material.get().unwrap().contains(i),
+                            s.material.get().unwrap().contains(i)
+                        );
+                    }
+                    Ok(())
+                })
+                .unwrap();
+        }
+    }
     #[test]
     fn certified_material_bounds_standard_start() {
         let raw = codec::logical_writer::material(&gigachess::Board::startpos());

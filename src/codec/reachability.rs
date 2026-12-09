@@ -140,40 +140,7 @@ impl Certified {
         scratch: &mut Scratch,
         stop: Option<&dyn Fn() -> bool>,
     ) -> super::Result<()> {
-        if header.flags() & 8 != 0 {
-            return Ok(());
-        }
-        let mut valid = false;
-        let mut terminal = None;
-        scan_variant_cancelable::<true>(
-            body,
-            scratch,
-            header.chess960(),
-            stop,
-            |event| match event {
-                Event::Start { board, .. } => {
-                    valid = !board.is_chess960() && *board == Board::startpos()
-                }
-                Event::Move {
-                    facts, depth: 0, ..
-                } if valid => {
-                    if let gigachess::move_event::MoveAction::Piece {
-                        mover,
-                        resulting_role,
-                        ..
-                    } = facts.action
-                        && mover.role != resulting_role
-                    {
-                        valid = false;
-                    }
-                }
-                Event::CommentBytes { board, .. } if valid => {
-                    terminal = Some(super::logical_writer::material(board))
-                }
-                _ => {}
-            },
-        )?;
-        if valid && terminal == Some(header.material()) {
+        if verify_material_signature5(header, body, scratch, stop)? {
             let word = self
                 .bits
                 .get_mut(id / 64)
@@ -211,6 +178,47 @@ impl Certified {
         self.contains(id) && !probe.permits(h.home_pawn_data())
     }
 }
+pub(crate) fn verify_material_signature5(
+    header: si5::RowView<'_>,
+    body: &[u8],
+    scratch: &mut Scratch,
+    stop: Option<&dyn Fn() -> bool>,
+) -> super::Result<bool> {
+    if header.flags() & 8 != 0 {
+        return Ok(false);
+    }
+    let mut valid = false;
+    let mut terminal = None;
+    scan_variant_cancelable::<true>(
+        body,
+        scratch,
+        header.chess960(),
+        stop,
+        |event| match event {
+            Event::Start { board, .. } => {
+                valid = !board.is_chess960() && *board == Board::startpos()
+            }
+            Event::Move {
+                facts, depth: 0, ..
+            } if valid => {
+                if let gigachess::move_event::MoveAction::Piece {
+                    mover,
+                    resulting_role,
+                    ..
+                } = facts.action
+                    && mover.role != resulting_role
+                {
+                    valid = false;
+                }
+            }
+            Event::CommentBytes { board, .. } if valid => {
+                terminal = Some(super::logical_writer::material(board))
+            }
+            _ => {}
+        },
+    )?;
+    Ok(valid && terminal == Some(header.material()))
+}
 pub(crate) fn verify_signature(
     header: IndexRecord<'_>,
     body: &[u8],
@@ -219,7 +227,7 @@ pub(crate) fn verify_signature(
 ) -> super::Result<bool> {
     verify_signature_variant::<false>(header, body, false, scratch, stop)
 }
-fn verify_signature_variant<const SI5: bool>(
+pub(crate) fn verify_signature_variant<const SI5: bool>(
     header: impl SummaryRow,
     body: &[u8],
     chess960: bool,
