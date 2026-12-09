@@ -16,9 +16,8 @@ pub(crate) struct Probe {
 }
 impl Probe {
     pub fn new(target: &ExactPosition) -> Self {
-        let key = target.key();
-        let white = (u64::from_le_bytes(key[..8].try_into().unwrap()) >> 8) as u8;
-        let black = (u64::from_le_bytes(key[48..56].try_into().unwrap()) >> 48) as u8;
+        let white = (target.piece_bb(Color::White, Role::Pawn) >> 8) as u8;
+        let black = (target.piece_bb(Color::Black, Role::Pawn) >> 48) as u8;
         Self {
             mask: u16::from(white.reverse_bits()) << 8 | u16::from(black.reverse_bits()),
             initial: *target == ExactPosition::from_board(&Board::startpos()),
