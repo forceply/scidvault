@@ -360,6 +360,9 @@ impl QueryPages for Session5<'_> {
         let plan = search::compile(query)?;
         let mut executor = search::Executor::new(&plan);
         let mut reader = self.source.sequential(1 << 20).map_err(source_error)?;
+        // Like the legacy family, do not construct a probe on an
+        // unprepared handle. Option::zip would evaluate it eagerly.
+        #[allow(clippy::manual_option_zip)]
         let certified = self
             .reachability
             .get()
