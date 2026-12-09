@@ -298,8 +298,8 @@ impl QueryPages for Session5<'_> {
                 |i, sort| Ok(sort.key(GameId(i as u64), &self.header(GameId(i as u64))?)?),
             );
         }
-        let plan = search::compile_reference(query)?;
-        let mut executor = search::Executor::shared(&plan);
+        let plan = search::compile(query)?;
+        let mut executor = search::Executor::new(&plan);
         let mut reader = self.source.sequential(1 << 20).map_err(source_error)?;
         ordered_page(
             self.snapshot,
@@ -844,6 +844,37 @@ mod tests {
                     Expr::atom(BoardAtom::Exact(target.clone())),
                     Window::new(1, u16::MAX, 1, MoveNumbering::Relative, scope)?,
                 )?)));
+                let plan = search::compile(&q)?;
+                let mut reference = search::Executor::shared(&plan);
+                let mut native = search::Executor::new(&plan);
+                let mut raw = source5::Scratch::default();
+                for i in 0..112 {
+                    let id = GameId(i);
+                    let view = s.header(id)?;
+                    let body = s
+                        .source
+                        .record_bytes(i as usize, &mut raw)
+                        .map_err(source_error)?;
+                    let a = reference
+                        .evaluate5(
+                            id,
+                            &view,
+                            s.source.encoding(),
+                            || Ok(body),
+                            Cancellation::default(),
+                        )?
+                        .0;
+                    let b = native
+                        .evaluate5(
+                            id,
+                            &view,
+                            s.source.encoding(),
+                            || Ok(body),
+                            Cancellation::default(),
+                        )?
+                        .0;
+                    assert_eq!(a, b, "query parity {i} {scope:?}");
+                }
                 let page = s.page(
                     &q,
                     &PageRequest::new(112)?.with_total(),

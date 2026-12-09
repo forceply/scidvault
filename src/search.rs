@@ -126,7 +126,7 @@ impl NumericRange {
         None
     }
     #[inline]
-    fn evaluate(self, view: &HeaderView<'_>) -> chessdb::query::Result<Truth> {
+    fn evaluate(self, view: &impl MetadataView) -> chessdb::query::Result<Truth> {
         match view.rating(self.side, chessdb::metadata::RatingKind::ELO) {
             Fact::Value(v) => Ok(Truth::known(
                 self.min.is_none_or(|n| v >= n) && self.max.is_none_or(|n| v <= n),
@@ -136,6 +136,23 @@ impl NumericRange {
             Fact::Unsupported => Err(QueryError::Unsupported("metadata field")),
         }
     }
+}
+// Preserve left-to-right short circuit; Unknown still observes the RHS.
+#[inline]
+fn evaluate_elo(
+    a: NumericRange,
+    b: Option<NumericRange>,
+    view: &impl MetadataView,
+) -> chessdb::query::Result<bool> {
+    let first = a.evaluate(view)?;
+    if first == Truth::No {
+        return Ok(false);
+    }
+    let second = match b {
+        Some(b) => b.evaluate(view)?,
+        None => Truth::Yes,
+    };
+    Ok(first == Truth::Yes && second == Truth::Yes)
 }
 /// Native date selection: load only the packed field, and use the shared
 /// single-validation calendar primitive. No metadata view or replay plan
@@ -397,17 +414,7 @@ impl<'a> Executor<'a> {
                     return Ok((result, &[]));
                 }
                 Some(Specialization::Elo(a, b)) => {
-                    // Preserve canonical left-to-right short circuit: an
-                    // Unknown left operand must still observe the right one.
-                    let first = a.evaluate(&view)?;
-                    if first == Truth::No {
-                        return Ok((false, &[]));
-                    }
-                    let second = match b {
-                        Some(b) => b.evaluate(&view)?,
-                        None => Truth::Yes,
-                    };
-                    return Ok((first == Truth::Yes && second == Truth::Yes, &[]));
+                    return Ok((evaluate_elo(*a, *b, &view)?, &[]));
                 }
                 Some(Specialization::Date(_)) | None => {}
             }
@@ -465,6 +472,61 @@ impl<'a> Executor<'a> {
         cancel.check()?;
         if !StateSelection::Active.accepts(view.state()) {
             return Ok((false, &[]));
+        }
+        if !self.force_shared {
+            match &self.plan.specialization {
+                Some(Specialization::Date(date)) => return Ok((date.evaluate(view.row())?, &[])),
+                Some(Specialization::Exact(exact)) => {
+                    let result = native_exact_variant::<true>(
+                        body()?,
+                        view.row().chess960(),
+                        exact,
+                        &mut self.codec,
+                        cancel,
+                    )?;
+                    cancel.check()?;
+                    return Ok((result, &[]));
+                }
+                Some(Specialization::Elo(a, b)) => {
+                    return Ok((evaluate_elo(*a, *b, view)?, &[]));
+                }
+                None => {}
+            }
+            if let Some(material) = self.plan.shared.material_existence() {
+                let mut state = None;
+                codec::scan_variant_cancelable::<true>(
+                    body()?,
+                    &mut self.codec,
+                    view.row().chess960(),
+                    cancel.0.map(|f| f as &dyn Fn() -> bool),
+                    |event| match event {
+                        Event::Start { board, .. } => state = Some(material.state(board)),
+                        Event::Move {
+                            word,
+                            ply,
+                            depth: 0,
+                            before,
+                            ..
+                        } => {
+                            if let Some(st) = &mut state {
+                                st.observe(before, ply - 1, Some(word.word()));
+                            }
+                        }
+                        Event::CommentBytes { board, ply, .. } => {
+                            if let Some(st) = &mut state {
+                                st.observe(board, ply, None);
+                            }
+                        }
+                        _ => {}
+                    },
+                )
+                .map_err(decode_error)?;
+                cancel.check()?;
+                return Ok((
+                    state.ok_or(QueryError::Undecodable("SCID start"))?.found(),
+                    &[],
+                ));
+            }
         }
         self.evaluate_shared::<true, _>(id, view, encoding, view.row().chess960(), body, cancel)
     }
@@ -821,10 +883,20 @@ fn native_exact_cancelable(
     if header.flags() & 8 != 0 {
         return Ok(false);
     }
+    native_exact_variant::<false>(bytes, false, target, scratch, cancel)
+}
+fn native_exact_variant<const SI5: bool>(
+    bytes: &[u8],
+    chess960: bool,
+    target: &ExactPosition,
+    scratch: &mut codec::Scratch,
+    cancel: Cancellation<'_>,
+) -> chessdb::query::Result<bool> {
     let mut found = false;
-    codec::scan_cancelable(
+    codec::scan_variant_cancelable::<SI5>(
         bytes,
         scratch,
+        chess960,
         cancel.0.map(|f| f as &dyn Fn() -> bool),
         |event| {
             if !found {
