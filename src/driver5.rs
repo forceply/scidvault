@@ -1178,6 +1178,74 @@ mod tests {
     }
 
     #[test]
+    fn independent_geometry_material_query_matrix() {
+        use chessdb::{
+            MoveNumbering,
+            material::{Count, MaterialCondition},
+            query::{BoardAtom, Expr, PositionSearch, RecordAtom, VariationScope, Window},
+        };
+        let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("scripts/scid5/fixtures/geometry-48130628491/geometry.si5");
+        let cancel = Cancel::default();
+        let db = open(&path, &cancel).unwrap();
+        db.read(&cancel, |s| {
+            let mut queries = Vec::new();
+            for n in [0, 1, 2] {
+                for len in [1, 2, 4] {
+                    for scope in [VariationScope::Mainline, VariationScope::AllVariations] {
+                        for numbering in [MoveNumbering::Relative, MoveNumbering::Fen] {
+                            let mut m = MaterialCondition::default();
+                            m.white.queens = Some(Count::exactly(n));
+                            m.black.rooks = Some(Count::exactly(2));
+                            let p = PositionSearch::new(
+                                Expr::atom(BoardAtom::Material(m)),
+                                Window::new(1, 100, len, numbering, scope)?,
+                            )?;
+                            queries.push(Query::new(Expr::atom(RecordAtom::Exists(p))));
+                        }
+                    }
+                }
+            }
+            let mut reader = s.source.sequential(1 << 20).map_err(source_error)?;
+            let request = PageRequest::new(s.source.len())?.with_total();
+            let mut expected = Vec::new();
+            for q in &queries {
+                let plan = search::compile_reference(q)?;
+                let mut reference = search::Executor::shared(&plan);
+                let mut ids = Vec::new();
+                for i in 0..s.source.len() {
+                    let id = GameId(i as u64);
+                    let h = s.header(id)?;
+                    let body = reader.record_bytes(i).map_err(source_error)?;
+                    if reference
+                        .evaluate5(
+                            id,
+                            &h,
+                            s.source.encoding(),
+                            || Ok(body),
+                            Cancellation::default(),
+                        )?
+                        .0
+                    {
+                        ids.push(id);
+                    }
+                }
+                let page = s.page(q, &request, Cancellation::default())?;
+                assert_eq!(page.ids, ids, "unprepared {q:?}");
+                assert_eq!(page.exact_total, Some(ids.len() as u64));
+                expected.push(ids);
+            }
+            s.prepare_material_with_workers(1024, 4)?;
+            for (q, ids) in queries.iter().zip(expected) {
+                let page = s.page(q, &request, Cancellation::default())?;
+                assert_eq!(page.ids, ids, "prepared {q:?}");
+                assert_eq!(page.exact_total, Some(ids.len() as u64));
+            }
+            Ok(())
+        })
+        .unwrap();
+    }
+    #[test]
     fn scalar_elo_selection_matches_reference() {
         use chessdb::{
             metadata::{PlayerSide, RatingKind},

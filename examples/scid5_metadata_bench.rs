@@ -43,8 +43,8 @@ mod source5;
 mod tree;
 use chessdb::{
     metadata::{DateRange, PartialDate, PlayerSide, RatingKind, TextField},
-    query::{Expr, MetadataAtom, Query, RecordAtom},
-    read::{Database as DatabaseContract, SearchCount},
+    query::{ExactPosition, Expr, MetadataAtom, Query, RecordAtom},
+    read::{Database as DatabaseContract, OpeningCount, SearchCount},
     record::Cancel,
     text::TextMatch,
 };
@@ -96,9 +96,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     // Batch in one scoped handle to reduce timer and session-open noise.
     // Warm each path before recording; verify every repetition.
     let queries = [&event, &date, &event_date, &elo];
+    let target = ExactPosition::from_board(&gigachess::fen::parse_fen(
+        "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
+    )?);
     let repetitions = 32usize;
-    let mut counts = [0u64; 4];
-    let mut elapsed = [0u128; 4];
+    let mut counts = [0u64; 5];
+    let mut elapsed = [0u128; 5];
     db.read(&cancel, |session| {
         for (i, q) in queries.iter().enumerate() {
             counts[i] = session.query_count(q)?;
@@ -110,14 +113,23 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             }
             elapsed[i] = t.elapsed().as_nanos() / repetitions as u128;
         }
+        counts[4] = session.opening_count(&date, &target)?;
+        let t = Instant::now();
+        // Long scans need fewer repetitions; keep the short rich path
+        // well above timer resolution. Repetition count is corpus-based.
+        let opening_repetitions = if counts[1] > 1000 { 3 } else { 256 };
+        for _ in 0..opening_repetitions {
+            assert_eq!(black_box(session.opening_count(&date, &target)?), counts[4]);
+        }
+        elapsed[4] = t.elapsed().as_nanos() / opening_repetitions;
         Ok(())
     })?;
     let digest = counts.iter().fold(0xcbf29ce484222325u64, |h, c| {
         (h ^ c).wrapping_mul(0x100000001b3)
     });
     println!(
-        "{{\"digest\":{digest},\"matches\":{},\"event_count\":{},\"metadata_count_ns\":{},\"date_count_ns\":{},\"event_date_count_ns\":{},\"elo_count_ns\":{},\"repetitions\":{repetitions}}}",
-        counts[1], counts[0], elapsed[0], elapsed[1], elapsed[2], elapsed[3]
+        "{{\"digest\":{digest},\"matches\":{},\"event_count\":{},\"metadata_count_ns\":{},\"date_count_ns\":{},\"event_date_count_ns\":{},\"elo_count_ns\":{},\"date_opening_count_ns\":{},\"repetitions\":{repetitions}}}",
+        counts[1], counts[0], elapsed[0], elapsed[1], elapsed[2], elapsed[3], elapsed[4]
     );
     Ok(())
 }
