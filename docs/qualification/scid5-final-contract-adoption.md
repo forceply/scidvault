@@ -723,3 +723,67 @@ published release still v0.2.0 (tag 42d3ff7), main b9e68bb at
 inspection. Current experimental pin ceba817 retained pending
 official release and coordinated acceptance; no speculative upgrade
 to moving main and no publication.
+
+### Phase 1 freeze preparation — all pending experiment receipts and dispositions
+
+As of 2026-12-09 14:27 UTC all fourteen outstanding workflow runs
+checked completed successfully, including 801b4cc strict, legacy
+comparative, native writer, SI3 historical and six runtime platforms;
+both 539224d and d50cd05 independent eight-case SI5 suites; both
+tiers for parent retention, projection, slot reuse, preparation,
+metadata attribution and dictionary optimization. Passing workflow
+means successful benchmark execution, not automatic speed acceptance.
+
+25k parallel preparation 48309802890: 1/2/4/8 worker medians ms,
+reachability 110.517/55.620/43.562/46.751, material
+108.476/54.700/42.286/44.224. Four workers selected only by caller.
+
+25k metadata attribution 48309985370 paired event name +3.85%,
+date -3.14%, event date -7.88%, Elo -34.38%. Confirms name regression.
+Dictionary memo 48312027711 rich and 25k exact fingerprints:
+event name -92.24%/-91.75%, date +10.36%/+1.28%, event date
++18.29%/+13.71%, Elo +5.65%/+0.22%. Keep technique, not current
+page code layout; investigate unrelated scalar regression.
+
+Integrated variation state 48308588133 25k header -0.195%,
+fast -3.572%, owned -1.051%, tree +0.856% (A/A2 +1.609%).
+Rich results previously retained. No waiver; combined requalification.
+
+Typed projection 48310595404 25k header +0.073%, fast +0.937%,
+owned +0.796%, tree +1.158%. Preserve safety interface, revert checked
+byte read change in next consolidated candidate. Slot reuse 48310782592
+25k +0.076/+0.670/+0.020/+0.053%, rich +1.369/+7.240/-1.033/-0.211%
+for header/fast/owned/tree. Reject slot reuse: poor rich traversal and
+no convincing ordinary-corpus benefit. Adaptive IO default rejected
+previously. No source-level clean-room materials consulted.
+
+Legacy comparative 48314015889 exact 100k paired fingerprints:
+exact count -2.59%, opening count -1.77%, stats -1.83%, opening
+first +2.01%, metadata -6.84%, exact first -0.24%. Opening first
+A/A2 -0.14%, reproducible regression not waived. Writer 48314015897
+exact output bytes: plain open -0.585%, copy +1.484%, RSS -1.317%;
+rich open +1.288%, copy -1.868%, RSS +0.086%. Plain copy regression
+remains; A/A2 -0.044%. Fresh correction needed.
+
+Consolidated candidate 218c469 combines 801b4cc generation dispatch,
+bounded parallel preparation, prior reader/query/borrowed/material
+improvements, typed projection, dictionary memo. Reverts Cursor::byte
+experiment and excludes slot reuse and adaptive IO. Separate
+non-inlined date and dictionary execution to limit scalar loop
+codegen coupling. Strict 48324331117, robustness 48324331084,
+metadata 48324331156 passed. Fresh metadata and C++ pairs,
+independent fixtures and other CI active.
+
+f724b6a follow-up legacy correction reserves mainline Node capacity
+from bounded physical reported plies (never authoritative, fallible
+growth preserved); count-free ID opening pages <=64 use 128KiB initial
+window instead of 1MiB; ranked/counted and statistics unchanged;
+canonical SortKey::by_id avoids unnecessary metadata key projection.
+Writer A2 independently rebuilt. Fresh legacy strict, comparative,
+writer and cross-platform suites submitted. One redundant duplicate
+writer run 48324591109 intentionally cancelled, not a test failure;
+48324590900 retained. Full C++ five-tier comparison against original
+f098d24, 5M/10M capacity, end-to-end unprepared query comparison
+against bab246f, independent SI5 fixtures explicitly dispatched.
+These are candidate freeze gates, not a qualified/frozen baseline.
+ChessDB registry release remains pending. No public export or merge.
