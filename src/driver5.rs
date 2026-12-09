@@ -127,6 +127,29 @@ const PROFILES: [SupportedProfile; 11] = [
     SupportedProfile::experimental(Profile::OpeningCount),
 ];
 
+/// Conservative count envelope only, with unknown geometry represented by
+/// all possible squares and no always-occupied square. Only callers holding
+/// the separate material certificate may use this native terminal field.
+fn material_bounds(raw: u32) -> chessdb_exec::material::MaterialBounds {
+    let mut min = [0i16; 12];
+    for (i, shift) in [12, 0].into_iter().enumerate() {
+        let side = raw >> shift;
+        min[i * 6..i * 6 + 6].copy_from_slice(&[
+            (side & 15) as i16,
+            ((side >> 4) & 3) as i16,
+            ((side >> 6) & 3) as i16,
+            ((side >> 8) & 3) as i16,
+            ((side >> 10) & 3) as i16,
+            1,
+        ]);
+    }
+    chessdb_exec::material::MaterialBounds {
+        min,
+        max: [8, 2, 2, 2, 1, 1, 8, 2, 2, 2, 1, 1],
+        ever: [u64::MAX; 12],
+        always: [0; 12],
+    }
+}
 impl Session5<'_> {
     /// Explicit, bounded preparation under the same immutable companion
     /// contract as SI3/4. No trust in native summaries before full replay.
@@ -580,7 +603,7 @@ impl QueryPages for Session5<'_> {
                     && bits.contains(i)
                 {
                     let row = self.source.row(i).ok_or(Error::NotFound)?;
-                    if !m.may_match_bounds(&codec::reachability::material_bounds(row.material())) {
+                    if !m.may_match_bounds(&material_bounds(row.material())) {
                         return Ok(false);
                     }
                 }
@@ -1073,6 +1096,21 @@ mod tests {
         ));
     }
 
+    #[test]
+    fn certified_material_bounds_standard_start() {
+        let raw = codec::logical_writer::material(&gigachess::Board::startpos());
+        let bounds = material_bounds(raw);
+        assert_eq!(bounds.min, bounds.max);
+        let mut q = chessdb::material::MaterialCondition::default();
+        q.white.queens = Some(chessdb::material::Count::exactly(0));
+        let m = chessdb_exec::material::Material::new(&q).unwrap();
+        assert!(!m.may_match_bounds(&bounds));
+        assert!(
+            chessdb_exec::material::Material::new(&Default::default())
+                .unwrap()
+                .may_match_bounds(&bounds)
+        );
+    }
     #[test]
     fn borrowed_moves2_matches_owned_geometry_and_reuses_scratch() {
         let path = Path::new(env!("CARGO_MANIFEST_DIR"))

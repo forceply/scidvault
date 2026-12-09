@@ -211,29 +211,6 @@ impl Certified {
         self.contains(id) && !probe.permits(h.home_pawn_data())
     }
 }
-/// Conservative count envelope only, with unknown geometry represented by
-/// all possible squares and no always-occupied square. Only callers holding
-/// the separate material certificate may use this native terminal field.
-pub(crate) fn material_bounds(raw: u32) -> chessdb_exec::material::MaterialBounds {
-    let mut min = [0i16; 12];
-    for (i, shift) in [12, 0].into_iter().enumerate() {
-        let side = raw >> shift;
-        min[i * 6..i * 6 + 6].copy_from_slice(&[
-            (side & 15) as i16,
-            ((side >> 4) & 3) as i16,
-            ((side >> 6) & 3) as i16,
-            ((side >> 8) & 3) as i16,
-            ((side >> 10) & 3) as i16,
-            1,
-        ]);
-    }
-    chessdb_exec::material::MaterialBounds {
-        min,
-        max: [8, 2, 2, 2, 1, 1, 8, 2, 2, 2, 1, 1],
-        ever: [u64::MAX; 12],
-        always: [0; 12],
-    }
-}
 pub(crate) fn verify_signature(
     header: IndexRecord<'_>,
     body: &[u8],
@@ -323,17 +300,6 @@ mod tests {
                 .is_err()
         );
         assert!(!cert.contains(2));
-        let bounds = material_bounds(row.material);
-        assert_eq!(bounds.min, bounds.max);
-        let mut q = chessdb::material::MaterialCondition::default();
-        q.white.queens = Some(chessdb::material::Count::exactly(0));
-        let m = chessdb_exec::material::Material::new(&q).unwrap();
-        assert!(!m.may_match_bounds(&bounds));
-        assert!(
-            chessdb_exec::material::Material::new(&Default::default())
-                .unwrap()
-                .may_match_bounds(&bounds)
-        );
     }
 
     #[test]
