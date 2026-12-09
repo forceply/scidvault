@@ -271,6 +271,115 @@ impl DatabaseDriver for Driver {
 mod tests {
     use super::*;
     #[test]
+    fn unified_legacy_writer_fixture_and_native_session() {
+        use chessdb::{
+            metadata::{Fact, PartialDate, Score},
+            record::{
+                Annotation, Entity, Game, Header, Line, Node, Start,
+                records::{PlayableRecord, RecordAttributes},
+            },
+        };
+        struct Temp(PathBuf);
+        impl Drop for Temp {
+            fn drop(&mut self) {
+                let _ = std::fs::remove_dir_all(&self.0);
+            }
+        }
+        let temp =
+            Temp(std::env::temp_dir().join(format!("scidvault-generation-{}", std::process::id())));
+        let cancel = Cancel::default();
+        let word = gigachess::Move::quiet(gigachess::Square(12), gigachess::Square(28)).word();
+        let game = Game {
+            header: Header {
+                id: GameId(0),
+                white: Entity {
+                    id: None,
+                    name: Some("Alpha".into()),
+                },
+                black: Entity {
+                    id: None,
+                    name: Some("Beta".into()),
+                },
+                event: Entity::default(),
+                site: Entity::default(),
+                date: PartialDate {
+                    year: 2000,
+                    month: Some(2),
+                    day: Some(29),
+                },
+                white_elo: Fact::Value(2400),
+                black_elo: Fact::Missing,
+                result: Fact::Value(Score::Draw),
+                eco: None,
+                round: None,
+                tags: Default::default(),
+                mainline_plies: 1,
+            },
+            start: Start::Standard,
+            line: Line {
+                initial_comments: vec![],
+                moves: vec![Node {
+                    word,
+                    annotation: Annotation {
+                        before: vec![],
+                        after: vec![],
+                        nags: vec![],
+                    },
+                    alternatives: vec![],
+                }],
+            },
+        };
+        let record = PlayableRecord {
+            attributes: RecordAttributes::authored(&game).unwrap(),
+            game,
+        };
+        codec::logical_writer::create4(&temp.0, [Ok(&record), Ok(&record)], &cancel).unwrap();
+        let path = temp.0.join("database.si4");
+        let native = driver::Database::open(&path, Options::default().legacy).unwrap();
+        let unified = Database::open(&path, Options::default(), &cancel).unwrap();
+        let all = Query::new(query::Expr::True);
+        let reference = native
+            .read(&cancel, |s| {
+                s.read_record(GameId(0), &mut driver::Scratch::default())
+            })
+            .unwrap();
+        unified
+            .read(&cancel, |s| {
+                assert!(matches!(s, Session::Legacy(_)));
+                assert_eq!(s.query_count(&all)?, 2);
+                assert_eq!(
+                    s.browse(Eligibility::Games, &PageRequest::new(1)?)?.ids,
+                    [GameId(0)]
+                );
+                let actual = s.read_record(GameId(0), &mut Scratch::default())?;
+                // Handle-local provenance can contain snapshot identity, so
+                // compare the logical record plus portable coverage separately.
+                assert_eq!(actual.record.game, reference.record.game);
+                assert_eq!(actual.state, reference.state);
+                use chessdb::read::ProjectionCoverage;
+                assert_eq!(actual.coverage.summary(), reference.coverage.summary());
+                let target = query::ExactPosition::from_board(&gigachess::Board::startpos());
+                assert_eq!(s.opening_count(&all, &target)?, 2);
+                let mut seen = 0;
+                let catalogue = s
+                    .stream_records(Eligibility::Games, |r| {
+                        assert_eq!(r.record.game.line.moves[0].word, word);
+                        seen += 1;
+                        Ok::<(), ()>(())
+                    })
+                    .unwrap();
+                assert_eq!(seen, 2);
+                assert_eq!(catalogue.selected, 2);
+                Ok(())
+            })
+            .unwrap();
+        cancel.cancel();
+        assert!(matches!(
+            unified.read(&cancel, |_| Ok(())),
+            Err(Error::Cancelled)
+        ));
+    }
+    #[test]
     fn unified_native_read_and_cursor_identity() {
         let cancel = Cancel::default();
         let path = Path::new(env!("CARGO_MANIFEST_DIR"))

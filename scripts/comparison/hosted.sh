@@ -94,8 +94,11 @@ b = b.replace("""read::{
 assert a == b, "session benchmark workload changed"
 PYCOMPARE
     (cd "$work/session-baseline" && cargo build --release --locked --example unprepared_query_bench)
+    CARGO_TARGET_DIR="$work/session-control-target" cargo build --release --locked --manifest-path "$work/session-baseline/Cargo.toml" --example unprepared_query_bench
+    sha256sum "$work/session-baseline/target/release/examples/unprepared_query_bench" "$work/session-control-target/release/examples/unprepared_query_bench" "$root/target/release/examples/unprepared_query_bench" > evidence/unprepared-session-binaries.sha256
     python3 scripts/scale/paired_sessions.py --database "$work/corpus-$n.si4" \
       --baseline "$work/session-baseline/target/release/examples/unprepared_query_bench" \
+      --baseline-control "$work/session-control-target/release/examples/unprepared_query_bench" \
       --candidate "$root/target/release/examples/unprepared_query_bench" \
       --output "evidence/unprepared-session-paired-$n.json"
     sha256sum "$work/$n.pgn" "$work/corpus-$n".{si4,sn4,sg4} | sed "s|$work/||" > "evidence/corpus-$n.sha256"
