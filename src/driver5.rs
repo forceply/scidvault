@@ -554,7 +554,7 @@ impl QueryPages for Session5<'_> {
         }
         let plan = search::compile(query)?;
         let mut executor = search::Executor::new(&plan);
-        let mut reader = self.source.sequential(1 << 20).map_err(source_error)?;
+        let mut reader = self.source.adaptive(1 << 20).map_err(source_error)?;
         // Like the legacy family, do not construct a probe on an
         // unprepared handle. Option::zip would evaluate it eagerly.
         #[allow(clippy::manual_option_zip)]
@@ -682,7 +682,7 @@ impl Session5<'_> {
             .map(|bits| (bits, codec::reachability::Probe::new(target)));
         let selection = crate::opening::Selection::new5(query)?;
         let mut text = String::new();
-        let mut reader = self.source.sequential(1 << 20).map_err(source_error)?;
+        let mut reader = self.source.adaptive(1 << 20).map_err(source_error)?;
         let mut scratch = codec::Scratch::default();
         for i in start..self.source.len() {
             cancel.check()?;

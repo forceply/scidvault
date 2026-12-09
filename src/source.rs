@@ -343,6 +343,9 @@ pub(crate) struct BodyWindow<'a> {
     limit: usize,
     start: Option<u64>,
     bytes: Vec<u8>,
+    adaptive: bool,
+    last_end: Option<u64>,
+    dense: u8,
 }
 impl<'a> BodyWindow<'a> {
     pub fn new(member: &'a Member, limit: usize) -> Result<Self> {
@@ -354,7 +357,18 @@ impl<'a> BodyWindow<'a> {
             limit,
             start: None,
             bytes: Vec::new(),
+            adaptive: false,
+            last_end: None,
+            dense: 0,
         })
+    }
+    /// Optional SI5 policy: start with a small positional read, grow to
+    /// the configured ceiling only when actual selected bodies are close.
+    /// Fixed legacy windows and full sequential streams remain unchanged.
+    pub fn adaptive(member: &'a Member, limit: usize) -> Result<Self> {
+        let mut out = Self::new(member, limit)?;
+        out.adaptive = true;
+        Ok(out)
     }
     fn range(&mut self, offset: u64, len: usize) -> Result<std::ops::Range<usize>> {
         let end = offset
@@ -366,6 +380,29 @@ impl<'a> BodyWindow<'a> {
         if len > self.limit {
             return Err(Error::ResourceLimit);
         }
+        let read_limit = if self.adaptive {
+            if self
+                .last_end
+                .is_some_and(|last| offset >= last && offset - last <= 4096)
+            {
+                self.dense = self.dense.saturating_add(1).min(8);
+            } else {
+                self.dense = 0;
+            }
+            self.last_end = Some(end);
+            // Sparse misses read at most the selected body plus a small
+            // forward window. Dense selections recover the fixed ceiling.
+            let target = if self.dense >= 4 {
+                self.limit
+            } else if self.dense >= 2 {
+                128 << 10
+            } else {
+                4096
+            };
+            target.min(self.limit).max(len)
+        } else {
+            self.limit
+        };
         if let Some(start) = self.start
             && let Some(relative) = offset.checked_sub(start)
             && let Ok(relative) = usize::try_from(relative)
@@ -375,7 +412,7 @@ impl<'a> BodyWindow<'a> {
             return Ok(relative..end);
         }
         self.start = None;
-        let n = (self.member.len() - offset).min(self.limit as u64) as usize;
+        let n = (self.member.len() - offset).min(read_limit as u64) as usize;
         if n > self.bytes.len() {
             self.bytes
                 .try_reserve_exact(n - self.bytes.len())

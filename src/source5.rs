@@ -282,6 +282,12 @@ impl<'a> Session<'a> {
             window: BodyWindow::new(self.game, window_bytes)?,
         })
     }
+    pub fn adaptive(&self, window_bytes: usize) -> Result<Sequential<'_, 'a>> {
+        Ok(Sequential {
+            session: self,
+            window: BodyWindow::adaptive(self.game, window_bytes)?,
+        })
+    }
     /// Provisional bytes for a consumer performing complete validation in
     /// its own traversal. It must discard all provisional output on error.
     pub fn record_input<'s>(
@@ -415,10 +421,12 @@ mod tests {
         let db = Source::open(&path, Limits::default(), codec::TextEncoding::Utf8, None).unwrap();
         db.read(None, |s| {
             let mut reader = s.sequential(128 << 10)?;
+            let mut adaptive = s.adaptive(128 << 10)?;
             let mut raw = Scratch::default();
             for i in (0..s.len()).chain((0..s.len()).rev()) {
                 let input = reader.record_input(i)?;
                 let expected = s.record(i, &mut raw, None)?;
+                assert_eq!(adaptive.record_bytes(i)?, expected.body());
                 assert_eq!(input.body(), expected.body());
                 assert_eq!(input.names(), expected.names());
                 assert_eq!(input.row_view().bytes(), expected.row_view().bytes());
