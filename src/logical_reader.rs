@@ -254,12 +254,7 @@ fn project_native<const SI5: bool, R: RowFacts, N: NameFacts>(
     let mut failure = None;
     let mut initial = true;
     let mut initials = Vec::new();
-    let scan = if SI5 {
-        codec::scan_projection_cancelable::<SI5>
-    } else {
-        codec::scan_annotated_variant_cancelable::<SI5>
-    };
-    scan(
+    codec::scan_owned_projection::<SI5>(
         body,
         &mut scratch.decoder,
         chess960,

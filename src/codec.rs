@@ -878,6 +878,20 @@ pub(crate) fn scan_projection_cancelable<'a, const SI5: bool>(
         }
     }
 }
+/// Keep higher-ranked visitor monomorphization across format selection.
+pub(crate) fn scan_owned_projection<'a, const SI5: bool>(
+    bytes: &'a [u8],
+    scratch: &mut AnnotationScratch,
+    chess960: bool,
+    stop: Option<&dyn Fn() -> bool>,
+    visit: impl for<'b> FnMut(AnnotatedEvent<'a, 'b>),
+) -> Result<()> {
+    if SI5 {
+        scan_projection_cancelable::<SI5>(bytes, scratch, chess960, stop, visit)
+    } else {
+        scan_annotated_variant_cancelable::<SI5>(bytes, scratch, chess960, stop, visit)
+    }
+}
 fn scan_annotated_control<'a, const SI5: bool, const CHECK: bool, const CACHES: bool>(
     bytes: &'a [u8],
     scratch: &mut AnnotationScratch,
