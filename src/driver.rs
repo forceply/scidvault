@@ -1410,7 +1410,7 @@ mod tests {
                             .unwrap()
                             .provenance
                             .iter()
-                            .any(|p| p.payload() == b"bad\xff")
+                            .any(|p| p.bytes() == b"bad\xff")
                     );
                 }
                 records.push(r);
