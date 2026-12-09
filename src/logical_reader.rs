@@ -2,7 +2,7 @@
 //! An undecodable field or unrepresentable attachment is reported, never
 //! silently replaced by guessed text or a fabricated record.
 use crate::{
-    codec::{self, AnnotatedEvent, Event, IndexRecord, Names},
+    codec::{self, IndexRecord, Names},
     metadata_projection::{
         HeaderView, HeaderView5, NameFacts, NativeHeaderView, RowFacts, supports_rating,
     },
@@ -301,9 +301,9 @@ fn project_native<const SI5: bool, R: RowFacts, N: NameFacts>(
             let result = (|| -> Result<()> {
                 cancel.check()?;
                 match item {
-                    AnnotatedEvent::Physical { target, event } => {
+                    codec::AnnotatedProjection::Physical { target, event } => {
                         match event {
-                            Event::Tag { code, name, value } => {
+                            codec::ProjectionEvent::Tag { code, name, value } => {
                                 let key = match name {
                                     Some(n) => string(n, encoding)?,
                                     None => TAGS
@@ -328,7 +328,7 @@ fn project_native<const SI5: bool, R: RowFacts, N: NameFacts>(
                                     return Err(corrupt("duplicate SCID tag"));
                                 }
                             }
-                            Event::Start { flags, board } => {
+                            codec::ProjectionEvent::Start { flags, board } => {
                                 start = Some(
                                     if flags & 1 == 0 && *board == gigachess::Board::startpos() {
                                         Start::Standard
@@ -347,7 +347,7 @@ fn project_native<const SI5: bool, R: RowFacts, N: NameFacts>(
                                 targets = targets.checked_add(1).ok_or(Error::ResourceLimit)?;
                                 initial = true;
                             }
-                            Event::Move { word, .. } => {
+                            codec::ProjectionEvent::Move { word, .. } => {
                                 let l = lines.last_mut().ok_or_else(|| corrupt("SCID line"))?;
                                 l.moves.try_reserve(1).map_err(|_| Error::ResourceLimit)?;
                                 l.moves.push(Node {
@@ -365,7 +365,7 @@ fn project_native<const SI5: bool, R: RowFacts, N: NameFacts>(
                                 targets = targets.checked_add(1).ok_or(Error::ResourceLimit)?;
                                 initial = false;
                             }
-                            Event::VariationStart { .. } => {
+                            codec::ProjectionEvent::VariationStart { .. } => {
                                 if lines.len() > 128 {
                                     return Err(Error::ResourceLimit);
                                 }
@@ -377,7 +377,7 @@ fn project_native<const SI5: bool, R: RowFacts, N: NameFacts>(
                                 targets = targets.checked_add(1).ok_or(Error::ResourceLimit)?;
                                 initial = true;
                             }
-                            Event::VariationEnd { .. } => {
+                            codec::ProjectionEvent::VariationEnd { .. } => {
                                 let alt = lines.pop().ok_or_else(|| corrupt("SCID branch"))?;
                                 if alt.moves.is_empty() {
                                     return Err(Error::Unsupported("empty SCID variation"));
@@ -390,7 +390,7 @@ fn project_native<const SI5: bool, R: RowFacts, N: NameFacts>(
                                 initial =
                                     initials.pop().ok_or_else(|| corrupt("SCID branch stack"))?;
                             }
-                            Event::Nag(n) => {
+                            codec::ProjectionEvent::Nag(n) => {
                                 if n == 0 {
                                     return Err(corrupt("zero SCID NAG"));
                                 }
@@ -411,7 +411,7 @@ fn project_native<const SI5: bool, R: RowFacts, N: NameFacts>(
                             _ => {}
                         }
                     }
-                    AnnotatedEvent::Comment { target, bytes } => {
+                    codec::AnnotatedProjection::Comment { target, bytes } => {
                         if target.0 >= targets
                             || comments.last().is_some_and(|s| s.target >= target.0)
                         {

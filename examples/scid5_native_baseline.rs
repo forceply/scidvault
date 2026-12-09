@@ -176,10 +176,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     r.row_view().chess960(),
                     None,
                     |e| {
-                        if let codec::AnnotatedEvent::Physical { event, .. } = e {
+                        if let codec::AnnotatedProjection::Physical { event, .. } = e {
                             match event {
-                                codec::Event::Start { board, .. } => variant = board.is_chess960(),
-                                codec::Event::Move {
+                                codec::ProjectionEvent::Start { board, .. } => {
+                                    variant = board.is_chess960()
+                                }
+                                codec::ProjectionEvent::Move {
                                     word,
                                     facts,
                                     depth: 0,
