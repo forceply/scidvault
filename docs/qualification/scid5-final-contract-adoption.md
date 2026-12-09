@@ -787,3 +787,65 @@ f098d24, 5M/10M capacity, end-to-end unprepared query comparison
 against bab246f, independent SI5 fixtures explicitly dispatched.
 These are candidate freeze gates, not a qualified/frozen baseline.
 ChessDB registry release remains pending. No public export or merge.
+
+### Phase 1 closing qualification — 2026-12-09
+
+f724b6a strict 48324591099, all eight SI5 independent suites
+48324739455, six runtime platforms 48324590949, historical SI3
+48324590910, independent legacy 48324591135, metadata 48324590930
+passed. Legacy 48324591156 executed exact paired parity; changes
+vs 7fddfa3: exact count -3.47%, opening count -2.14%, stats -2.23%,
+opening first -72.40%, metadata +3.95%, exact first +88.92%.
+Writer 48324590900 exact native output and independently rebuilt
+A2: plain copy -1.918%, rich copy -0.416%, RSS -2.409/-1.941%;
+open +0.357/+1.834% (rich A/A2 -1.222%, inconclusive open tail).
+Plain writer and opening first regressions corrected; metadata
+and exact first require correction, no blanket performance waiver.
+
+218c469 metadata ablation 48324329474: event name -93.19/-93.29%,
+game date -9.80/-9.15%, event date -19.78/-4.77%, Elo +4.85/+11.74%
+(25k/rich). Name and date corrections work; repeated Elo diagnostic
+still regresses. C++ smoke 48324335395 relative 57fa222:
+25k header -0.066%, fast +0.511%, owned +0.614%, tree +0.378%;
+rich +0.562/+0.612/+0.296/+0.164%. Typed projection safety
+retained; full combined comparison required.
+
+Original 48324717869 rejected invalid baseline SHA before timing;
+48324731160 failed building a newer harness against old baseline
+without preparation methods. Corrected reruns 48337039816 (actual
+f098d24 SHA resolved via git), 48337046197 (compatible 842e870).
+Query rerun BOTH passed exact fingerprints, all ten median paired
+changes favorable on both tiers: 25k exact -3.33%, opening count
+-1.17%, stats -1.06%, first -3.48%, metadata -85.71%, exact first
+-4.61%, date -34.84%, event date -20.84%, Elo -5.02%, date opening
+-1.06%; rich -3.85/-2.37/-2.15/-0.92/-72.26/-5.06/-5.04/-12.87/
+-4.23/-2.38%. Compatible baseline differs from originally intended
+bab246f; no claim that these timings resolve the separate Elo
+diagnostic. C++ 1k/rich completed exact parity; remaining tiers active.
+1k vs original header -12.778%, fast -49.217%, owned -34.941%,
+tree -33.863%; rich -4.834/-51.616/-33.637/-27.838%.
+
+Capacity 48324724857 ALL passed exact source f724b6a. 5M matched
+8,773,974,476 canonical bytes, 333,492,964 moves, 49,452,924 comments,
+12,670,044 NAG; median open/header/scan 510.319/62.073/66,679.035ms,
+463,856 KiB peak RSS. 10M matched 17,475,918,301 bytes,
+666,619,782 moves, 96,052,629 comments, 24,479,627 NAG,
+median open/header/scan 518.822/68.467/77,430.627ms,
+923,964 KiB peak RSS. No variations on capacity corpus; rich,
+Chess960 and pathological fixtures are separate gates. Explicit
+capacity limits; no cross-run timing regression conclusion.
+
+Final correction 970dd6a (test-only correction 0704123):
+direct scalar Elo selection using existing canonical native Elo
+decoder, no name lookup or replay plan, same left-to-right
+short-circuit and Unknown semantics; shared reference per-row
+parity across five valid ranges, both sides and conjunctions.
+Legacy count-free ID pages <=64 use 128KiB window as already
+qualified for opening rows, full scan policy unchanged.
+Legacy event count hoists dictionary size and reads the specific
+native event ID via one shared accessor. No new broad optimization
+scope. Strict test on 970dd6a superseded after correcting invalid
+unbounded fixture (cancelled 48342358297); exact test-only successor
+0704123 strict 48342498276. Performance on identical production
+code: legacy comparative 48342358372, metadata 48342358111,
+query 48342366492. Pending, no acceptance claim. Phase 1 not frozen.
