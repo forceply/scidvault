@@ -18,7 +18,7 @@ on:
       suite:
         description: 'Choose established full comparison or focused C++ optimization matrix'
         type: choice
-        options: [full, cpp, cpp-smoke, query, prepared-query, parallel-query, moves2]
+        options: [full, cpp, cpp-smoke, query, prepared-query, parallel-query, moves2, material-query]
         default: full
 permissions:
   contents: read
@@ -32,7 +32,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include: ${{ fromJSON(inputs.suite == 'moves2' && '[{"tier":25000,"mode":"moves2","samples":15},{"tier":"rich","mode":"moves2","samples":15}]' || inputs.suite == 'parallel-query' && '[{"tier":25000,"mode":"parallel-query","samples":9},{"tier":"rich","mode":"parallel-query","samples":9}]' || inputs.suite == 'prepared-query' && '[{"tier":25000,"mode":"prepared-query","samples":15},{"tier":"rich","mode":"prepared-query","samples":15}]' || inputs.suite == 'query' && '[{"tier":25000,"mode":"query","samples":15},{"tier":"rich","mode":"query","samples":15}]' || inputs.suite == 'cpp-smoke'  && '[{"tier":25000,"mode":"cpp","samples":30},{"tier":"rich","mode":"cpp","samples":30}]' || inputs.suite == 'cpp' && '[{"tier":1000,"mode":"cpp","samples":30},{"tier":25000,"mode":"cpp","samples":30},{"tier":100000,"mode":"cpp","samples":30},{"tier":1000000,"mode":"cpp","samples":5},{"tier":"rich","mode":"cpp","samples":30}]' || '[{"tier":1000,"mode":"alternatives","samples":30},{"tier":25000,"mode":"alternatives","samples":30},{"tier":100000,"mode":"core","samples":30},{"tier":1000000,"mode":"core","samples":5},{"tier":"rich","mode":"core","samples":30}]') }}
+        include: ${{ fromJSON(inputs.suite == 'material-query' && '[{"tier":25000,"mode":"material-query","samples":15},{"tier":"rich","mode":"material-query","samples":15}]' || inputs.suite == 'moves2' && '[{"tier":25000,"mode":"moves2","samples":15},{"tier":"rich","mode":"moves2","samples":15}]' || inputs.suite == 'parallel-query' && '[{"tier":25000,"mode":"parallel-query","samples":9},{"tier":"rich","mode":"parallel-query","samples":9}]' || inputs.suite == 'prepared-query' && '[{"tier":25000,"mode":"prepared-query","samples":15},{"tier":"rich","mode":"prepared-query","samples":15}]' || inputs.suite == 'query' && '[{"tier":25000,"mode":"query","samples":15},{"tier":"rich","mode":"query","samples":15}]' || inputs.suite == 'cpp-smoke'  && '[{"tier":25000,"mode":"cpp","samples":30},{"tier":"rich","mode":"cpp","samples":30}]' || inputs.suite == 'cpp' && '[{"tier":1000,"mode":"cpp","samples":30},{"tier":25000,"mode":"cpp","samples":30},{"tier":100000,"mode":"cpp","samples":30},{"tier":1000000,"mode":"cpp","samples":5},{"tier":"rich","mode":"cpp","samples":30}]' || '[{"tier":1000,"mode":"alternatives","samples":30},{"tier":25000,"mode":"alternatives","samples":30},{"tier":100000,"mode":"core","samples":30},{"tier":1000000,"mode":"core","samples":5},{"tier":"rich","mode":"core","samples":30}]') }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
