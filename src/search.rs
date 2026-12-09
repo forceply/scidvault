@@ -783,6 +783,17 @@ fn native_exact_cancelable(
     if header.flags() & 8 != 0 {
         return Ok(false);
     }
+    native_exact_body(bytes, target, scratch, cancel)
+}
+
+/// Full-validation membership, shared by unprepared exact search and
+/// opening count. No continuation row is needed for membership alone.
+pub(crate) fn native_exact_body(
+    bytes: &[u8],
+    target: &ExactPosition,
+    scratch: &mut codec::Scratch,
+    cancel: Cancellation<'_>,
+) -> chessdb::query::Result<bool> {
     let mut found = false;
     codec::scan_cancelable(
         bytes,

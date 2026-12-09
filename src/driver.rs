@@ -1041,8 +1041,7 @@ impl OpeningCount for Session<'_> {
                     if certified.is_some_and(|(bits, _)| bits.contains(i)) {
                         search::native_exact_certified(body, target, &mut scratch, cancel)?
                     } else {
-                        crate::opening::first(GameId(i as u64), body, target, &mut scratch, cancel)?
-                            .is_some()
+                        search::native_exact_body(body, target, &mut scratch, cancel)?
                     }
                 }
             };

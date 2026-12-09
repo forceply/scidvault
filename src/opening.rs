@@ -87,15 +87,11 @@ fn first_impl<const CERTIFIED: bool>(
     cancel: Cancellation<'_>,
 ) -> Result<Option<chessdb::query::ExplorerRow>> {
     let mut hit = None;
-    let mut cancelled = false;
+    // The physical scanner polls at entry, every 64 bytes, and before
+    // either complete or certified-prefix success. This visitor has no
+    // external effects and publishes a row only after successful scanning.
+    // Do not dispatch a second cancellation callback for every move.
     let mut observe = |event: Event<'_, '_>| {
-        if cancelled {
-            return false;
-        }
-        if cancel.check().is_err() {
-            cancelled = true;
-            return false;
-        }
         if hit.is_some() {
             return true;
         }
@@ -139,15 +135,59 @@ fn first_impl<const CERTIFIED: bool>(
         _ => QueryError::Undecodable("SCID game"),
     })?;
     cancel.check()?;
-    if cancelled {
-        return Err(QueryError::Cancelled);
-    }
     Ok(hit)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn membership_and_continuation_agree_with_full_validation_and_cancel() {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        let positions = [
+            "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+            "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
+            "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2",
+            "rnbqkbnr/pppppppp/8/8/3P4/8/PPP1PPPP/RNBQKBNR b KQkq - 0 1",
+        ];
+        let mut scratch = codec::Scratch::default();
+        for fen in positions {
+            let target = ExactPosition::from_board(&gigachess::fen::parse_fen(fen).unwrap());
+            for body in [
+                &[0, 0, 15][..],
+                &[0, 0, 0xcf, 0xcf, 15],
+                &[0, 0, 0xcf, 13, 0xbf, 14, 0xcf, 15],
+                &[0, 0, 0xcf],
+                &[0, 0, 0xcf, 13, 0xbf, 15],
+            ] {
+                let count =
+                    search::native_exact_body(body, &target, &mut scratch, Cancellation::default());
+                let row = first(
+                    GameId(0),
+                    body,
+                    &target,
+                    &mut scratch,
+                    Cancellation::default(),
+                )
+                .map(|r| r.is_some());
+                assert_eq!(count, row, "{fen} {body:?}");
+            }
+        }
+        let target = ExactPosition::from_board(&gigachess::Board::startpos());
+        for certified in [false, true] {
+            let polls = AtomicUsize::new(0);
+            let stop = || polls.fetch_add(1, Ordering::Relaxed) >= 1;
+            let cancel = Cancellation(Some(&stop));
+            let body = &[0, 0, 0xcf, 15];
+            let result = if certified {
+                first_certified(GameId(0), body, &target, &mut scratch, cancel)
+            } else {
+                first(GameId(0), body, &target, &mut scratch, cancel)
+            };
+            assert_eq!(result, Err(QueryError::Cancelled));
+        }
+    }
+
     #[test]
     fn validated_prefix_preserves_rows_and_full_path_rejects_corruption() {
         let target = ExactPosition::from_board(&gigachess::Board::startpos());
