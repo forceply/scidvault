@@ -272,3 +272,34 @@ passed), demand-specific validated GigaChess projection 92dcd32,
 release codegen ba6196d. Paired focused C++ suite requires both target
 arms; all additional correctness/performance results pending at this
 checkpoint. Original integration baseline is preserved.
+
+### Follow-up phase 1 results and parallel research authorization
+
+Owner updated the program on 2026-12-09: separate clean-room observation
+can begin in parallel now; research remains mandatory even if phase 1
+beats both C++ targets. No unreviewed source-derived implementation
+guidance crosses into the production environment.
+
+Single-pass 48236416803 completed all tiers. Paired 1M changes:
+header -0.428%, fast-mainline -43.120%, mainline -25.350%, tree -24.772%.
+Native medians 513.102ms, 8153.977ms, 19587.092ms, 20134.251ms;
+official 392.448ms, 1587.702ms, 4304.331ms, 4600.234ms.
+Output parity passed. Different validation/materialization scope remains.
+
+Window candidate 869818e passed strict, six-platform and independent
+legacy gates. 48248759270 25k paired changes +0.344%, -5.201%,
+-2.906%, -2.792% (header, fast-mainline, mainline, tree).
+Rich +3.182%, +0.682%, +2.108%, +1.615%; do not waive mixed results.
+Release codegen ba6196d passed correctness/runtime/robustness;
+48249190728 25k -5.243%, -1.011%, -2.293%, -2.380%;
+rich -14.854%, -0.962%, -1.570%, -1.200%.
+Both C++ arms admitted in every workload.
+
+Cache-demand 92dcd32 failed compilation: higher-ranked FnMut visitor
+lost generality when choosing function items. Corrected static generic
+dispatch a455706; independent fixture run 48266801066 and focused
+paired run 48266807236 submitted; no performance claim yet.
+Sparse owned projection 2dde15b independently tests reusable sparse
+comment spans and bounded native ply-count allocation hint, preserving
+validation of actual decoded ordinals and all comment bytes. It is
+isolated from the cache-demand experiment and compared with ba6196d.

@@ -1,8 +1,9 @@
 # Owner-directed performance program — 2026-12-09
 
 The owner requires a two-stage program: exhaust applicable permissive
-ForcePly optimizations first; only then, if a gap remains, undertake
-independent clean-room research. The performance target is at least
+ForcePly optimizations in phase 1; independently begin clean-room
+observation in parallel. After phase 1, evaluate the reviewed research
+regardless of whether the C++ parity target has already been met. The performance target is at least
 parity, preferably a win, against both pinned C++ implementations.
 This is not authorization to waive any functional, legal or acceptance
 gate. All candidate work remains isolated. Public generation dispatch,
@@ -73,15 +74,24 @@ No target-beating assertion based solely on unmatched work, different
 runner, multi-worker versus single-worker, or a warmed prepared index
 versus cold unprepared reference.
 
-## Phase 2 — conditional clean-room program
+## Phase 2 — independent parallel research, later implementation
 
-Do NOT begin source-level study in the implementation room during phase 1.
-If equal-scope C++ results still show a reproducible material gap after
-phase 1, freeze the candidate, workload and gap attribution. The owner
-has requested that the clean-room procedure be designed and used if
-needed; scope each remaining gap, confirm license boundaries and record
-which material is needed. Prefer already-permissive sources or a grant
-before any independent reimplementation.
+Owner update 2026-12-09: observation/specification may begin immediately
+in a genuinely separate research room. Research is worthwhile even if
+phase 1 beats both C++ implementations. Implementation agents must not
+inspect restricted source, raw source-bearing traces, unreviewed research
+notes or research-room conversations. Do not put restricted source or
+raw notes in the shared production repo, project knowledge, or shared
+implementation filesystem. Build external comparators only on hosted
+CI or separately authorized isolated research infrastructure. The
+research agent may retain private evidence in its own isolated environment;
+only a separately reviewed, frozen fact-only handoff crosses the barrier.
+
+Freeze the phase 1 candidate before integrating research-inspired changes.
+Prioritize measured remaining gaps and independently test plausible
+additional wins even where already faster. Do not assume every upstream
+technique is suitable for the Board96/moves2 contract. Prefer verified
+permissive sources or a grant for any actual source reuse.
 
 Adapt CBVault's two-room procedure, strengthening separation for
 performance work:
