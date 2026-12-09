@@ -6,7 +6,7 @@ tier="${1:?tier}"
 mode="${2:?core, cpp or alternatives}"
 samples="${3:?sample count}"
 case "$tier" in 1000|25000|100000|1000000|rich) ;; *) exit 2;; esac
-case "$mode" in core|alternatives|cpp|query|prepared-query) ;; *) exit 2;; esac
+case "$mode" in core|alternatives|cpp|query|prepared-query|parallel-query) ;; *) exit 2;; esac
 work="$(mktemp -d "${RUNNER_TEMP:?}/si5-native-baseline.XXXXXX")"
 cleanup() {
     if [[ -d "$work/pinned" ]]; then git worktree remove --force "$work/pinned" || true; fi
@@ -39,7 +39,10 @@ target_link_libraries(scid_native_bench PRIVATE polyglot ${CMAKE_THREAD_LIBS_INI
 set_property(TARGET scid_native_bench PROPERTY INTERPROCEDURAL_OPTIMIZATION_RELEASE True)
 CMAKE
 cmake -S "$work/scid" -B "$work/build" -DCMAKE_BUILD_TYPE=Release
-if [[ "$mode" == query || "$mode" == prepared-query ]]; then
+if [[ "$mode" == parallel-query ]]; then
+    cmake --build "$work/build" --target scid --parallel 2
+    bench=scid5_parallel_bench
+elif [[ "$mode" == query || "$mode" == prepared-query ]]; then
     cmake --build "$work/build" --target scid --parallel 2
     bench=scid5_query_bench
     test -n "${SCID5_BASELINE_REVISION:-}"
@@ -96,6 +99,13 @@ if [[ "$tier" == rich ]]; then extra=(); fi
 "$root/target/release/examples/scid5_research" --owned "$db" | "$py" scripts/scid5/compare.py /dev/stdin "$work/oracle.pgn" "${extra[@]}" --owned --output evidence/owned-parity.json
 sha256sum -c "$work/before.sha256"
 rm "$work/input.pgn" "$work/oracle.pgn"
+
+if [[ "$mode" == parallel-query ]]; then
+    sha256sum "$root/target/release/examples/$bench" > evidence/parallel-binary.sha256
+    /usr/bin/time -v "$root/target/release/examples/$bench" "$db" "$samples" > evidence/parallel-query.json 2> evidence/parallel-resources.txt
+    sha256sum -c "$work/before.sha256"
+    exit 0
+fi
 
 if [[ "$mode" == query || "$mode" == prepared-query ]]; then
     query_args=()

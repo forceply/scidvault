@@ -49,7 +49,7 @@ fn physical_error(e: si5::Error) -> Error {
         si5::Error::Index | si5::Error::Range => codec::Error::InvalidIndex.into(),
     }
 }
-fn check_stop(stop: Option<&dyn Fn() -> bool>) -> Result<()> {
+fn check_stop<F: Fn() -> bool + ?Sized>(stop: Option<&F>) -> Result<()> {
     if stop.is_some_and(|stop| stop()) {
         Err(codec::Error::Cancelled.into())
     } else {
@@ -112,7 +112,7 @@ impl Source {
     /// prevent external mutation; stamp checks are not transactional locks.
     pub fn read<T>(
         &self,
-        stop: Option<&dyn Fn() -> bool>,
+        stop: Option<&(dyn Fn() -> bool + Sync)>,
         f: impl FnOnce(&Session<'_>) -> Result<T>,
     ) -> Result<T> {
         self.check()?;
@@ -140,7 +140,7 @@ pub(crate) struct Session<'a> {
     game: &'a Member,
     body_limit: usize,
     encoding: codec::TextEncoding,
-    stop: Option<&'a dyn Fn() -> bool>,
+    stop: Option<&'a (dyn Fn() -> bool + Sync)>,
 }
 #[derive(Default)]
 pub(crate) struct Scratch {

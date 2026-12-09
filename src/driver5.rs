@@ -39,6 +39,7 @@ pub(crate) struct Database5 {
     snapshot: Snapshot,
     reachability: OnceLock<codec::reachability::Certified>,
     reachability_lock: Mutex<()>,
+    parallel_lock: Mutex<()>,
 }
 
 impl Database5 {
@@ -58,6 +59,7 @@ impl Database5 {
             snapshot: new_snapshot()?,
             reachability: OnceLock::new(),
             reachability_lock: Mutex::new(()),
+            parallel_lock: Mutex::new(()),
         })
     }
 }
@@ -68,6 +70,7 @@ pub(crate) struct Session5<'a> {
     cancel: &'a Cancel,
     reachability: &'a OnceLock<codec::reachability::Certified>,
     reachability_lock: &'a Mutex<()>,
+    parallel_lock: &'a Mutex<()>,
 }
 
 #[derive(Default)]
@@ -95,6 +98,7 @@ impl DatabaseContract for Database5 {
                     cancel,
                     reachability: &self.reachability,
                     reachability_lock: &self.reachability_lock,
+                    parallel_lock: &self.parallel_lock,
                 }))
             })
             .map_err(source_error)?
@@ -163,6 +167,118 @@ impl Session5<'_> {
             .map(|bits| (bits.count(), bits.bytes()))
     }
 
+    /// Experimental exact-count parallelism only. No automatic worker
+    /// selection, no parallel count-free pages and no independent query
+    /// evaluator. All workers borrow the same immutable scoped source.
+    /// Worker count bounds windows (1 MiB each) and thread stacks;
+    /// ordinary per-record decoder scratch remains additional.
+    pub fn query_count_parallel(&self, query: &Query, workers: usize) -> Result<u64> {
+        self.cancel.check()?;
+        if !(1..=8).contains(&workers) {
+            return Err(Error::Invalid("parallel worker count must be 1..8".into()));
+        }
+        if workers == 1 || self.source.len() < 2 {
+            return self.query_count(query);
+        }
+        let query = query.clone().with_sort(Sort::Id);
+        query::validate_capabilities(&query, &self.capabilities())?;
+        PageRequest::count_only().validated_boundary(self.snapshot, &query, None)?;
+        let plan = search::compile(&query)?;
+        // Cheap metadata paths and prepared exact searches already have
+        // dedicated serial accelerators. Do not bypass those fast paths.
+        if !plan.needs_body() || self.reachability.get().is_some() && plan.exact_target().is_some()
+        {
+            return self.query_count(&query);
+        }
+        let _guard = self.parallel_lock.try_lock().map_err(|e| match e {
+            TryLockError::WouldBlock => Error::Busy,
+            TryLockError::Poisoned(_) => Error::Internal("parallel admission lock".into()),
+        })?;
+        let workers = workers.min(self.source.len());
+        let chunk = self.source.len().div_ceil(workers);
+        let stopped = || self.cancel.check().is_err();
+        let cancel = Cancellation(Some(&stopped));
+        let plan = &plan;
+        std::thread::scope(|scope| -> Result<u64> {
+            let mut handles = Vec::new();
+            handles
+                .try_reserve_exact(workers)
+                .map_err(|_| Error::ResourceLimit)?;
+            let mut spawn_error = None;
+            for start in (0..self.source.len()).step_by(chunk) {
+                let end = start.saturating_add(chunk).min(self.source.len());
+                match std::thread::Builder::new()
+                    .stack_size(2 << 20)
+                    .spawn_scoped(scope, move || -> Result<u64> {
+                        let mut reader = self.source.sequential(1 << 20).map_err(source_error)?;
+                        let mut executor = search::Executor::new(plan);
+                        let mut count = 0u64;
+                        for i in start..end {
+                            cancel.check()?;
+                            count += u64::from(self.native_membership(
+                                i,
+                                &mut reader,
+                                &mut executor,
+                                cancel,
+                            )?);
+                        }
+                        cancel.check()?;
+                        Ok(count)
+                    }) {
+                    Ok(handle) => handles.push(handle),
+                    Err(e) => {
+                        spawn_error = Some(Error::Unavailable(e.to_string()));
+                        break;
+                    }
+                }
+            }
+            // Always join every worker. Ordered range results preserve the
+            // first data error in record order, not whichever worker wins.
+            let mut total = Ok(0u64);
+            for handle in handles {
+                let result = handle.join().unwrap_or_else(|_| {
+                    Err(Error::Internal("parallel replay worker panicked".into()))
+                });
+                if total.is_ok() {
+                    total = total.and_then(|n| {
+                        result.and_then(|m| n.checked_add(m).ok_or(Error::ResourceLimit))
+                    });
+                }
+            }
+            self.cancel.check()?;
+            if let Some(e) = spawn_error {
+                return Err(e);
+            }
+            total
+        })
+    }
+    fn native_membership(
+        &self,
+        i: usize,
+        reader: &mut source5::Sequential<'_, '_>,
+        executor: &mut search::Executor<'_>,
+        cancel: Cancellation<'_>,
+    ) -> Result<bool> {
+        let id = GameId(i as u64);
+        let view = self.header(id)?;
+        let mut error = None;
+        let result = executor.evaluate5(
+            id,
+            &view,
+            self.source.encoding(),
+            || {
+                reader.record_bytes(i).map_err(|e| {
+                    error = Some(e);
+                    QueryError::Backend("SCID5 body read")
+                })
+            },
+            cancel,
+        );
+        if let Some(e) = error {
+            return Err(source_error(e));
+        }
+        Ok(result?.0)
+    }
     fn slot(&self, id: GameId) -> Result<usize> {
         let i = usize::try_from(id.0).map_err(|_| Error::NotFound)?;
         if i >= self.source.len() {
@@ -375,9 +491,8 @@ impl QueryPages for Session5<'_> {
             self.source.len(),
             cancel,
             |i| {
-                let id = GameId(i as u64);
-                let view = self.header(id)?;
                 if let Some((bits, probe)) = certified {
+                    let view = self.header(GameId(i as u64))?;
                     if let Some(yes) = bits.membership(i, view.row(), probe) {
                         return Ok(yes);
                     }
@@ -395,23 +510,7 @@ impl QueryPages for Session5<'_> {
                         )?);
                     }
                 }
-                let mut error = None;
-                let result = executor.evaluate5(
-                    id,
-                    &view,
-                    self.source.encoding(),
-                    || {
-                        reader.record_bytes(i).map_err(|e| {
-                            error = Some(e);
-                            QueryError::Backend("SCID5 body read")
-                        })
-                    },
-                    cancel,
-                );
-                if let Some(e) = error {
-                    return Err(source_error(e));
-                }
-                Ok(result?.0)
+                self.native_membership(i, &mut reader, &mut executor, cancel)
             },
             |i, sort| Ok(sort.key(GameId(i as u64), &self.header(GameId(i as u64))?)?),
         )
@@ -1009,6 +1108,27 @@ mod tests {
                         *hits
                     );
                 }
+            }
+            for scope in [VariationScope::Mainline, VariationScope::AllVariations] {
+                let q = Query::new(Expr::atom(RecordAtom::Exists(PositionSearch::new(
+                    Expr::atom(BoardAtom::Exact(target.clone())),
+                    Window::new(1, u16::MAX, 1, MoveNumbering::Relative, scope)?,
+                )?)));
+                let expected = s.query_count(&q)?;
+                for workers in [1, 2, 4, 8] {
+                    assert_eq!(s.query_count_parallel(&q, workers)?, expected);
+                }
+                assert!(matches!(
+                    s.query_count_parallel(&q, 0),
+                    Err(Error::Invalid(_))
+                ));
+                assert!(matches!(
+                    s.query_count_parallel(&q, 9),
+                    Err(Error::Invalid(_))
+                ));
+                let guard = s.parallel_lock.lock().unwrap();
+                assert_eq!(s.query_count_parallel(&q, 2), Err(Error::Busy));
+                drop(guard);
             }
             assert_eq!(s.reachability_info(), None);
             assert_eq!(s.prepare_reachability(0), Err(Error::ResourceLimit));
