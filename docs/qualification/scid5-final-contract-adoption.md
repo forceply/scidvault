@@ -354,3 +354,57 @@ Two independent follow-ups fork bf9000a:
 Owner has launched the separate observation agent. No restricted source,
 unreviewed research output or implementation suggestions from that room
 have been accessed by this phase-one implementation work.
+
+### Phase 1 continuation — consolidated and query qualification
+
+Consolidated bf9000a passed strict, independent SI5 fixtures (all 8),
+runtime (all 6), legacy independent conformance, historical SI3,
+metadata and robustness. Focused paired C++ 48291562326: 1k, 25k and
+rich completed, 100k/1M active at this checkpoint. Both C++ comparators
+admitted, exact physical/owned/sink parity. Paired deltas in percent
+(negative is faster, relative to single-pass 746091a):
+
+| Tier | Header | Fast-mainline | Owned mainline | Tree |
+| --- | ---: | ---: | ---: | ---: |
+| 1k | -4.792 | -10.835 | -17.030 | -16.876 |
+| 25k | -12.724 | -9.271 | -15.098 | -15.496 |
+| rich | -6.544 | -7.695 | -9.820 | -8.651 |
+
+4e5a592 variation-state ablation passed all eight fixtures and both
+paired tiers 48291656599. 25k header +0.198%, fast -6.674%,
+owned -2.687%, tree -2.508%; rich +0.070%, -2.642%, -1.509%,
+-1.905%. Rich owned change is close to A/A2 control (-1.332%);
+not an independent strong win in that workload. Header changes
+are small. No aggregate regression waiver.
+
+bab246f metadata/query experiment passed strict, runtime, independent
+legacy conformance, metadata and historical SI3. All ten query
+workloads matched output fingerprints on both corpora (48292280045).
+25k paired deltas: game date -82.502%, event date -88.053%, Elo
+-46.255%, event text -19.017%, exact count +0.450%, opening count
++0.635%, stats +1.101%, opening first -1.150%, exact first -2.316%,
+date-filtered opening count +0.582%. Small positive changes require
+regression attribution, not an unconditional adoption decision.
+Rich metadata/date/rating improvements reproduced, board query
+medians slightly improved. These are Rust-to-Rust query measurements,
+not claims of C++ query parity.
+
+4afb990 transfers exact membership, Elo specialization and shared
+material-transition specialization to SI5. Retains full physical scan
+for unprepared exact membership and full shared fallback. Strict
+48297822382 passed. Paired query suite 48297821698 rich job passed,
+25k active. Material-specific independent workloads remain necessary.
+
+Reachability experiment 198ab0e shares the legacy one-bit native
+summary verifier and prefix traversal via static format specialization.
+Only explicit preparation can enable pruning/early stop. Requires full
+physical replay of active records, validated standard starting position
+and actual matching pawn summary. Noncertified/custom/variant/mismatched
+records retain full replay, errors and cancellation fail preparation.
+No change to default unprepared query contract. Initial lint failure
+48298199840 was manual_option_zip; lazy probe construction is deliberate
+and matches the qualified legacy implementation. Corrected 198ab0e
+uses the same documented lint exception. Prepared-query diagnostic
+48298395490 uses same frozen f27c2ba code in A/A2/B, only B requests
+preparation, records preparation latency and retained bytes separately.
+Pending correctness and performance; no acceleration claim yet.
