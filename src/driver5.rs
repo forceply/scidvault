@@ -1189,7 +1189,7 @@ mod tests {
         let db = open(&path, &cancel).unwrap();
         db.read(&cancel, |s| {
             for (min, max) in [
-                (None, None),
+                (Some(0), None),
                 (Some(0), Some(0)),
                 (Some(1800), Some(2400)),
                 (Some(3000), None),
