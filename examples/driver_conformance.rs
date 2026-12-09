@@ -1,40 +1,4 @@
 //! Independent owned-record / scoped explorer diagnostic.
-#[allow(dead_code)]
-#[path = "../src/annotations.rs"]
-mod annotations;
-#[allow(dead_code)]
-#[path = "../src/codec.rs"]
-mod codec;
-#[allow(dead_code)]
-#[path = "../src/driver.rs"]
-mod driver;
-#[allow(dead_code)]
-#[path = "../src/logical_reader.rs"]
-mod logical_reader;
-#[allow(dead_code)]
-#[path = "../src/metadata_projection.rs"]
-mod metadata_projection;
-#[allow(dead_code)]
-#[path = "../src/native_pages.rs"]
-mod native_pages;
-#[allow(dead_code)]
-#[path = "../src/opening.rs"]
-mod opening;
-#[allow(dead_code)]
-#[path = "../src/postings.rs"]
-mod postings;
-#[allow(dead_code)]
-#[path = "../src/ranking.rs"]
-mod ranking;
-#[allow(dead_code)]
-#[path = "../src/search.rs"]
-mod search;
-#[allow(dead_code)]
-#[path = "../src/source.rs"]
-mod source;
-#[allow(dead_code)]
-#[path = "../src/tree.rs"]
-mod tree;
 use chessdb::{
     query::{Eligibility, ExactPosition, Expr, PageRequest, Query},
     read::{
@@ -46,6 +10,7 @@ use gigachess::{
     Board, Move,
     move_event::{MoveAction, MoveEvent},
 };
+use scidvault::{Database, Limits, TextEncoding};
 use std::{
     io::{self, BufWriter, Write},
     path::PathBuf,
@@ -111,14 +76,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mode = args.next().ok_or("mode")?;
     let path = PathBuf::from(args.next().ok_or("index")?);
     let encoding = match args.next().as_deref().and_then(std::ffi::OsStr::to_str) {
-        None | Some("utf8") => codec::TextEncoding::Utf8,
-        Some("latin1") => codec::TextEncoding::Latin1,
-        Some("windows1252") => codec::TextEncoding::Windows1252,
+        None | Some("utf8") => TextEncoding::Utf8,
+        Some("latin1") => TextEncoding::Latin1,
+        Some("windows1252") => TextEncoding::Windows1252,
         _ => return Err("encoding".into()),
     };
-    let db = driver::Database::open_encoded(
+    let db = Database::open_encoded(
         &path,
-        source::Limits {
+        Limits {
             index_bytes: 512 << 20,
             name_bytes: 512 << 20,
         },

@@ -233,7 +233,8 @@ impl<'a> IndexRecord<'a> {
 /// Explicit database-wide encoding. No heuristic fallback: a byte sequence
 /// valid in two encodings can still denote different text.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub(crate) enum TextEncoding {
+#[non_exhaustive]
+pub enum TextEncoding {
     #[default]
     Utf8,
     Latin1,
@@ -415,10 +416,10 @@ impl Names {
         self.decode_name(kind, id, self.get(kind, id)?)
     }
     pub fn decode_name<'a>(&'a self, kind: usize, id: u32, raw: &'a [u8]) -> Option<&'a str> {
+        let names = self.decoded.get(kind)?;
         if self.encoding == TextEncoding::Utf8 || raw.is_ascii() {
             return std::str::from_utf8(raw).ok();
         }
-        let names = &self.decoded[kind];
         let i = names.binary_search_by_key(&id, |x| x.0).ok()?;
         Some(names[i].1.as_str())
     }

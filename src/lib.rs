@@ -1,4 +1,4 @@
-//! Native SCID driver under development.
+//! Native SCID 3/4 reader, public API candidate under qualification.
 //!
 //! No supported format or public driver capabilities are declared until
 //! independent qualification and complete logical coverage are established.
@@ -44,3 +44,11 @@ mod scid5_research;
 
 #[allow(dead_code)]
 mod ranking;
+
+// The candidate facade exposes logical ChessDB capabilities, not physical
+// codec modules. Publication remains disabled pending qualification.
+pub use chessdb;
+pub use codec::TextEncoding;
+pub use driver::{Database, Driver, Scratch, Session};
+pub use logical_reader::Coverage;
+pub use source::Limits;

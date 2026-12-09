@@ -49,7 +49,7 @@ fn source_error(e: source::Error) -> Error {
         source::Error::Codec(e) => Error::Corrupt(e.to_string()),
     }
 }
-pub(crate) struct Database {
+pub struct Database {
     source: source::Source,
     snapshot: Snapshot,
     accelerator: OnceLock<Accelerator>,
@@ -93,7 +93,7 @@ impl Database {
         })
     }
 }
-pub(crate) struct Session<'a> {
+pub struct Session<'a> {
     source: &'a source::Session<'a>,
     snapshot: Snapshot,
     cancel: &'a Cancel,
@@ -105,7 +105,7 @@ pub(crate) struct Session<'a> {
     parallel_lock: &'a Mutex<()>,
 }
 #[derive(Default)]
-pub(crate) struct Scratch {
+pub struct Scratch {
     raw: source::Scratch,
     projection: logical_reader::Scratch,
 }
@@ -841,7 +841,7 @@ impl QueryWitnesses for Session<'_> {
     }
 }
 
-pub(crate) struct Driver;
+pub struct Driver;
 impl DatabaseDriver for Driver {
     type Source = std::path::PathBuf;
     type Options = source::Limits;

@@ -50,7 +50,7 @@ impl std::error::Error for Error {
 type Result<T> = std::result::Result<T, Error>;
 
 #[derive(Clone, Copy)]
-pub(crate) struct Limits {
+pub struct Limits {
     pub index_bytes: usize,
     pub name_bytes: usize,
 }

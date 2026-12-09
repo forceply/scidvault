@@ -52,7 +52,7 @@ fn string(raw: &[u8], encoding: codec::TextEncoding) -> Result<String> {
         .ok_or(Error::Unsupported("SCID legacy text encoding"))
 }
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub(crate) struct Coverage {
+pub struct Coverage {
     text: u64,
     symbols: u64,
 }
