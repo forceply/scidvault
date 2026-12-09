@@ -459,8 +459,8 @@ impl<'a> Executor<'a> {
     }
 
     /// SI5 uses the same shared replay/annotation state, with the native
-    /// variant bit and a statically specialized physical decoder. Legacy
-    /// SI3/4-only reachability/date/material fast paths are not reused here.
+    /// variant bit and statically specialized physical decoder. The
+    /// same checked query-shape specializations retain shared fallback.
     pub fn evaluate5<'b>(
         &mut self,
         id: GameId,
@@ -921,10 +921,20 @@ pub(crate) fn native_exact_certified(
     scratch: &mut codec::Scratch,
     cancel: Cancellation<'_>,
 ) -> chessdb::query::Result<bool> {
+    native_exact_certified_variant::<false>(bytes, false, target, scratch, cancel)
+}
+pub(crate) fn native_exact_certified_variant<const SI5: bool>(
+    bytes: &[u8],
+    chess960: bool,
+    target: &ExactPosition,
+    scratch: &mut codec::Scratch,
+    cancel: Cancellation<'_>,
+) -> chessdb::query::Result<bool> {
     let mut found = false;
-    codec::scan_validated_prefix(
+    codec::scan_validated_prefix_variant::<SI5>(
         bytes,
         scratch,
+        chess960,
         cancel.0.map(|f| f as &dyn Fn() -> bool),
         |event| {
             match event {

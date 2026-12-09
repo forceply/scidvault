@@ -1062,11 +1062,21 @@ pub(crate) fn scan_validated_prefix<'a>(
     stop: Option<&dyn Fn() -> bool>,
     visit: impl for<'b> FnMut(Event<'a, 'b>) -> bool,
 ) -> Result<()> {
+    scan_validated_prefix_variant::<false>(bytes, scratch, false, stop, visit)
+}
+pub(crate) fn scan_validated_prefix_variant<'a, const SI5: bool>(
+    bytes: &'a [u8],
+    scratch: &mut Scratch,
+    chess960: bool,
+    stop: Option<&dyn Fn() -> bool>,
+    visit: impl for<'b> FnMut(Event<'a, 'b>) -> bool,
+) -> Result<()> {
     match stop {
-        Some(stop) => scan_control::<false, true, true, true>(bytes, scratch, false, stop, visit),
-        None => scan_control::<false, false, true, true>(bytes, scratch, false, &|| false, visit),
+        Some(stop) => scan_control::<SI5, true, true, true>(bytes, scratch, chess960, stop, visit),
+        None => scan_control::<SI5, false, true, true>(bytes, scratch, chess960, &|| false, visit),
     }
 }
+
 fn scan_control<'a, const SI5: bool, const CHECK: bool, const PREFIX: bool, const CACHES: bool>(
     bytes: &'a [u8],
     scratch: &mut Scratch,

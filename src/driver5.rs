@@ -26,13 +26,19 @@ use chessdb::{
     },
     record::{Cancel, Error},
 };
-use std::{num::NonZeroUsize, path::Path};
+use std::{
+    num::NonZeroUsize,
+    path::Path,
+    sync::{Mutex, OnceLock, TryLockError},
+};
 
 type Result<T> = std::result::Result<T, Error>;
 
 pub(crate) struct Database5 {
     source: source5::Source,
     snapshot: Snapshot,
+    reachability: OnceLock<codec::reachability::Certified>,
+    reachability_lock: Mutex<()>,
 }
 
 impl Database5 {
@@ -50,6 +56,8 @@ impl Database5 {
         Ok(Self {
             source,
             snapshot: new_snapshot()?,
+            reachability: OnceLock::new(),
+            reachability_lock: Mutex::new(()),
         })
     }
 }
@@ -58,6 +66,8 @@ pub(crate) struct Session5<'a> {
     source: &'a source5::Session<'a>,
     snapshot: Snapshot,
     cancel: &'a Cancel,
+    reachability: &'a OnceLock<codec::reachability::Certified>,
+    reachability_lock: &'a Mutex<()>,
 }
 
 #[derive(Default)]
@@ -83,6 +93,8 @@ impl DatabaseContract for Database5 {
                     source: native,
                     snapshot: self.snapshot,
                     cancel,
+                    reachability: &self.reachability,
+                    reachability_lock: &self.reachability_lock,
                 }))
             })
             .map_err(source_error)?
@@ -104,6 +116,53 @@ const PROFILES: [SupportedProfile; 11] = [
 ];
 
 impl Session5<'_> {
+    /// Explicit, bounded preparation under the same immutable companion
+    /// contract as SI3/4. No trust in native summaries before full replay.
+    pub fn prepare_reachability(&self, max_bytes: usize) -> Result<()> {
+        self.cancel.check()?;
+        let fits = |bits: &codec::reachability::Certified| {
+            if bits.bytes() <= max_bytes {
+                Ok(())
+            } else {
+                Err(Error::ResourceLimit)
+            }
+        };
+        if let Some(bits) = self.reachability.get() {
+            return fits(bits);
+        }
+        let _guard = self.reachability_lock.try_lock().map_err(|e| match e {
+            TryLockError::WouldBlock => Error::Busy,
+            TryLockError::Poisoned(_) => Error::Internal("reachability preparation lock".into()),
+        })?;
+        if let Some(bits) = self.reachability.get() {
+            return fits(bits);
+        }
+        let mut bits = codec::reachability::Certified::new(self.source.len(), max_bytes)
+            .map_err(|e| source_error(e.into()))?;
+        let mut reader = self.source.sequential(1 << 20).map_err(source_error)?;
+        let mut scratch = codec::Scratch::default();
+        let stop = || self.cancel.check().is_err();
+        for i in 0..self.source.len() {
+            self.cancel.check()?;
+            let row = self.source.row(i).ok_or(Error::NotFound)?;
+            if row.flags() & 8 != 0 {
+                continue;
+            }
+            let body = reader.record_bytes(i).map_err(source_error)?;
+            bits.verify_variant::<true>(i, row, body, row.chess960(), &mut scratch, Some(&stop))
+                .map_err(|e| source_error(e.into()))?;
+        }
+        self.cancel.check()?;
+        self.reachability
+            .set(bits)
+            .map_err(|_| Error::Internal("reachability already initialized".into()))
+    }
+    pub fn reachability_info(&self) -> Option<(usize, usize)> {
+        self.reachability
+            .get()
+            .map(|bits| (bits.count(), bits.bytes()))
+    }
+
     fn slot(&self, id: GameId) -> Result<usize> {
         let i = usize::try_from(id.0).map_err(|_| Error::NotFound)?;
         if i >= self.source.len() {
@@ -301,6 +360,11 @@ impl QueryPages for Session5<'_> {
         let plan = search::compile(query)?;
         let mut executor = search::Executor::new(&plan);
         let mut reader = self.source.sequential(1 << 20).map_err(source_error)?;
+        let certified = self
+            .reachability
+            .get()
+            .and_then(|bits| plan.exact_probe().map(|probe| (bits, probe)));
+        let mut prefix = codec::Scratch::default();
         ordered_page(
             self.snapshot,
             query,
@@ -310,6 +374,24 @@ impl QueryPages for Session5<'_> {
             |i| {
                 let id = GameId(i as u64);
                 let view = self.header(id)?;
+                if let Some((bits, probe)) = certified {
+                    if let Some(yes) = bits.membership(i, view.row(), probe) {
+                        return Ok(yes);
+                    }
+                    if bits.contains(i) {
+                        let target = plan
+                            .exact_target()
+                            .ok_or_else(|| Error::Internal("certified exact plan".into()))?;
+                        let body = reader.record_bytes(i).map_err(source_error)?;
+                        return Ok(search::native_exact_certified_variant::<true>(
+                            body,
+                            view.row().chess960(),
+                            target,
+                            &mut prefix,
+                            cancel,
+                        )?);
+                    }
+                }
                 let mut error = None;
                 let result = executor.evaluate5(
                     id,
@@ -395,6 +477,10 @@ impl Session5<'_> {
         let stopped = || self.cancel.check().is_err();
         let cancel = Cancellation(Some(&stopped));
         cancel.check()?;
+        let certified = self
+            .reachability
+            .get()
+            .map(|bits| (bits, codec::reachability::Probe::new(target)));
         let selection = crate::opening::Selection::new5(query)?;
         let mut text = String::new();
         let mut reader = self.source.sequential(1 << 20).map_err(source_error)?;
@@ -406,15 +492,31 @@ impl Session5<'_> {
             if !selection.accepts5(&header, &mut text)? {
                 continue;
             }
+            if certified.is_some_and(|(bits, probe)| bits.excludes(i, header.row(), probe)) {
+                continue;
+            }
             let body = reader.record_bytes(i).map_err(source_error)?;
-            if let Some(row) = crate::opening::first5(
-                id,
-                body,
-                header.row().chess960(),
-                target,
-                &mut scratch,
-                cancel,
-            )? && !visit(row, header)?
+            let row = if certified.is_some_and(|(bits, _)| bits.contains(i)) {
+                crate::opening::first_certified5(
+                    id,
+                    body,
+                    header.row().chess960(),
+                    target,
+                    &mut scratch,
+                    cancel,
+                )?
+            } else {
+                crate::opening::first5(
+                    id,
+                    body,
+                    header.row().chess960(),
+                    target,
+                    &mut scratch,
+                    cancel,
+                )?
+            };
+            if let Some(row) = row
+                && !visit(row, header)?
             {
                 break;
             }
@@ -905,6 +1007,23 @@ mod tests {
                     );
                 }
             }
+            assert_eq!(s.reachability_info(), None);
+            assert_eq!(s.prepare_reachability(0), Err(Error::ResourceLimit));
+            assert_eq!(s.reachability_info(), None);
+            s.prepare_reachability(16)?;
+            let (certified, bytes) = s.reachability_info().unwrap();
+            assert!(certified <= 112 && bytes <= 16);
+            let q = Query::new(Expr::atom(RecordAtom::Exists(PositionSearch::new(
+                Expr::atom(BoardAtom::Exact(target.clone())),
+                Window::new(
+                    1,
+                    u16::MAX,
+                    1,
+                    MoveNumbering::Relative,
+                    VariationScope::Mainline,
+                )?,
+            )?)));
+            assert_eq!(s.query_count(&q)?, expected.len() as u64);
             let selection = Query::new(Expr::True);
             let expected_rows = expected
                 .iter()

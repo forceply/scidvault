@@ -106,6 +106,16 @@ pub(crate) fn first5(
 ) -> Result<Option<chessdb::query::ExplorerRow>> {
     first_impl::<false, true>(id, body, chess960, target, scratch, cancel)
 }
+pub(crate) fn first_certified5(
+    id: GameId,
+    body: &[u8],
+    chess960: bool,
+    target: &ExactPosition,
+    scratch: &mut codec::Scratch,
+    cancel: Cancellation<'_>,
+) -> Result<Option<chessdb::query::ExplorerRow>> {
+    first_impl::<true, true>(id, body, chess960, target, scratch, cancel)
+}
 fn first_impl<const CERTIFIED: bool, const SI5: bool>(
     id: GameId,
     body: &[u8],
@@ -154,7 +164,7 @@ fn first_impl<const CERTIFIED: bool, const SI5: bool>(
     };
     let stop = cancel.0.map(|f| f as &dyn Fn() -> bool);
     let decoded = if CERTIFIED {
-        codec::scan_validated_prefix(body, scratch, stop, observe)
+        codec::scan_validated_prefix_variant::<SI5>(body, scratch, chess960, stop, observe)
     } else {
         codec::scan_variant_cancelable::<SI5>(body, scratch, chess960, stop, |event| {
             observe(event);

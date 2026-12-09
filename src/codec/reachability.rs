@@ -1,9 +1,29 @@
 //! One-bit certification of native home-pawn summaries. No trust in raw
 //! index data before complete physical validation against the actual body.
-use super::{Event, IndexRecord, Scratch, scan_cancelable};
+use super::{Event, IndexRecord, Scratch, scan_variant_cancelable, si5};
 use chessdb::query::ExactPosition;
 use gigachess::{Board, Color, Role};
 
+pub(crate) trait SummaryRow: Copy {
+    fn flags(self) -> u32;
+    fn home_pawn_data(self) -> [u8; 9];
+}
+impl SummaryRow for IndexRecord<'_> {
+    fn flags(self) -> u32 {
+        self.flags()
+    }
+    fn home_pawn_data(self) -> [u8; 9] {
+        self.home_pawn_data()
+    }
+}
+impl SummaryRow for si5::RowView<'_> {
+    fn flags(self) -> u32 {
+        self.flags()
+    }
+    fn home_pawn_data(self) -> [u8; 9] {
+        self.home_pawn_data()
+    }
+}
 fn mask(board: &Board) -> u16 {
     let white = (board.piece_bb(Color::White, Role::Pawn) >> 8) as u8;
     let black = (board.piece_bb(Color::Black, Role::Pawn) >> 48) as u8;
@@ -85,7 +105,18 @@ impl Certified {
         scratch: &mut Scratch,
         stop: Option<&dyn Fn() -> bool>,
     ) -> super::Result<()> {
-        if verify_signature(header, body, scratch, stop)? {
+        self.verify_variant::<false>(id, header, body, false, scratch, stop)
+    }
+    pub fn verify_variant<const SI5: bool>(
+        &mut self,
+        id: usize,
+        header: impl SummaryRow,
+        body: &[u8],
+        chess960: bool,
+        scratch: &mut Scratch,
+        stop: Option<&dyn Fn() -> bool>,
+    ) -> super::Result<()> {
+        if verify_signature_variant::<SI5>(header, body, chess960, scratch, stop)? {
             let bit = 1u64 << (id % 64);
             let word = self
                 .bits
@@ -107,7 +138,7 @@ impl Certified {
         self.count = self.bits.iter().map(|w| w.count_ones() as usize).sum();
     }
     // Only exact unbounded mainline membership may use the positive proof.
-    pub fn membership(&self, id: usize, h: IndexRecord<'_>, probe: Probe) -> Option<bool> {
+    pub fn membership(&self, id: usize, h: impl SummaryRow, probe: Probe) -> Option<bool> {
         if !self.contains(id) {
             return None;
         }
@@ -119,7 +150,7 @@ impl Certified {
         }
         None
     }
-    pub fn excludes(&self, id: usize, h: IndexRecord<'_>, probe: Probe) -> bool {
+    pub fn excludes(&self, id: usize, h: impl SummaryRow, probe: Probe) -> bool {
         self.contains(id) && !probe.permits(h.home_pawn_data())
     }
 }
@@ -129,14 +160,23 @@ pub(crate) fn verify_signature(
     scratch: &mut Scratch,
     stop: Option<&dyn Fn() -> bool>,
 ) -> super::Result<bool> {
+    verify_signature_variant::<false>(header, body, false, scratch, stop)
+}
+fn verify_signature_variant<const SI5: bool>(
+    header: impl SummaryRow,
+    body: &[u8],
+    chess960: bool,
+    scratch: &mut Scratch,
+    stop: Option<&dyn Fn() -> bool>,
+) -> super::Result<bool> {
     if header.flags() & 8 != 0 {
         return Ok(false);
     }
     let mut valid = false;
     let mut previous = 0xffffu16;
     let mut summary = [0u8; 9];
-    scan_cancelable(body, scratch, stop, |event| match event {
-        Event::Start { board, .. } => valid = *board == Board::startpos(),
+    scan_variant_cancelable::<SI5>(body, scratch, chess960, stop, |event| match event {
+        Event::Start { board, .. } => valid = !board.is_chess960() && *board == Board::startpos(),
         Event::Move {
             board, depth: 0, ..
         } if valid => {
