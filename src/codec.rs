@@ -686,7 +686,7 @@ fn square(n: i32) -> Result<Square> {
         Err(Error::InvalidMove)
     }
 }
-fn rook_target(from: Square, code: u8) -> Square {
+const fn rook_target(from: Square, code: u8) -> Square {
     if code >= 8 {
         Square::from_coords(from.file(), code - 8)
     } else {
@@ -695,7 +695,129 @@ fn rook_target(from: Square, code: u8) -> Square {
 }
 // The physical opcode geometry follows Brett. Canonical moves2 creation
 // and rule checking use GigaChess, without generating the full legal list.
+// Fixed geometry only. The seven lanes are the six roles and black
+// pawn geometry; queen extensions, null and castling remain stateful.
+// A table word never certifies legality or a valid physical slot.
+const INVALID_GEOMETRY: u16 = u16::MAX;
+
+const fn ordinary_geometry(lane: usize, from: Square, code: u8) -> u16 {
+    let f = from.0 as i32;
+    let mut promotion = None;
+    let to = match lane {
+        0 | 6 => {
+            const DIFF: [i32; 16] = [7, 8, 9, 7, 8, 9, 7, 8, 9, 7, 8, 9, 7, 8, 9, 16];
+            promotion = match code {
+                3..=5 => Some(Role::Queen),
+                6..=8 => Some(Role::Rook),
+                9..=11 => Some(Role::Bishop),
+                12..=14 => Some(Role::Knight),
+                _ => None,
+            };
+            f + DIFF[code as usize] * if lane == 0 { 1 } else { -1 }
+        }
+        1 => {
+            const DIFF: [i32; 9] = [0, -17, -15, -10, -6, 6, 10, 15, 17];
+            if code == 0 || code > 8 {
+                return INVALID_GEOMETRY;
+            }
+            f + DIFF[code as usize]
+        }
+        2 => {
+            let d = (code & 7) as i32 - from.file() as i32;
+            f + if code >= 8 { -7 * d } else { 9 * d }
+        }
+        3 | 4 => {
+            if lane == 4 && code == from.file() {
+                return INVALID_GEOMETRY;
+            }
+            rook_target(from, code).0 as i32
+        }
+        5 => {
+            const DIFF: [i32; 9] = [0, -9, -8, -7, -1, 1, 7, 8, 9];
+            if code == 0 || code > 8 {
+                return INVALID_GEOMETRY;
+            }
+            f + DIFF[code as usize]
+        }
+        _ => return INVALID_GEOMETRY,
+    };
+    if to < 0 || to >= 64 || f == to {
+        return INVALID_GEOMETRY;
+    }
+    Move::new(from, Square(to as u8), promotion).word()
+}
+
+const fn geometry_table() -> [[[u16; 16]; 64]; 7] {
+    let mut table = [[[INVALID_GEOMETRY; 16]; 64]; 7];
+    let mut lane = 0;
+    while lane < 7 {
+        let mut from = 0;
+        while from < 64 {
+            let mut code = 0;
+            while code < 16 {
+                table[lane][from][code] = ordinary_geometry(lane, Square(from as u8), code as u8);
+                code += 1;
+            }
+            from += 1;
+        }
+        lane += 1;
+    }
+    table
+}
+static ORDINARY_GEOMETRY: [[[u16; 16]; 64]; 7] = geometry_table();
+
 fn decode_move(b: &Board, lists: &PieceLists, byte: u8, cursor: &mut Cursor<'_>) -> Result<Move> {
+    let from = lists.get(color_index(b.turn()), (byte >> 4) as usize)?;
+    let p = b
+        .piece_at(from)
+        .filter(|p| p.color == b.turn())
+        .ok_or(Error::InvalidMove)?;
+    let code = byte & 15;
+    if p.role == Role::King {
+        match code {
+            0 => return Ok(Move::NULL),
+            9 | 10 => {
+                let right = gigachess::types::castle_right_bit(b.turn(), code == 10);
+                if b.castling_rights() & (1 << right) == 0 {
+                    return Err(Error::InvalidMove);
+                }
+                return Ok(Move::quiet(from, b.castling_rook_square(right)));
+            }
+            _ => {}
+        }
+    }
+    let word = if p.role == Role::Queen && code == from.file() {
+        let to = square(i32::from(cursor.byte()?) - 64)?;
+        if from.file().abs_diff(to.file()) != from.rank().abs_diff(to.rank()) {
+            return Err(Error::InvalidMove);
+        }
+        Move::quiet(from, to)
+    } else {
+        let lane = if p.role == Role::Pawn && b.turn() == Color::Black {
+            6
+        } else {
+            p.role.index()
+        };
+        let word = ORDINARY_GEOMETRY[lane][from.index()][code as usize];
+        if word == INVALID_GEOMETRY {
+            return Err(Error::InvalidMove);
+        }
+        Move::from_word(word)
+    };
+    let to = word.to();
+    if from == to || b.piece_at(to).is_some_and(|p| p.color == b.turn()) {
+        return Err(Error::InvalidMove);
+    }
+    Ok(word)
+}
+
+#[cfg(test)]
+fn decode_move_geometry_reference(
+    b: &Board,
+    lists: &PieceLists,
+    byte: u8,
+    cursor: &mut Cursor<'_>,
+) -> Result<Move> {
     let from = lists.get(color_index(b.turn()), (byte >> 4) as usize)?;
     let p = b
         .piece_at(from)
@@ -1846,6 +1968,46 @@ fn be_u32(bytes: &[u8]) -> u32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn native_geometry_table_matches_original_decoder_and_consumption() {
+        // Include all physical byte values, extension values and absent
+        // extension, on both sides and custom/standard positions.
+        for placement in [
+            "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR",
+            "r3k2r/1P6/2n3p1/3b4/2B5/5N1Q/p7/R3K2R",
+            "4k3/8/8/3pP3/8/8/8/4K3",
+        ] {
+            for turn in ["w", "b"] {
+                let rights = if placement.starts_with("r") {
+                    "KQkq"
+                } else {
+                    "-"
+                };
+                let fen = format!("{placement} {turn} {rights} - 0 1");
+                let board = gigachess::fen::parse_fen(&fen).unwrap();
+                let lists = PieceLists::from_board(&board).unwrap();
+                for byte in 0..=u8::MAX {
+                    for extension in 0..=256u16 {
+                        let payload = [extension as u8];
+                        let bytes = if extension == 256 {
+                            &payload[..0]
+                        } else {
+                            &payload[..]
+                        };
+                        let mut a = Cursor { bytes, pos: 0 };
+                        let mut b = Cursor { bytes, pos: 0 };
+                        assert_eq!(
+                            decode_move(&board, &lists, byte, &mut a),
+                            decode_move_geometry_reference(&board, &lists, byte, &mut b),
+                            "{fen} byte={byte} extension={extension}",
+                        );
+                        assert_eq!(a.pos, b.pos);
+                    }
+                }
+            }
+        }
+    }
 
     #[test]
     fn variation_retention_hint_consumes_nag_payloads_and_comments() {
