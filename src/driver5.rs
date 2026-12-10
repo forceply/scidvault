@@ -1661,6 +1661,135 @@ mod tests {
         .unwrap();
     }
 
+    #[test]
+    fn phase2_combined_pawn_material_mirror_persistence_on_branches() {
+        use chessdb::{
+            Fragment, Man, MoveNumbering,
+            material::{Count, MaterialCondition},
+            query::{
+                BoardAtom, Expr, FragmentCondition, PositionSearch, Projection, RecordAtom,
+                VariationScope, Window,
+            },
+        };
+        use gigachess::{Color, Role, Square};
+        // 0: e4 (d4 d5) e5 Nf3. 1: d4 d5 Nf3.
+        // 2: e4 c5 Nf3 (excluded c5 ends the run). 3: empty.
+        let branch = [0, 0, 0xcf, 13, 0xbf, 0xbf, 14, 0xcf, 0x67, 15];
+        let reflected = [0, 0, 0xbf, 0xbf, 0x67, 15];
+        let excluded = [0, 0, 0xcf, 0xaf, 0x67, 15];
+        let empty = [0, 0, 15];
+        let (_temp, path) =
+            phase2_authored_fixture(&[(&branch, 3), (&reflected, 3), (&excluded, 3), (&empty, 0)]);
+        let cancel = Cancel::default();
+        let db = open(&path, &cancel).unwrap();
+        let man = |sq, color, role| (Square::from_alg(sq).unwrap().0, Man::Piece(color, role));
+        let mut fragment = FragmentCondition::new(Fragment {
+            men: vec![man("e4", Color::White, Role::Pawn)],
+        });
+        fragment.alternatives = Fragment {
+            men: vec![
+                man("e5", Color::Black, Role::Pawn),
+                man("g1", Color::White, Role::Knight),
+            ],
+        };
+        fragment.exclude = Fragment {
+            men: vec![man("c5", Color::Black, Role::Pawn)],
+        };
+        fragment.mirror_vertical = true;
+        let mut material = MaterialCondition::default();
+        material.white.pawns = Some(Count::exactly(8));
+        material.black.pawns = Some(Count::exactly(8));
+        let expr = Expr::atom(BoardAtom::Fragment(fragment))
+            .and(Expr::atom(BoardAtom::Material(material)))
+            .and(
+                Expr::atom(BoardAtom::RoleCount {
+                    color: Color::Black,
+                    role: Role::Knight,
+                    min: 0,
+                    max: 1,
+                })
+                .negate(),
+            );
+        let nf3 = gigachess::Move::quiet(
+            Square::from_alg("g1").unwrap(),
+            Square::from_alg("f3").unwrap(),
+        )
+        .word();
+        db.read(&cancel, |s| {
+            for prepared in [false, true] {
+                if prepared {
+                    s.prepare_reachability(8)?;
+                    s.prepare_material(8)?;
+                }
+                for numbering in [MoveNumbering::Relative, MoveNumbering::Fen] {
+                    for scope in [VariationScope::Mainline, VariationScope::AllVariations] {
+                        for (first, last, length, expected) in [
+                            (1, 2, 2, 2u64),
+                            (1, 1, 2, 2),
+                            (2, 2, 2, 0),
+                            (1, 2, 3, 2),
+                            (1, 1, 3, 0),
+                        ] {
+                            let q =
+                                Query::new(Expr::atom(RecordAtom::Exists(PositionSearch::new(
+                                    expr.clone(),
+                                    Window::new(first, last, length, numbering, scope)?,
+                                )?)));
+                            let page = s.page(
+                                &q,
+                                &PageRequest::new(4)?.with_total(),
+                                Cancellation::default(),
+                            )?;
+                            assert_eq!(page.exact_total, Some(expected));
+                            assert_eq!(
+                                page.ids,
+                                if expected == 2 {
+                                    vec![GameId(0), GameId(1)]
+                                } else {
+                                    vec![]
+                                }
+                            );
+                            for workers in [1, 2, 4, 8] {
+                                assert_eq!(s.query_count_parallel(&q, workers)?, expected);
+                            }
+                        }
+                        let q = Query::new(Expr::atom(RecordAtom::Exists(PositionSearch::new(
+                            expr.clone(),
+                            Window::new(1, 2, 2, numbering, scope)?,
+                        )?)))
+                        .with_projection(Projection::AllWitnesses);
+                        for id in 0..4u64 {
+                            let actual =
+                                s.record_witnesses(GameId(id), &q, Cancellation::default())?;
+                            if id >= 2 {
+                                assert!(actual.is_none());
+                                continue;
+                            }
+                            let mut actual: Vec<_> = actual
+                                .unwrap()
+                                .into_iter()
+                                .map(|w| {
+                                    assert_eq!(w.game, GameId(id));
+                                    (w.variation, w.ply, w.start_ply, w.next)
+                                })
+                                .collect();
+                            let mut expected =
+                                vec![(vec![], 2, 1, Some(nf3)), (vec![], 3, 1, None)];
+                            if id == 0 && scope == VariationScope::AllVariations {
+                                expected.push((vec![0, 0], 2, 1, None));
+                            }
+                            actual.sort();
+                            expected.sort();
+                            assert_eq!(actual, expected);
+                        }
+                    }
+                }
+            }
+            Ok(())
+        })
+        .unwrap();
+    }
+
     // Review-only, hand-authored SI5 records. Expected IDs and branch paths
     // follow from the chess moves below, not a second native executor.
     #[test]
