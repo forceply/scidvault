@@ -543,13 +543,13 @@ impl<'a> Cursor<'a> {
             .fold(0, |v, b| (v << 8) | u32::from(*b)))
     }
     fn cstring(&mut self) -> Result<&'a [u8]> {
-        let n = self.bytes[self.pos..]
-            .iter()
-            .position(|&b| b == 0)
-            .ok_or(Error::Truncated)?;
-        let s = self.take(n)?;
-        self.byte()?;
-        Ok(s)
+        let rest = &self.bytes[self.pos..];
+        let n = rest.iter().position(|&b| b == 0).ok_or(Error::Truncated)?;
+        // The terminator search proves that n < rest.len(). Advance
+        // over both the payload and its terminator in one operation.
+        let value = &rest[..n];
+        self.pos += n + 1;
+        Ok(value)
     }
 }
 
@@ -1846,6 +1846,29 @@ fn be_u32(bytes: &[u8]) -> u32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn cstring_cursor_preserves_delimiters_and_truncated_state() {
+        let mut cursor = Cursor {
+            bytes: b"\0a\0longer payload\0unterminated",
+            pos: 0,
+        };
+        assert_eq!(cursor.cstring(), Ok(&b""[..]));
+        assert_eq!(cursor.pos, 1);
+        assert_eq!(cursor.cstring(), Ok(&b"a"[..]));
+        assert_eq!(cursor.pos, 3);
+        assert_eq!(cursor.cstring(), Ok(&b"longer payload"[..]));
+        assert_eq!(cursor.pos, 18);
+        assert_eq!(cursor.cstring(), Err(Error::Truncated));
+        assert_eq!(cursor.pos, 18);
+        assert_eq!(cursor.byte(), Ok(b'u'));
+        let mut end = Cursor {
+            bytes: b"\0",
+            pos: 1,
+        };
+        assert_eq!(end.cstring(), Err(Error::Truncated));
+        assert_eq!(end.pos, 1);
+    }
 
     #[test]
     fn variation_retention_hint_consumes_nag_payloads_and_comments() {
