@@ -1454,6 +1454,73 @@ mod tests {
         .unwrap();
     }
 
+    #[test]
+    fn phase2_linear_owned_projection_preserves_annotations_and_branch_fallback() {
+        // Independently authored plain, NAG-only, commented and branching
+        // records. Reuse scratch across transitions in both directions.
+        let plain = [0, 0, 0xcf, 0xcf, 15];
+        let nag = [0, 0, 0xcf, 11, 3, 0xcf, 15];
+        let comment = [0, 0, 12, 0xcf, 12, 0xcf, 15, b'r', 0, b'm', 0];
+        let branch = [0, 0, 0xcf, 13, 0xbf, 14, 0xcf, 15];
+        let malformed = [0, 0, 0xcf, 12, 15];
+        let (_temp, path) = phase2_authored_fixture(&[
+            (&plain, 2),
+            (&nag, 2),
+            (&comment, 2),
+            (&branch, 2),
+            (&malformed, 1),
+        ]);
+        let cancel = Cancel::default();
+        let db = open(&path, &cancel).unwrap();
+        let word = |from, to| {
+            gigachess::Move::quiet(
+                gigachess::Square::from_alg(from).unwrap(),
+                gigachess::Square::from_alg(to).unwrap(),
+            )
+            .word()
+        };
+        db.read(&cancel, |s| {
+            let mut scratch = Scratch5::default();
+            for i in [0, 1, 2, 3, 4, 0, 3, 2, 1, 0] {
+                let result = s.read_record(GameId(i), &mut scratch);
+                if i == 4 {
+                    assert!(result.is_err());
+                    continue;
+                }
+                let result = result?;
+                let line = &result.record.game.line;
+                assert_eq!(result.record.game.header.mainline_plies, 2);
+                assert_eq!(line.moves.len(), 2);
+                assert_eq!(line.moves[0].word, word("e2", "e4"));
+                assert_eq!(line.moves[1].word, word("e7", "e5"));
+                assert_eq!(
+                    line.initial_comments,
+                    if i == 2 { vec!["r"] } else { Vec::new() }
+                );
+                assert_eq!(
+                    line.moves[0].annotation.after,
+                    if i == 2 { vec!["m"] } else { Vec::new() }
+                );
+                assert_eq!(
+                    line.moves[0].annotation.nags,
+                    if i == 1 { vec![3] } else { Vec::new() }
+                );
+                assert_eq!(line.moves[0].alternatives.len(), usize::from(i == 3));
+                if i == 3 {
+                    let alt = &line.moves[0].alternatives[0];
+                    assert_eq!(alt.moves.len(), 1);
+                    assert_eq!(alt.moves[0].word, word("d2", "d4"));
+                }
+                assert!(line.moves[1].annotation.after.is_empty());
+                assert!(line.moves[1].annotation.nags.is_empty());
+                assert!(line.moves[1].alternatives.is_empty());
+                assert!(line.moves.iter().all(|n| n.annotation.before.is_empty()));
+            }
+            Ok(())
+        })
+        .unwrap();
+    }
+
     // Review-only, hand-authored SI5 records. Expected IDs and branch paths
     // follow from the chess moves below, not a second native executor.
     #[test]

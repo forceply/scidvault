@@ -290,6 +290,7 @@ fn project_native<const SI5: bool, R: RowFacts, N: NameFacts>(
     let mut start = None;
     let mut failure = None;
     let mut initial = true;
+    let mut has_variations = false;
     codec::scan_owned_projection::<SI5>(
         body,
         &mut scratch.decoder,
@@ -367,6 +368,7 @@ fn project_native<const SI5: bool, R: RowFacts, N: NameFacts>(
                                 initial = false;
                             }
                             codec::ProjectionEvent::VariationStart { .. } => {
+                                has_variations = true;
                                 if lines.len() > 128 {
                                     return Err(Error::ResourceLimit);
                                 }
@@ -449,20 +451,37 @@ fn project_native<const SI5: bool, R: RowFacts, N: NameFacts>(
         return Err(corrupt("SCID branch stack"));
     }
     let mut line = lines.pop().unwrap();
-    let mut next = 0;
-    let mut spans = comments.iter().peekable();
-    attach(
-        &mut line,
-        body,
-        &mut spans,
-        &mut next,
-        &mut coverage,
-        encoding,
-    )?;
-    if next != targets || spans.next().is_some() {
-        return Err(corrupt("SCID annotation inventory"));
+    if SI5 && !has_variations && comments.is_empty() {
+        // A linear, comment-free tree has exactly one start ordinal plus
+        // one ordinal per move. Preserve the inventory check without a
+        // second full walk over nodes which cannot receive comments.
+        let next = u32::try_from(line.moves.len())
+            .map_err(|_| Error::ResourceLimit)?
+            .checked_add(1)
+            .ok_or(Error::ResourceLimit)?;
+        if next != targets {
+            return Err(corrupt("SCID annotation inventory"));
+        }
+    } else {
+        let mut next = 0;
+        let mut spans = comments.iter().peekable();
+        attach(
+            &mut line,
+            body,
+            &mut spans,
+            &mut next,
+            &mut coverage,
+            encoding,
+        )?;
+        if next != targets || spans.next().is_some() {
+            return Err(corrupt("SCID annotation inventory"));
+        }
     }
-    normalize(&mut line);
+    // Normalization only changes alternative lines. Preserve the existing
+    // legacy path and the full SI5 branch path.
+    if !SI5 || has_variations {
+        normalize(&mut line);
+    }
     header.mainline_plies = u32::try_from(line.moves.len()).map_err(|_| Error::ResourceLimit)?;
     let start = start.ok_or_else(|| corrupt("SCID start"))?;
     // Preserve original extra tags as tags, not guessed supplemental types.
