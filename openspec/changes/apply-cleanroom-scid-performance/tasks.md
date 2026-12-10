@@ -9,17 +9,19 @@
 - [x] Complete D03 replay/event stage diagnostic (48538681459); retain preparation cost and scope limitations.
 - [x] Complete D04 full physical branch replay diagnostic (48556034813).
 - [x] Complete D05 isolated moves2 word packing diagnostic (48569613624).
-- [ ] Complete D06 exact native opcode-resolution diagnostic (48571805597).
-- [ ] Complete D07 independent alternate checked tree replay (48570247002).
+- [x] Complete D06 exact native opcode-resolution diagnostic (48571805597).
+- [x] Complete D07 independent alternate checked tree replay (48570247002).
+- [ ] Resolve E05/E06 metadata timing regressions with D08 isolated count harness (48575760122, 48575773702).
 - [x] Close E01: reject integration after rich regressions and small dense gains (48485868914).
 - [x] Close E02: reject integration after rich and dense traversal regressions (48486896411).
 - [x] Qualify independent 48-case native rating-domain test (48538514026, 48538517515).
 - [x] Close E03: reject integration after independently reproduced rich fast-mainline regression (48555704334).
 - [x] Close E04: reject integration after dense traversal regressions (48538415604).
-- [ ] Complete E05 larger corpus and native query qualification (48572083464, 48572088938); initial and repeat owned gains verified.
-- [ ] Qualify E06 isolated GigaChess mover lookup reuse; initial rich/dense gains, repeat and native query pending (48572270443, 48572278479).
+- [ ] Resolve E05 mixed traversal results and event-date count regression; 100K/1M pending (48572083464, 48572088938).
+- [ ] Qualify E06 isolated GigaChess mover lookup reuse: repeated traversal gains, exact query parity, event-date count regression unresolved (48572270443, 48572278479).
 - [x] Close E07: reject hypothetical king-safety fast replay after rich and dense regressions (48569445327).
-- [ ] Evaluate E08 isolated GigaChess destination fact reuse (48569855114).
+- [ ] Hold E08 isolated destination fact reuse for repeat/query gates; mixed rich, modest dense gains (48569855114).
+- [ ] Qualify E09 native destination occupancy (48575084930), E10 color-specific source lookup (48575320813), E11 scalar date count-only (48575951060); no promotion.
 - [ ] Continue independently justified traversal and owned-materialization experiments, preserving all Phase 1 guarantees.
 - [ ] Reconcile applicable remaining semantic obligations and advanced combination coverage; identify unsupported operations explicitly.
 - [ ] Run applicable cross-generation, cross-platform and 100K/1M/5M/10M resource/performance gates; preserve independent oracle results.
