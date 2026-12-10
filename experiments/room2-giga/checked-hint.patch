@@ -1,0 +1,23 @@
+--- a/src/board.rs
++++ b/src/board.rs
+@@ -3496,8 +3496,19 @@
+         if mv.is_null() {
+             return self.make_null_move_fast();
+         }
+-        if !self.is_pseudo_legal(mv) {
++        let code = self.piece_code_at_color(mv.from().0, self.turn());
++        if !self.is_pseudo_legal_with_code(mv, code) {
+             return Err(IllegalMove);
++        }
++        // Same hypothetical king-safety predicate used by checked full
++        // replay; fast mutation and its cache contract remain unchanged.
++        // Special geometry falls back to the established make/check path.
++        if let Some(safe) = self.king_safe_hypothetical_role(mv, code % 6) {
++            return if safe {
++                Ok(self.make_move_fast(mv))
++            } else {
++                Err(IllegalMove)
++            };
+         }
+         let undo = self.make_move_fast(mv);
+         let mover = self.turn().other();

@@ -1,0 +1,25 @@
+name: Room 2 isolated GigaChess qualification
+on:
+  workflow_dispatch:
+  push:
+    branches: ['experiment/room2-giga-checked-hint', 'experiment/room2-giga-hypothetical']
+permissions:
+  contents: read
+jobs:
+  checked:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install 1.97.1 --profile minimal --component clippy
+      - run: bash experiments/room2-giga/prepare.sh
+      - run: cargo +1.97.1 test --locked
+      - run: cargo +1.97.1 clippy --locked --all-targets -- -D warnings
+      - run: cargo +1.97.1 test --manifest-path experiments/room2-giga/local/gigachess-0.4.1/Cargo.toml --lib --locked
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: room2-giga-qualification
+          path: evidence/
