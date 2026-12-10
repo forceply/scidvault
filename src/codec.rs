@@ -1190,7 +1190,32 @@ fn scan_control<'a, const SI5: bool, const CHECK: bool, const PREFIX: bool, cons
     scratch: &mut Scratch,
     chess960: bool,
     stop: &dyn Fn() -> bool,
+    visit: impl for<'b> FnMut(Event<'a, 'b>) -> bool,
+) -> Result<()> {
+    scan_control_traced::<SI5, CHECK, PREFIX, CACHES>(
+        bytes,
+        scratch,
+        chess960,
+        stop,
+        visit,
+        |_, _, _, _| {},
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+fn scan_control_traced<
+    'a,
+    const SI5: bool,
+    const CHECK: bool,
+    const PREFIX: bool,
+    const CACHES: bool,
+>(
+    bytes: &'a [u8],
+    scratch: &mut Scratch,
+    chess960: bool,
+    stop: &dyn Fn() -> bool,
     mut visit: impl for<'b> FnMut(Event<'a, 'b>) -> bool,
+    mut trace: impl FnMut(&State, u8, &[u8], Move),
 ) -> Result<()> {
     // In full traversal PREFIX is false at compile time. Always deliver
     // events; only the certified prefix path can stop successfully.
@@ -1359,7 +1384,9 @@ fn scan_control<'a, const SI5: bool, const CHECK: bool, const PREFIX: bool, cons
                 return Ok(());
             }
             _ => {
+                let opcode_end = c.pos;
                 let word = decode_move(&current.board, &current.lists, byte, &mut c)?;
+                trace(&current, byte, &bytes[opcode_end..c.pos], word);
                 let event =
                     MoveEvent::from_validated(&current.board, word).ok_or(Error::InvalidMove)?;
                 let before = current.board;
@@ -2527,3 +2554,8 @@ pub(crate) mod reachability;
 #[cfg(test)]
 #[path = "codec/robustness.rs"]
 mod robustness;
+
+// Isolated Room 2 diagnostic branch only.
+#[allow(dead_code)]
+#[path = "codec/room2_resolution.rs"]
+pub(crate) mod room2_resolution;
