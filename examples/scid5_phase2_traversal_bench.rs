@@ -150,7 +150,7 @@ impl Sink {
     }
 }
 
-const MODES: [(&str, usize); 11] = [
+const MODES: [(&str, usize); 15] = [
     ("raw", 0),
     ("full-cache-events", 1),
     ("projection-events", 1),
@@ -162,6 +162,10 @@ const MODES: [(&str, usize); 11] = [
     ("prepared-checked-replay", 2),
     ("prepared-event-and-replay", 2),
     ("prepared-full-cache-replay", 2),
+    ("physical-tree-moves2", 4),
+    ("prepared-tree-sink", 4),
+    ("prepared-tree-checked", 4),
+    ("prepared-tree-event-checked", 4),
 ];
 
 fn pass(db: &source5::Source, mode: usize) -> Result<(usize, u64, u64, u64), source::Error> {
@@ -333,15 +337,192 @@ fn prepared_pass(
     Ok((records.len(), sink.moves, sink.bytes, sink.digest))
 }
 
+// Retain the physical branch sequence, not a normalized logical tree.
+// This is a diagnostic only. Full physical validation is charged during
+// preparation; checked canonical replay cannot replace that validation.
+#[derive(Clone, Copy)]
+enum TreeOp {
+    Move(u16),
+    Enter,
+    Leave,
+}
+impl TreeOp {
+    fn digest(self, sink: &mut Sink) {
+        match self {
+            Self::Move(word) => {
+                sink.mix(1);
+                sink.word(word);
+            }
+            Self::Enter => sink.mix(2),
+            Self::Leave => sink.mix(3),
+        }
+    }
+}
+struct PreparedTree {
+    start: Board,
+    ops: Vec<TreeOp>,
+    physical_bytes: u64,
+}
+fn prepare_tree(db: &source5::Source) -> Result<Vec<PreparedTree>, source::Error> {
+    db.read(None, |s| {
+        let mut reader = s.sequential(1 << 20)?;
+        let mut scratch = codec::AnnotationScratch::default();
+        let mut records = Vec::new();
+        records
+            .try_reserve_exact(s.len())
+            .map_err(|_| source::Error::ResourceLimit)?;
+        for i in 0..s.len() {
+            let r = reader.record_input(i)?;
+            let mut start = None;
+            let mut ops = Vec::new();
+            let mut failed = false;
+            codec::scan_projection_cancelable::<true>(
+                r.body(),
+                &mut scratch,
+                r.row_view().chess960(),
+                None,
+                |item| {
+                    if let AnnotatedProjection::Physical { event, .. } = item {
+                        let op = match event {
+                            ProjectionEvent::Start { board, .. } => {
+                                start = Some(*board);
+                                None
+                            }
+                            ProjectionEvent::Move { word, .. } => Some(TreeOp::Move(word.word())),
+                            ProjectionEvent::VariationStart { .. } => Some(TreeOp::Enter),
+                            ProjectionEvent::VariationEnd { .. } => Some(TreeOp::Leave),
+                            _ => None,
+                        };
+                        if let Some(op) = op {
+                            if ops.try_reserve(1).is_err() {
+                                failed = true;
+                            } else if !failed {
+                                ops.push(op);
+                            }
+                        }
+                    }
+                },
+            )?;
+            if failed {
+                return Err(source::Error::ResourceLimit);
+            }
+            records.push(PreparedTree {
+                start: start.ok_or(codec::Error::InvalidStart)?,
+                ops,
+                physical_bytes: r.body().len() as u64,
+            });
+        }
+        Ok(records)
+    })
+}
+
+fn physical_tree_pass(db: &source5::Source) -> Result<(usize, u64, u64, u64), source::Error> {
+    db.read(None, |s| {
+        let mut reader = s.sequential(1 << 20)?;
+        let mut scratch = codec::AnnotationScratch::default();
+        let mut sink = Sink::new();
+        for i in 0..s.len() {
+            let r = reader.record_input(i)?;
+            sink.mix(i as u64);
+            sink.bytes += r.body().len() as u64;
+            let start_moves = sink.moves;
+            codec::scan_projection_cancelable::<true>(
+                r.body(),
+                &mut scratch,
+                r.row_view().chess960(),
+                None,
+                |item| {
+                    if let AnnotatedProjection::Physical { event, .. } = item {
+                        match event {
+                            ProjectionEvent::Start { board, .. } => sink.start(board),
+                            ProjectionEvent::Move { word, .. } => {
+                                TreeOp::Move(word.word()).digest(&mut sink)
+                            }
+                            ProjectionEvent::VariationStart { .. } => {
+                                TreeOp::Enter.digest(&mut sink)
+                            }
+                            ProjectionEvent::VariationEnd { .. } => TreeOp::Leave.digest(&mut sink),
+                            _ => {}
+                        }
+                    }
+                },
+            )?;
+            sink.mix(sink.moves - start_moves);
+        }
+        Ok((s.len(), sink.moves, sink.bytes, sink.digest))
+    })
+}
+
+fn prepared_tree_pass(
+    records: &[PreparedTree],
+    mode: usize,
+) -> Result<(usize, u64, u64, u64), source::Error> {
+    let mut sink = Sink::new();
+    let mut stack = Vec::new();
+    for (i, r) in records.iter().enumerate() {
+        sink.mix(i as u64);
+        sink.bytes += r.physical_bytes;
+        let start_moves = sink.moves;
+        sink.start(&r.start);
+        let mut board = r.start;
+        let mut parent = None;
+        stack.clear();
+        for (j, &op) in r.ops.iter().enumerate() {
+            if mode != 12 {
+                match op {
+                    TreeOp::Move(word) => {
+                        let mv = Move::from_word(word);
+                        // Retain the parent only when the next physical tree
+                        // operation enters a variation. Annotation tokens
+                        // are not part of the prepared stream.
+                        parent = if matches!(r.ops.get(j + 1), Some(TreeOp::Enter)) {
+                            Some(board)
+                        } else {
+                            None
+                        };
+                        if mode == 14 {
+                            black_box(
+                                MoveEvent::from_validated(&board, mv)
+                                    .ok_or(codec::Error::InvalidMove)?,
+                            );
+                        }
+                        board.play_fast(mv).map_err(|_| codec::Error::InvalidMove)?;
+                    }
+                    TreeOp::Enter => {
+                        let before = parent.ok_or(codec::Error::InvalidVariation)?;
+                        stack
+                            .try_reserve(1)
+                            .map_err(|_| source::Error::ResourceLimit)?;
+                        stack.push((board, parent));
+                        board = before;
+                        parent = None;
+                    }
+                    TreeOp::Leave => {
+                        (board, parent) = stack.pop().ok_or(codec::Error::InvalidVariation)?;
+                    }
+                }
+            }
+            op.digest(&mut sink);
+        }
+        assert!(stack.is_empty());
+        black_box(board);
+        sink.mix(sink.moves - start_moves);
+    }
+    Ok((records.len(), sink.moves, sink.bytes, sink.digest))
+}
+
 fn run(
     db: &source5::Source,
     records: &[Prepared],
+    trees: &[PreparedTree],
     mode: usize,
 ) -> Result<(usize, u64, u64, u64), source::Error> {
-    if mode < 7 {
-        pass(db, mode)
-    } else {
-        prepared_pass(records, mode)
+    match mode {
+        0..=6 => pass(db, mode),
+        7..=10 => prepared_pass(records, mode),
+        11 => physical_tree_pass(db),
+        12..=14 => prepared_tree_pass(trees, mode),
+        _ => unreachable!(),
     }
 }
 
@@ -371,9 +552,17 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             .iter()
             .map(|r| r.words.capacity() * std::mem::size_of::<u16>())
             .sum::<usize>();
-    let mut expected = [None; 4];
+    let t = Instant::now();
+    let trees = prepare_tree(&db)?;
+    let tree_prepare_ns = t.elapsed().as_nanos();
+    let tree_capacity_bytes = trees.capacity() * std::mem::size_of::<PreparedTree>()
+        + trees
+            .iter()
+            .map(|r| r.ops.capacity() * std::mem::size_of::<TreeOp>())
+            .sum::<usize>();
+    let mut expected = [None; 5];
     for (mode, &(_, group)) in MODES.iter().enumerate() {
-        let result = run(&db, &records, mode)?;
+        let result = run(&db, &records, &trees, mode)?;
         if let Some(prev) = expected[group] {
             assert_eq!(prev, result, "warmup group {group}");
         } else {
@@ -381,12 +570,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
     }
     print!(
-        "{{\"status\":\"first-party-stage-diagnostic\",\"cache\":\"one open session; warmed filesystem; prepared mainlines retained; no device-cold claim\",\"open_ns\":{open_ns},\"prepare_ns\":{prepare_ns},\"prepared_capacity_bytes\":{prepared_capacity_bytes},\"samples\":["
+        "{{\"status\":\"first-party-stage-diagnostic\",\"cache\":\"one open session; warmed filesystem; prepared mainlines and trees retained; no device-cold claim\",\"open_ns\":{open_ns},\"prepare_ns\":{prepare_ns},\"prepared_capacity_bytes\":{prepared_capacity_bytes},\"tree_prepare_ns\":{tree_prepare_ns},\"tree_capacity_bytes\":{tree_capacity_bytes},\"samples\":["
     );
     let mut seed = 0x3fd5a621e97b8c41u64;
     let mut first = true;
     for pair in 0..pairs {
-        let mut order = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+        let mut order = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14];
         for j in (1..order.len()).rev() {
             seed ^= seed << 13;
             seed ^= seed >> 7;
@@ -396,7 +585,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         for mode in order {
             let (label, group) = MODES[mode];
             let t = Instant::now();
-            let result = run(&db, &records, mode)?;
+            let result = run(&db, &records, &trees, mode)?;
             let ns = t.elapsed().as_nanos();
             assert_eq!(Some(result), expected[group], "{label} fingerprint");
             if !first {
