@@ -1454,6 +1454,126 @@ mod tests {
         .unwrap();
     }
 
+    #[test]
+    fn phase2_reported_annotation_estimates_are_not_owned_counts() {
+        use chessdb::read::CoverageSummary;
+        // Native packed counters are deliberately inconsistent with the
+        // physically present two comments and three NAG items.
+        let body = [
+            0, 0, 12, 0xcf, 11, 3, 11, 3, 11, 1, 12, 0xcf, 15, b'r', 0, b'm', 0,
+        ];
+        let (_temp, path) = phase2_authored_fixture(&[(&body, 2)]);
+        let row = codec::si5::Row {
+            length: body.len() as u32,
+            plies: 2,
+            counts: [15, 15, 15],
+            ..Default::default()
+        };
+        fs::write(&path, row.encode().unwrap()).unwrap();
+        let cancel = Cancel::default();
+        let db = open(&path, &cancel).unwrap();
+        db.read(&cancel, |s| {
+            let header = s.header(GameId(0))?;
+            assert_eq!(header.row().counts(), [15, 15, 15]);
+            assert_eq!(header.number(NumberField::MainlinePlies), Fact::Unsupported);
+            let result = s.read_record(GameId(0), &mut Scratch5::default())?;
+            assert_eq!(result.record.game.header.mainline_plies, 2);
+            let line = &result.record.game.line;
+            assert_eq!(line.initial_comments, ["r"]);
+            assert_eq!(line.moves[0].annotation.after, ["m"]);
+            assert_eq!(line.moves[0].annotation.nags, [3, 3, 1]);
+            assert_eq!(
+                result.coverage.summary(),
+                CoverageSummary::NativeSource {
+                    observed: 5,
+                    text: 2,
+                    symbols: 3,
+                    omitted: 0,
+                    unresolved_attachments: 0,
+                    relocated_text: 0,
+                    language_labels_omitted: 0,
+                    symbol_roles_omitted: 0,
+                    decoding_fallback: 0,
+                    metadata_incomplete: false,
+                }
+            );
+            Ok(())
+        })
+        .unwrap();
+    }
+
+    #[test]
+    fn phase2_pawn_masks_distinguish_equal_counts_and_doubled_files() {
+        use chessdb::{
+            MoveNumbering,
+            query::{
+                BoardAtom, Expr, PositionSearch, Projection, RecordAtom, VariationScope, Window,
+            },
+        };
+        use gigachess::{Color, Role, Square};
+        let bodies = [
+            phase2_custom_body("4k3/8/8/8/P7/P7/8/4K3 w - - 0 1", &[]),
+            phase2_custom_body("4k3/8/8/8/P7/1P6/8/4K3 w - - 0 1", &[]),
+            phase2_custom_body("4k3/8/7p/7p/8/8/8/4K3 b - - 0 1", &[]),
+        ];
+        let entries: Vec<_> = bodies.iter().map(|body| (body.as_slice(), 0)).collect();
+        let (_temp, path) = phase2_authored_fixture(&entries);
+        let cancel = Cancel::default();
+        let db = open(&path, &cancel).unwrap();
+        let bit = |name| 1u64 << Square::from_alg(name).unwrap().0;
+        db.read(&cancel, |s| {
+            let count = |color| {
+                Expr::atom(BoardAtom::RoleCount {
+                    color,
+                    role: Role::Pawn,
+                    min: 2,
+                    max: 2,
+                })
+            };
+            let mask = |color, squares| {
+                Expr::atom(BoardAtom::PawnMask {
+                    color,
+                    mask: squares,
+                })
+            };
+            let doubled = mask(Color::White, bit("a3") | bit("a4"));
+            let split = mask(Color::White, bit("b3") | bit("a4"));
+            let black = mask(Color::Black, bit("h5") | bit("h6"));
+            for (expr, expected) in [
+                (count(Color::White), vec![0, 1]),
+                (doubled.clone(), vec![0]),
+                (split.clone(), vec![1]),
+                (black.clone(), vec![2]),
+                (doubled.clone().or(black), vec![0, 2]),
+                (count(Color::White).and(doubled.negate()), vec![1]),
+                (count(Color::White).and(split.negate()), vec![0]),
+            ] {
+                let q = Query::new(Expr::atom(RecordAtom::Exists(
+                    PositionSearch::new(
+                        expr,
+                        Window::new(1, 1, 1, MoveNumbering::Relative, VariationScope::Mainline)
+                            .unwrap(),
+                    )
+                    .unwrap(),
+                )));
+                assert_eq!(s.query_count(&q)?, expected.len() as u64);
+                let q = q.with_projection(Projection::AllWitnesses);
+                for id in 0..3 {
+                    let found = s.record_witnesses(GameId(id), &q, Cancellation::default())?;
+                    assert_eq!(found.is_some(), expected.contains(&id));
+                    if let Some(found) = found {
+                        assert_eq!(found.len(), 1);
+                        assert_eq!(found[0].ply, 0);
+                        assert_eq!(found[0].start_ply, 0);
+                        assert_eq!(found[0].next, None);
+                    }
+                }
+            }
+            Ok(())
+        })
+        .unwrap();
+    }
+
     // Review-only, hand-authored SI5 records. Expected IDs and branch paths
     // follow from the chess moves below, not a second native executor.
     #[test]
