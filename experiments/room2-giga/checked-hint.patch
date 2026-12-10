@@ -1,0 +1,46 @@
+--- a/src/board.rs
++++ b/src/board.rs
+@@ -416,6 +416,13 @@
+     #[inline(always)]
+     pub fn piece_at(&self, sq: Square) -> Option<Piece> {
+         Piece::from_code(self.piece_code_at(sq.index() as u8))
++    }
++
++    /// Return the piece at a square only if it belongs to the requested
++    /// color. Empty and opposite-color squares both return None.
++    #[inline(always)]
++    pub fn piece_at_color(&self, sq: Square, color: Color) -> Option<Piece> {
++        Piece::from_code(self.piece_code_at_color(sq.index() as u8, color))
+     }
+ 
+     /// Piece code on `sq` (0..11) or [`EMPTY`] — scans at most 6 bitboards
+@@ -4213,3 +4220,29 @@
+         }
+     }
+ }
++
++#[cfg(test)]
++mod room2_color_lookup_test {
++    use super::*;
++
++    #[test]
++    fn colored_piece_lookup_matches_generic_lookup_and_filter() {
++        for fen in [
++            "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
++            "4k3/8/3n4/4P3/2B5/8/8/4K3 b - - 0 1",
++            "4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 2",
++            "4k3/8/8/8/8/8/8/R3K2R w KQ - 0 1",
++        ] {
++            let board = crate::fen::parse_fen(fen).unwrap();
++            for color in [Color::White, Color::Black] {
++                for sq in 0..64 {
++                    let square = Square(sq);
++                    assert_eq!(
++                        board.piece_at_color(square, color),
++                        board.piece_at(square).filter(|p| p.color == color),
++                    );
++                }
++            }
++        }
++    }
++}

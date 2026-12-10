@@ -1,0 +1,12 @@
+--- a/src/codec.rs
++++ b/src/codec.rs
+@@ -698,8 +698,7 @@
+ fn decode_move(b: &Board, lists: &PieceLists, byte: u8, cursor: &mut Cursor<'_>) -> Result<Move> {
+     let from = lists.get(color_index(b.turn()), (byte >> 4) as usize)?;
+     let p = b
+-        .piece_at(from)
+-        .filter(|p| p.color == b.turn())
++        .piece_at_color(from, b.turn())
+         .ok_or(Error::InvalidMove)?;
+     let code = byte & 15;
+     let f = i32::from(from.0);
