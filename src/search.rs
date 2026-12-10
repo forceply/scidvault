@@ -238,12 +238,26 @@ impl DateSelection {
             negated,
         }))
     }
+    pub(crate) fn is_event(self) -> bool {
+        self.event
+    }
     #[inline]
     pub fn evaluate(self, header: impl RowFacts) -> chessdb::query::Result<bool> {
+        if self.event {
+            self.evaluate_field::<true>(header)
+        } else {
+            self.evaluate_field::<false>(header)
+        }
+    }
+    #[inline]
+    pub(crate) fn evaluate_field<const EVENT: bool>(
+        self,
+        header: impl RowFacts,
+    ) -> chessdb::query::Result<bool> {
         if header.flags() & 8 != 0 {
             return Ok(false);
         }
-        let raw = if self.event {
+        let raw = if EVENT {
             header.dates().1
         } else {
             header.game_date()

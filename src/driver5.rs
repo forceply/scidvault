@@ -683,13 +683,29 @@ impl Session5<'_> {
         cancel: Cancellation<'_>,
         date: search::DateSelection,
     ) -> Result<Page> {
+        // Field selection is invariant across the scan. Dispatch once,
+        // retaining the same shared predicate and ordered-page contract.
+        if date.is_event() {
+            self.date_page_field::<true>(query, request, cancel, date)
+        } else {
+            self.date_page_field::<false>(query, request, cancel, date)
+        }
+    }
+    #[inline(never)]
+    fn date_page_field<const EVENT: bool>(
+        &self,
+        query: &Query,
+        request: &PageRequest,
+        cancel: Cancellation<'_>,
+        date: search::DateSelection,
+    ) -> Result<Page> {
         ordered_page(
             self.snapshot,
             query,
             request,
             self.source.len(),
             cancel,
-            |i| Ok(date.evaluate(self.source.row(i).ok_or(Error::NotFound)?)?),
+            |i| Ok(date.evaluate_field::<EVENT>(self.source.row(i).ok_or(Error::NotFound)?)?),
             |i, sort| Ok(sort.key(GameId(i as u64), &self.header(GameId(i as u64))?)?),
         )
     }
@@ -1783,6 +1799,87 @@ mod tests {
                             assert_eq!(actual, expected);
                         }
                     }
+                }
+            }
+            Ok(())
+        })
+        .unwrap();
+    }
+
+    #[test]
+    fn phase2_scalar_date_count_preserves_page_and_cursor_contract() {
+        use chessdb::{
+            metadata::{DateRange, PartialDate},
+            query::{Expr, MetadataAtom, RecordAtom},
+        };
+        let body = [0, 0, 15];
+        let entries = [
+            (2000, 1999, 0),
+            (2000, 2000, 0),
+            (1999, 2000, 0),
+            (0, 0, 0),
+            (2000, 2000, 8),
+            (2001, 2001, 0),
+        ];
+        let bodies = vec![(body.as_slice(), 0); entries.len()];
+        let (_temp, path) = phase2_authored_fixture(&bodies);
+        let mut index = Vec::new();
+        for (i, (game, event, flags)) in entries.into_iter().enumerate() {
+            let row = codec::si5::Row {
+                offset: (i * body.len()) as u64,
+                length: body.len() as u32,
+                dates: [game << 9, event << 9],
+                flags,
+                ..Default::default()
+            };
+            index.extend_from_slice(&row.encode().unwrap());
+        }
+        fs::write(&path, index).unwrap();
+        let cancel = Cancel::default();
+        let db = open(&path, &cancel).unwrap();
+        db.read(&cancel, |s| {
+            let year = PartialDate {
+                year: 2000,
+                month: None,
+                day: None,
+            };
+            let range = DateRange {
+                from: Some(year),
+                to: Some(year),
+            };
+            for (atom, positive, negative) in [
+                (MetadataAtom::Date(range), [0, 1], [2, 5]),
+                (MetadataAtom::EventDate(range), [1, 2], [0, 5]),
+            ] {
+                for negated in [false, true] {
+                    let e = Expr::atom(RecordAtom::Metadata(atom.clone()));
+                    let q = Query::new(if negated { e.negate() } else { e });
+                    let expected: Vec<_> = (if negated { negative } else { positive })
+                        .into_iter()
+                        .map(GameId)
+                        .collect();
+                    assert_eq!(s.query_count(&q)?, 2);
+                    let page = s.page(
+                        &q,
+                        &PageRequest::new(10)?.with_total(),
+                        Cancellation::default(),
+                    )?;
+                    assert_eq!(page.ids, expected);
+                    assert_eq!(page.exact_total, Some(2));
+                    let first = s.page(&q, &PageRequest::new(1)?, Cancellation::default())?;
+                    let cursor = first.next.expect("two matching records");
+                    assert!(
+                        s.page(
+                            &q,
+                            &PageRequest::count_only().after(cursor),
+                            Cancellation::default()
+                        )
+                        .is_err()
+                    );
+                    assert!(
+                        s.page(&q, &PageRequest::count_only(), Cancellation(Some(&|| true)))
+                            .is_err()
+                    );
                 }
             }
             Ok(())
