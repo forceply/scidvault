@@ -683,6 +683,20 @@ impl Session5<'_> {
         cancel: Cancellation<'_>,
         date: search::DateSelection,
     ) -> Result<Page> {
+        if request.is_count_only() && query.sort() == Sort::Id {
+            // The count-only contract forbids a continuation cursor.
+            // Validate exactly the same binding and preserve the per-row
+            // cancellation and shared date predicate, without the page loop.
+            let prepared = request.prepare(self.snapshot, query, None)?;
+            let mut total = 0u64;
+            for i in 0..self.source.len() {
+                cancel.check()?;
+                let row = self.source.row(i).ok_or(Error::NotFound)?;
+                total += u64::from(date.evaluate(row)?);
+            }
+            cancel.check()?;
+            return Ok(prepared.finish_ordered(std::iter::empty(), false, Some(total))?);
+        }
         ordered_page(
             self.snapshot,
             query,
@@ -1654,6 +1668,87 @@ mod tests {
                             "{id:?} {side:?} {kind:?}"
                         );
                     }
+                }
+            }
+            Ok(())
+        })
+        .unwrap();
+    }
+
+    #[test]
+    fn phase2_scalar_date_count_preserves_page_and_cursor_contract() {
+        use chessdb::{
+            metadata::{DateRange, PartialDate},
+            query::{Expr, MetadataAtom, RecordAtom},
+        };
+        let body = [0, 0, 15];
+        let entries = [
+            (2000, 1999, 0),
+            (2000, 2000, 0),
+            (1999, 2000, 0),
+            (0, 0, 0),
+            (2000, 2000, 8),
+            (2001, 2001, 0),
+        ];
+        let bodies = vec![(body.as_slice(), 0); entries.len()];
+        let (_temp, path) = phase2_authored_fixture(&bodies);
+        let mut index = Vec::new();
+        for (i, (game, event, flags)) in entries.into_iter().enumerate() {
+            let row = codec::si5::Row {
+                offset: (i * body.len()) as u64,
+                length: body.len() as u32,
+                dates: [game << 9, event << 9],
+                flags,
+                ..Default::default()
+            };
+            index.extend_from_slice(&row.encode().unwrap());
+        }
+        fs::write(&path, index).unwrap();
+        let cancel = Cancel::default();
+        let db = open(&path, &cancel).unwrap();
+        db.read(&cancel, |s| {
+            let year = PartialDate {
+                year: 2000,
+                month: None,
+                day: None,
+            };
+            let range = DateRange {
+                from: Some(year),
+                to: Some(year),
+            };
+            for (atom, positive, negative) in [
+                (MetadataAtom::Date(range), [0, 1], [2, 5]),
+                (MetadataAtom::EventDate(range), [1, 2], [0, 5]),
+            ] {
+                for negated in [false, true] {
+                    let e = Expr::atom(RecordAtom::Metadata(atom.clone()));
+                    let q = Query::new(if negated { e.negate() } else { e });
+                    let expected: Vec<_> = (if negated { negative } else { positive })
+                        .into_iter()
+                        .map(GameId)
+                        .collect();
+                    assert_eq!(s.query_count(&q)?, 2);
+                    let page = s.page(
+                        &q,
+                        &PageRequest::new(10)?.with_total(),
+                        Cancellation::default(),
+                    )?;
+                    assert_eq!(page.ids, expected);
+                    assert_eq!(page.exact_total, Some(2));
+                    let first = s.page(&q, &PageRequest::new(1)?, Cancellation::default())?;
+                    let cursor = first.next.expect("two matching records");
+                    assert!(
+                        s.page(
+                            &q,
+                            &PageRequest::count_only().after(cursor),
+                            Cancellation::default()
+                        )
+                        .is_err()
+                    );
+                    assert!(
+                        s.page(&q, &PageRequest::count_only(), Cancellation(Some(&|| true)))
+                            .is_err()
+                    );
                 }
             }
             Ok(())
