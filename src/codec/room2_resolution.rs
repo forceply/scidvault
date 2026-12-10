@@ -73,7 +73,7 @@ impl Samples {
                 let ordinal = self.physical_moves;
                 self.physical_moves += 1;
                 self.extensions += usize::from(!extra.is_empty());
-                if ordinal % 17 != 0 || failure {
+                if !ordinal.is_multiple_of(17) || failure {
                     return;
                 }
                 if self.samples.len() == 100_000

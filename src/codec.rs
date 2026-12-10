@@ -12,6 +12,10 @@ pub(crate) mod logical_writer;
 #[allow(dead_code)]
 #[path = "research/scid5.rs"]
 pub(crate) mod si5;
+// Isolated Room 2 diagnostic branch only.
+#[allow(dead_code)]
+#[path = "codec/room2_resolution.rs"]
+pub(crate) mod room2_resolution;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Error {
@@ -2554,8 +2558,3 @@ pub(crate) mod reachability;
 #[cfg(test)]
 #[path = "codec/robustness.rs"]
 mod robustness;
-
-// Isolated Room 2 diagnostic branch only.
-#[allow(dead_code)]
-#[path = "codec/room2_resolution.rs"]
-pub(crate) mod room2_resolution;
