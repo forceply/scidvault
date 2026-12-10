@@ -1,6 +1,8 @@
 name: Room 2 isolated GigaChess qualification
 on:
   workflow_dispatch:
+  push:
+    branches: ['experiment/room2-giga-checked-hint', 'experiment/room2-giga-hypothetical']
 permissions:
   contents: read
 jobs:
