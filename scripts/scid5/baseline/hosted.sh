@@ -51,7 +51,8 @@ elif [[ "$mode" == material-query ]]; then
     bench=scid5_material_bench
 elif [[ "$mode" == moves2 ]]; then
     cmake --build "$work/build" --target scid --parallel 2
-    bench=scid5_moves2_bench
+    # Room 2 diagnostic branch only; existing corpus and oracle gates remain.
+    bench=scid5_phase2_traversal_bench
 elif [[ "$mode" == parallel-query ]]; then
     cmake --build "$work/build" --target scid --parallel 2
     bench=scid5_parallel_bench

@@ -1,0 +1,318 @@
+//! Room 2 first-party traversal diagnostic. Not a cross-reader equivalence claim.
+//! Each mode reads the same records in the same warm session. Only compare
+//! equal fingerprints within the same sink group; raw/owned/materialization
+//! and UCI formatting boundaries are deliberately reported separately.
+#[allow(dead_code)]
+#[path = "../src/codec.rs"]
+mod codec;
+#[allow(dead_code)]
+#[path = "../src/logical_reader.rs"]
+mod logical_reader;
+#[allow(dead_code)]
+#[path = "../src/metadata_projection.rs"]
+mod metadata_projection;
+#[allow(dead_code)]
+#[path = "../src/source.rs"]
+mod source;
+#[allow(dead_code)]
+#[path = "../src/source5.rs"]
+mod source5;
+
+use chessdb::{GameId, query::Snapshot, record::Cancel};
+use codec::{AnnotatedProjection, ProjectionEvent};
+use gigachess::{
+    Board, Move,
+    move_event::{MoveAction, MoveEvent},
+};
+use std::{fmt::Write, hint::black_box, path::PathBuf, time::Instant};
+
+struct MoveText {
+    bytes: [u8; 5],
+    len: usize,
+}
+impl Write for MoveText {
+    fn write_str(&mut self, s: &str) -> std::fmt::Result {
+        let end = self.len + s.len();
+        self.bytes
+            .get_mut(self.len..end)
+            .ok_or(std::fmt::Error)?
+            .copy_from_slice(s.as_bytes());
+        self.len = end;
+        Ok(())
+    }
+}
+
+struct Sink {
+    digest: u64,
+    moves: u64,
+    bytes: u64,
+}
+impl Sink {
+    fn new() -> Self {
+        Self {
+            digest: 0xcbf29ce484222325,
+            moves: 0,
+            bytes: 0,
+        }
+    }
+    fn mix(&mut self, n: u64) {
+        self.digest = (self.digest ^ n).wrapping_mul(1099511628211);
+    }
+    fn text(&mut self, b: &[u8]) {
+        self.mix(b.len() as u64);
+        for &v in b {
+            self.mix(u64::from(v));
+        }
+    }
+    fn start(&mut self, board: &Board) {
+        self.text(&board.to_board96().expect("validated start board"));
+    }
+    fn word(&mut self, word: u16) {
+        self.mix(u64::from(word));
+        self.moves += 1;
+    }
+    fn uci(&mut self, mv: Move, facts: MoveEvent) {
+        let displayed = match facts.action {
+            MoveAction::Piece {
+                from,
+                to,
+                castle_rook: Some(_),
+                ..
+            } => Move::quiet(from, to),
+            _ => mv,
+        };
+        let mut text = MoveText {
+            bytes: [0; 5],
+            len: 0,
+        };
+        write!(&mut text, "{displayed}").expect("bounded canonical move text");
+        self.text(&text.bytes[..text.len]);
+        self.moves += 1;
+    }
+    fn event(&mut self, item: AnnotatedProjection<'_, '_>) {
+        match item {
+            AnnotatedProjection::Comment { target, bytes } => {
+                self.mix(0);
+                self.mix(u64::from(target.0));
+                self.text(bytes);
+            }
+            AnnotatedProjection::Physical { target, event } => {
+                self.mix(1);
+                self.mix(u64::from(target.0));
+                match event {
+                    ProjectionEvent::Tag { code, name, value } => {
+                        self.mix(2);
+                        self.mix(u64::from(code));
+                        self.mix(u64::from(name.is_some()));
+                        if let Some(name) = name {
+                            self.text(name);
+                        }
+                        self.text(value);
+                    }
+                    ProjectionEvent::Start { flags, board } => {
+                        self.mix(3);
+                        self.mix(u64::from(flags));
+                        self.start(board);
+                    }
+                    ProjectionEvent::Move {
+                        word,
+                        ply,
+                        depth,
+                        facts,
+                    } => {
+                        black_box(facts);
+                        self.mix(4);
+                        self.mix(u64::from(ply));
+                        self.mix(depth as u64);
+                        self.word(word.word());
+                    }
+                    ProjectionEvent::Nag(n) => {
+                        self.mix(5);
+                        self.mix(u64::from(n));
+                    }
+                    ProjectionEvent::CommentMark => self.mix(6),
+                    ProjectionEvent::VariationStart { ply } => {
+                        self.mix(7);
+                        self.mix(u64::from(ply));
+                    }
+                    ProjectionEvent::VariationEnd { ply } => {
+                        self.mix(8);
+                        self.mix(u64::from(ply));
+                    }
+                    ProjectionEvent::CommentBytes { bytes, ply } => {
+                        self.mix(9);
+                        self.mix(u64::from(ply));
+                        self.text(bytes);
+                    }
+                }
+            }
+        }
+    }
+}
+
+const MODES: [(&str, usize); 7] = [
+    ("raw", 0),
+    ("full-cache-events", 1),
+    ("projection-events", 1),
+    ("stream-moves2", 2),
+    ("borrowed-moves2", 2),
+    ("owned-to-moves2", 2),
+    ("stream-uci", 3),
+];
+
+fn pass(db: &source5::Source, mode: usize) -> Result<(usize, u64, u64, u64), source::Error> {
+    db.read(None, |s| {
+        let mut reader = s.sequential(1 << 20)?;
+        let mut ann = codec::AnnotationScratch::default();
+        let mut mainline = source5::MainlineScratch::default();
+        let mut owned = logical_reader::Scratch::default();
+        let cancel = Cancel::default();
+        let mut sink = Sink::new();
+        for i in 0..s.len() {
+            let r = reader.record_input(i)?;
+            sink.mix(i as u64);
+            sink.bytes += r.body().len() as u64;
+            let start_moves = sink.moves;
+            match mode {
+                0 => {
+                    black_box(r.body());
+                }
+                1 => codec::scan_annotated_variant_cancelable::<true>(
+                    r.body(),
+                    &mut ann,
+                    r.row_view().chess960(),
+                    None,
+                    |event| sink.event(event.into()),
+                )?,
+                2 => codec::scan_projection_cancelable::<true>(
+                    r.body(),
+                    &mut ann,
+                    r.row_view().chess960(),
+                    None,
+                    |event| sink.event(event),
+                )?,
+                3 | 6 => codec::scan_projection_cancelable::<true>(
+                    r.body(),
+                    &mut ann,
+                    r.row_view().chess960(),
+                    None,
+                    |event| {
+                        if let AnnotatedProjection::Physical { event, .. } = event {
+                            match event {
+                                ProjectionEvent::Start { board, .. } => sink.start(board),
+                                ProjectionEvent::Move {
+                                    word,
+                                    depth: 0,
+                                    facts,
+                                    ..
+                                } => {
+                                    if mode == 3 {
+                                        sink.word(word.word());
+                                    } else {
+                                        sink.uci(word, facts);
+                                    }
+                                }
+                                _ => {}
+                            }
+                        }
+                    },
+                )?,
+                4 => {
+                    let result = r.mainline(&mut mainline, None)?;
+                    sink.start(&result.start);
+                    for &word in result.words {
+                        sink.word(word);
+                    }
+                }
+                5 => {
+                    let (result, _) = logical_reader::project5(
+                        GameId(i as u64),
+                        Snapshot {
+                            source: [1; 16],
+                            generation: 0,
+                        },
+                        r.row_view(),
+                        r.names(),
+                        r.encoding(),
+                        r.body(),
+                        &mut owned,
+                        &cancel,
+                    )
+                    .map_err(|e| source::Error::Io(std::io::Error::other(e.to_string())))?;
+                    let start = result
+                        .game
+                        .start
+                        .board()
+                        .map_err(|e| source::Error::Io(std::io::Error::other(e.to_string())))?;
+                    sink.start(&start);
+                    for node in &result.game.line.moves {
+                        sink.word(node.word);
+                    }
+                }
+                _ => unreachable!(),
+            }
+            sink.mix(sink.moves - start_moves);
+        }
+        Ok((s.len(), sink.moves, sink.bytes, sink.digest))
+    })
+}
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let mut args = std::env::args_os().skip(1);
+    let path = PathBuf::from(args.next().ok_or("index")?);
+    let pairs: usize = args
+        .next()
+        .ok_or("pairs")?
+        .to_str()
+        .ok_or("pairs")?
+        .parse()?;
+    assert!(pairs > 0);
+    let t = Instant::now();
+    let db = source5::Source::open(
+        &path,
+        source5::Limits::default(),
+        codec::TextEncoding::Utf8,
+        None,
+    )?;
+    let open_ns = t.elapsed().as_nanos();
+    let mut expected = [None; 4];
+    for (mode, &(_, group)) in MODES.iter().enumerate() {
+        let result = pass(&db, mode)?;
+        if let Some(prev) = expected[group] {
+            assert_eq!(prev, result, "warmup group {group}");
+        } else {
+            expected[group] = Some(result);
+        }
+    }
+    print!(
+        "{{\"status\":\"first-party-stage-diagnostic\",\"cache\":\"one open session; warmed filesystem; no device-cold claim\",\"open_ns\":{open_ns},\"samples\":["
+    );
+    let mut seed = 0x3fd5a621e97b8c41u64;
+    let mut first = true;
+    for pair in 0..pairs {
+        let mut order = [0, 1, 2, 3, 4, 5, 6];
+        for j in (1..order.len()).rev() {
+            seed ^= seed << 13;
+            seed ^= seed >> 7;
+            seed ^= seed << 17;
+            order.swap(j, (seed % (j as u64 + 1)) as usize);
+        }
+        for mode in order {
+            let (label, group) = MODES[mode];
+            let t = Instant::now();
+            let result = pass(&db, mode)?;
+            let ns = t.elapsed().as_nanos();
+            assert_eq!(Some(result), expected[group], "{label} fingerprint");
+            if !first {
+                print!(",");
+            }
+            first = false;
+            print!(
+                "{{\"pair\":{pair},\"mode\":\"{label}\",\"sink_group\":{group},\"ns\":{ns},\"records\":{},\"moves\":{},\"bytes\":{},\"digest\":\"{:016x}\"}}",
+                result.0, result.1, result.2, result.3
+            );
+        }
+    }
+    println!("]}}");
+    Ok(())
+}
