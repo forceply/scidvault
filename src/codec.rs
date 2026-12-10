@@ -1372,7 +1372,13 @@ fn scan_control<'a, const SI5: bool, const CHECK: bool, const PREFIX: bool, cons
                 } else {
                     None
                 };
-                if CACHES {
+                // Experiment: the pinned GigaChess checked play path
+                // uses hinted piece lookup and hypothetical king-safety
+                // validation, while play_fast uses make/check. Determine
+                // whether the former offsets its cache maintenance in SI5
+                // projection. Projection still hides post-start boards;
+                // parent retention and all validation remain unchanged.
+                if CACHES || SI5 {
                     current.board.play(word)
                 } else {
                     current.board.play_fast(word)
