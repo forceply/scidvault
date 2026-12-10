@@ -510,8 +510,20 @@ fn project_native<const SI5: bool, R: RowFacts, N: NameFacts>(
         .into_iter()
         .enumerate()
     {
-        for kind in RatingKind::all().filter(|k| *k != RatingKind::ELO && supports_rating(*k)) {
-            extra.details_mut().ratings[slot].set(kind, view.rating(side, kind))?;
+        if SI5 {
+            // The native rating domain is seven kinds; ordinary Elo
+            // belongs to Header. Enumerate the six supplemental native
+            // kinds directly rather than scanning all portable categories.
+            let ratings = &mut extra.details_mut().ratings[slot];
+            for code in 1..=6 {
+                let kind = crate::metadata_projection::rating_kind(code)
+                    .ok_or_else(|| corrupt("SCID rating domain"))?;
+                ratings.set(kind, view.rating(side, kind))?;
+            }
+        } else {
+            for kind in RatingKind::all().filter(|k| *k != RatingKind::ELO && supports_rating(*k)) {
+                extra.details_mut().ratings[slot].set(kind, view.rating(side, kind))?;
+            }
         }
     }
     attributes.provenance = Some(
