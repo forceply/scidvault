@@ -150,7 +150,7 @@ impl Sink {
     }
 }
 
-const MODES: [(&str, usize); 7] = [
+const MODES: [(&str, usize); 11] = [
     ("raw", 0),
     ("full-cache-events", 1),
     ("projection-events", 1),
@@ -158,6 +158,10 @@ const MODES: [(&str, usize); 7] = [
     ("borrowed-moves2", 2),
     ("owned-to-moves2", 2),
     ("stream-uci", 3),
+    ("prepared-sink-only", 2),
+    ("prepared-checked-replay", 2),
+    ("prepared-event-and-replay", 2),
+    ("prepared-full-cache-replay", 2),
 ];
 
 fn pass(db: &source5::Source, mode: usize) -> Result<(usize, u64, u64, u64), source::Error> {
@@ -257,6 +261,90 @@ fn pass(db: &source5::Source, mode: usize) -> Result<(usize, u64, u64, u64), sou
     })
 }
 
+// Diagnostic preparation only: checked physical decoding is charged
+// separately. These in-memory mainlines do not represent owned trees or
+// authorize skipping native suffix/variation validation in production.
+struct Prepared {
+    start: Board,
+    words: Vec<u16>,
+    physical_bytes: u64,
+}
+
+fn prepare(db: &source5::Source) -> Result<Vec<Prepared>, source::Error> {
+    db.read(None, |s| {
+        let mut reader = s.sequential(1 << 20)?;
+        let mut scratch = source5::MainlineScratch::default();
+        let mut records = Vec::new();
+        records
+            .try_reserve_exact(s.len())
+            .map_err(|_| source::Error::ResourceLimit)?;
+        for i in 0..s.len() {
+            let record = reader.record_input(i)?;
+            let view = record.mainline(&mut scratch, None)?;
+            let mut words = Vec::new();
+            words
+                .try_reserve_exact(view.words.len())
+                .map_err(|_| source::Error::ResourceLimit)?;
+            words.extend_from_slice(view.words);
+            records.push(Prepared {
+                start: view.start,
+                words,
+                physical_bytes: record.body().len() as u64,
+            });
+        }
+        Ok(records)
+    })
+}
+
+fn prepared_pass(
+    records: &[Prepared],
+    mode: usize,
+) -> Result<(usize, u64, u64, u64), source::Error> {
+    let mut sink = Sink::new();
+    for (id, record) in records.iter().enumerate() {
+        sink.mix(id as u64);
+        sink.bytes += record.physical_bytes;
+        let start_moves = sink.moves;
+        sink.start(&record.start);
+        let mut board = record.start;
+        for &word in &record.words {
+            let mv = Move::from_word(word);
+            match mode {
+                7 => {}
+                8 => {
+                    board.play_fast(mv).map_err(|_| codec::Error::InvalidMove)?;
+                }
+                9 => {
+                    black_box(
+                        MoveEvent::from_validated(&board, mv).ok_or(codec::Error::InvalidMove)?,
+                    );
+                    board.play_fast(mv).map_err(|_| codec::Error::InvalidMove)?;
+                }
+                10 => {
+                    board.play(mv).map_err(|_| codec::Error::InvalidMove)?;
+                }
+                _ => unreachable!(),
+            }
+            sink.word(word);
+        }
+        black_box(board);
+        sink.mix(sink.moves - start_moves);
+    }
+    Ok((records.len(), sink.moves, sink.bytes, sink.digest))
+}
+
+fn run(
+    db: &source5::Source,
+    records: &[Prepared],
+    mode: usize,
+) -> Result<(usize, u64, u64, u64), source::Error> {
+    if mode < 7 {
+        pass(db, mode)
+    } else {
+        prepared_pass(records, mode)
+    }
+}
+
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut args = std::env::args_os().skip(1);
     let path = PathBuf::from(args.next().ok_or("index")?);
@@ -275,9 +363,17 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         None,
     )?;
     let open_ns = t.elapsed().as_nanos();
+    let t = Instant::now();
+    let records = prepare(&db)?;
+    let prepare_ns = t.elapsed().as_nanos();
+    let prepared_capacity_bytes = records.capacity() * std::mem::size_of::<Prepared>()
+        + records
+            .iter()
+            .map(|r| r.words.capacity() * std::mem::size_of::<u16>())
+            .sum::<usize>();
     let mut expected = [None; 4];
     for (mode, &(_, group)) in MODES.iter().enumerate() {
-        let result = pass(&db, mode)?;
+        let result = run(&db, &records, mode)?;
         if let Some(prev) = expected[group] {
             assert_eq!(prev, result, "warmup group {group}");
         } else {
@@ -285,12 +381,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
     }
     print!(
-        "{{\"status\":\"first-party-stage-diagnostic\",\"cache\":\"one open session; warmed filesystem; no device-cold claim\",\"open_ns\":{open_ns},\"samples\":["
+        "{{\"status\":\"first-party-stage-diagnostic\",\"cache\":\"one open session; warmed filesystem; prepared mainlines retained; no device-cold claim\",\"open_ns\":{open_ns},\"prepare_ns\":{prepare_ns},\"prepared_capacity_bytes\":{prepared_capacity_bytes},\"samples\":["
     );
     let mut seed = 0x3fd5a621e97b8c41u64;
     let mut first = true;
     for pair in 0..pairs {
-        let mut order = [0, 1, 2, 3, 4, 5, 6];
+        let mut order = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
         for j in (1..order.len()).rev() {
             seed ^= seed << 13;
             seed ^= seed >> 7;
@@ -300,7 +396,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         for mode in order {
             let (label, group) = MODES[mode];
             let t = Instant::now();
-            let result = pass(&db, mode)?;
+            let result = run(&db, &records, mode)?;
             let ns = t.elapsed().as_nanos();
             assert_eq!(Some(result), expected[group], "{label} fingerprint");
             if !first {
