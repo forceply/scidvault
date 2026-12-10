@@ -21,7 +21,7 @@ mod source5;
 use chessdb::{GameId, query::Snapshot, record::Cancel};
 use codec::{AnnotatedProjection, ProjectionEvent};
 use gigachess::{
-    Board, Move,
+    Board, Move, Role, Square,
     move_event::{MoveAction, MoveEvent},
 };
 use std::{fmt::Write, hint::black_box, path::PathBuf, time::Instant};
@@ -150,7 +150,7 @@ impl Sink {
     }
 }
 
-const MODES: [(&str, usize); 15] = [
+const MODES: [(&str, usize); 17] = [
     ("raw", 0),
     ("full-cache-events", 1),
     ("projection-events", 1),
@@ -166,6 +166,8 @@ const MODES: [(&str, usize); 15] = [
     ("prepared-tree-sink", 4),
     ("prepared-tree-checked", 4),
     ("prepared-tree-event-checked", 4),
+    ("resolved-tree-prepacked-word", 4),
+    ("resolved-tree-pack-word", 4),
 ];
 
 fn pass(db: &source5::Source, mode: usize) -> Result<(usize, u64, u64, u64), source::Error> {
@@ -511,10 +513,101 @@ fn prepared_tree_pass(
     Ok((records.len(), sink.moves, sink.bytes, sink.digest))
 }
 
+// Same storage layout and same output sink in both arms. Fields are
+// already resolved: this isolates canonical word construction, not
+// SCID's state-dependent physical byte-to-square decoding.
+#[derive(Clone, Copy)]
+enum ResolvedOp {
+    Move {
+        word: u16,
+        from: Square,
+        to: Square,
+        promotion: Option<Role>,
+    },
+    Enter,
+    Leave,
+}
+struct ResolvedTree {
+    start: Board,
+    ops: Vec<ResolvedOp>,
+    physical_bytes: u64,
+}
+
+fn resolve_trees(trees: &[PreparedTree]) -> Result<Vec<ResolvedTree>, source::Error> {
+    let mut records = Vec::new();
+    records
+        .try_reserve_exact(trees.len())
+        .map_err(|_| source::Error::ResourceLimit)?;
+    for tree in trees {
+        let mut ops = Vec::new();
+        ops.try_reserve_exact(tree.ops.len())
+            .map_err(|_| source::Error::ResourceLimit)?;
+        for &op in &tree.ops {
+            let resolved = match op {
+                TreeOp::Move(word) => {
+                    let mv = Move::from_word(word);
+                    ResolvedOp::Move {
+                        word,
+                        from: if mv.is_null() { Square(255) } else { mv.from() },
+                        to: mv.to(),
+                        promotion: mv.promotion(),
+                    }
+                }
+                TreeOp::Enter => ResolvedOp::Enter,
+                TreeOp::Leave => ResolvedOp::Leave,
+            };
+            ops.push(resolved);
+        }
+        records.push(ResolvedTree {
+            start: tree.start,
+            ops,
+            physical_bytes: tree.physical_bytes,
+        });
+    }
+    Ok(records)
+}
+
+fn resolved_pass<const PACK: bool>(records: &[ResolvedTree]) -> (usize, u64, u64, u64) {
+    let mut sink = Sink::new();
+    for (i, r) in records.iter().enumerate() {
+        sink.mix(i as u64);
+        sink.bytes += r.physical_bytes;
+        let start_moves = sink.moves;
+        sink.start(&r.start);
+        for &op in black_box(r.ops.as_slice()) {
+            let op = match op {
+                ResolvedOp::Move {
+                    word,
+                    from,
+                    to,
+                    promotion,
+                } => {
+                    let word = if PACK {
+                        if from.0 == 255 {
+                            Move::NULL.word()
+                        } else {
+                            Move::new(from, to, promotion).word()
+                        }
+                    } else {
+                        word
+                    };
+                    TreeOp::Move(word)
+                }
+                ResolvedOp::Enter => TreeOp::Enter,
+                ResolvedOp::Leave => TreeOp::Leave,
+            };
+            op.digest(&mut sink);
+        }
+        sink.mix(sink.moves - start_moves);
+    }
+    (records.len(), sink.moves, sink.bytes, sink.digest)
+}
+
 fn run(
     db: &source5::Source,
     records: &[Prepared],
     trees: &[PreparedTree],
+    resolved: &[ResolvedTree],
     mode: usize,
 ) -> Result<(usize, u64, u64, u64), source::Error> {
     match mode {
@@ -522,6 +615,8 @@ fn run(
         7..=10 => prepared_pass(records, mode),
         11 => physical_tree_pass(db),
         12..=14 => prepared_tree_pass(trees, mode),
+        15 => Ok(resolved_pass::<false>(resolved)),
+        16 => Ok(resolved_pass::<true>(resolved)),
         _ => unreachable!(),
     }
 }
@@ -560,9 +655,17 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             .iter()
             .map(|r| r.ops.capacity() * std::mem::size_of::<TreeOp>())
             .sum::<usize>();
+    let t = Instant::now();
+    let resolved = resolve_trees(&trees)?;
+    let resolved_prepare_ns = t.elapsed().as_nanos();
+    let resolved_capacity_bytes = resolved.capacity() * std::mem::size_of::<ResolvedTree>()
+        + resolved
+            .iter()
+            .map(|r| r.ops.capacity() * std::mem::size_of::<ResolvedOp>())
+            .sum::<usize>();
     let mut expected = [None; 5];
     for (mode, &(_, group)) in MODES.iter().enumerate() {
-        let result = run(&db, &records, &trees, mode)?;
+        let result = run(&db, &records, &trees, &resolved, mode)?;
         if let Some(prev) = expected[group] {
             assert_eq!(prev, result, "warmup group {group}");
         } else {
@@ -570,12 +673,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
     }
     print!(
-        "{{\"status\":\"first-party-stage-diagnostic\",\"cache\":\"one open session; warmed filesystem; prepared mainlines and trees retained; no device-cold claim\",\"open_ns\":{open_ns},\"prepare_ns\":{prepare_ns},\"prepared_capacity_bytes\":{prepared_capacity_bytes},\"tree_prepare_ns\":{tree_prepare_ns},\"tree_capacity_bytes\":{tree_capacity_bytes},\"samples\":["
+        "{{\"status\":\"first-party-stage-diagnostic\",\"cache\":\"one open session; warmed filesystem; prepared mainlines and trees retained; no device-cold claim\",\"open_ns\":{open_ns},\"prepare_ns\":{prepare_ns},\"prepared_capacity_bytes\":{prepared_capacity_bytes},\"tree_prepare_ns\":{tree_prepare_ns},\"tree_capacity_bytes\":{tree_capacity_bytes},\"resolved_prepare_ns\":{resolved_prepare_ns},\"resolved_capacity_bytes\":{resolved_capacity_bytes},\"samples\":["
     );
     let mut seed = 0x3fd5a621e97b8c41u64;
     let mut first = true;
     for pair in 0..pairs {
-        let mut order = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14];
+        let mut order = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16];
         for j in (1..order.len()).rev() {
             seed ^= seed << 13;
             seed ^= seed >> 7;
@@ -585,7 +688,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         for mode in order {
             let (label, group) = MODES[mode];
             let t = Instant::now();
-            let result = run(&db, &records, &trees, mode)?;
+            let result = run(&db, &records, &trees, &resolved, mode)?;
             let ns = t.elapsed().as_nanos();
             assert_eq!(Some(result), expected[group], "{label} fingerprint");
             if !first {
