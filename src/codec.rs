@@ -511,8 +511,13 @@ impl<'a> Cursor<'a> {
         self.pos = end;
         Ok(s)
     }
+    #[inline]
     fn byte(&mut self) -> Result<u8> {
-        Ok(self.take(1)?[0])
+        // A successful checked index proves pos < len, so increment
+        // cannot overflow. Retain the cursor and error on truncation.
+        let byte = *self.bytes.get(self.pos).ok_or(Error::Truncated)?;
+        self.pos += 1;
+        Ok(byte)
     }
     /// Look ahead only across the physical suffix attached to the current
     /// move. A NAG owns its following byte, even when that byte is 13.
@@ -1846,6 +1851,20 @@ fn be_u32(bytes: &[u8]) -> u32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn checked_byte_preserves_cursor_boundaries() {
+        for bytes in [&[][..], &[0][..], &[255, 0, 13][..]] {
+            let mut cursor = Cursor { bytes, pos: 0 };
+            for &expected in bytes {
+                assert_eq!(cursor.byte(), Ok(expected));
+            }
+            assert_eq!(cursor.pos, bytes.len());
+            assert_eq!(cursor.byte(), Err(Error::Truncated));
+            assert_eq!(cursor.pos, bytes.len());
+            assert_eq!(cursor.take(0), Ok(&[][..]));
+        }
+    }
 
     #[test]
     fn variation_retention_hint_consumes_nag_payloads_and_comments() {
