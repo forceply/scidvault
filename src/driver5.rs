@@ -1574,6 +1574,93 @@ mod tests {
         .unwrap();
     }
 
+    #[test]
+    fn phase2_owned_rating_domain_preserves_every_fact() {
+        use chessdb::metadata::{RatingCategory, RatingSystem};
+        let body = [0, 0, 15];
+        // Known native type mapping, independent of rating_kind().
+        let kinds = [
+            RatingKind::ELO,
+            RatingKind {
+                system: RatingSystem::Generic,
+                category: RatingCategory::Unspecified,
+            },
+            RatingKind {
+                system: RatingSystem::Generic,
+                category: RatingCategory::Rapid,
+            },
+            RatingKind {
+                system: RatingSystem::Iccf,
+                category: RatingCategory::Unspecified,
+            },
+            RatingKind {
+                system: RatingSystem::Uscf,
+                category: RatingCategory::Unspecified,
+            },
+            RatingKind {
+                system: RatingSystem::Dwz,
+                category: RatingCategory::Unspecified,
+            },
+            RatingKind {
+                system: RatingSystem::Ecf,
+                category: RatingCategory::Unspecified,
+            },
+        ];
+        let values = [0, 1, 2400, 4000, 4001, 4095];
+        let cases: Vec<_> = (0..8u8)
+            .flat_map(|code| values.into_iter().map(move |value| (code, value)))
+            .collect();
+        let entries = vec![(body.as_slice(), 0); cases.len()];
+        let (_temp, path) = phase2_authored_fixture(&entries);
+        let mut index = Vec::new();
+        for (id, &(code, value)) in cases.iter().enumerate() {
+            let row = codec::si5::Row {
+                offset: (id * body.len()) as u64,
+                length: body.len() as u32,
+                ratings: [value, value],
+                rating_types: [code, code],
+                ..Default::default()
+            };
+            index.extend_from_slice(&row.encode().unwrap());
+        }
+        fs::write(&path, index).unwrap();
+        let cancel = Cancel::default();
+        let db = open(&path, &cancel).unwrap();
+        db.read(&cancel, |s| {
+            let mut scratch = Scratch5::default();
+            for (id, &(code, value)) in cases.iter().enumerate() {
+                let id = GameId(id as u64);
+                let header = s.header(id)?;
+                let owned = s.read_record(id, &mut scratch)?;
+                for side in [PlayerSide::White, PlayerSide::Black] {
+                    for kind in RatingKind::all() {
+                        let expected = if !kinds.contains(&kind) {
+                            Fact::Unsupported
+                        } else if code > 6 || value > 4000 {
+                            Fact::Undecodable
+                        } else if value != 0 && kinds[usize::from(code)] == kind {
+                            Fact::Value(u32::from(value))
+                        } else {
+                            Fact::Missing
+                        };
+                        assert_eq!(
+                            header.rating(side, kind),
+                            expected,
+                            "{id:?} {side:?} {kind:?}"
+                        );
+                        assert_eq!(
+                            owned.record.rating(side, kind),
+                            expected,
+                            "{id:?} {side:?} {kind:?}"
+                        );
+                    }
+                }
+            }
+            Ok(())
+        })
+        .unwrap();
+    }
+
     // Review-only, hand-authored SI5 records. Expected IDs and branch paths
     // follow from the chess moves below, not a second native executor.
     #[test]
