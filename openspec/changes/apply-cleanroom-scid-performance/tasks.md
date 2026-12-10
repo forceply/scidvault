@@ -11,17 +11,20 @@
 - [x] Complete D05 isolated moves2 word packing diagnostic (48569613624).
 - [x] Complete D06 exact native opcode-resolution diagnostic (48571805597).
 - [x] Complete D07 independent alternate checked tree replay (48570247002).
-- [ ] Resolve E05/E06 metadata timing regressions with D08 isolated count harness (48575760122, 48575773702).
+- [ ] Resolve E05/E06 metadata timing regressions: initial D08 actually used existing batched executable; corrected rotated harness 48583746330/48583758694 reproduces rich regressions, dense pending.
 - [x] Close E01: reject integration after rich regressions and small dense gains (48485868914).
 - [x] Close E02: reject integration after rich and dense traversal regressions (48486896411).
 - [x] Qualify independent 48-case native rating-domain test (48538514026, 48538517515).
 - [x] Close E03: reject integration after independently reproduced rich fast-mainline regression (48555704334).
 - [x] Close E04: reject integration after dense traversal regressions (48538415604).
-- [ ] Resolve E05 mixed traversal results and event-date count regression; 100K/1M pending (48572083464, 48572088938).
+- [ ] Resolve E05 mixed traversal results and event-date count regression; 100K favorable, 1M pending (48572083464, 48572088938).
 - [ ] Qualify E06 isolated GigaChess mover lookup reuse: repeated traversal gains, exact query parity, event-date count regression unresolved (48572270443, 48572278479).
 - [x] Close E07: reject hypothetical king-safety fast replay after rich and dense regressions (48569445327).
 - [ ] Hold E08 isolated destination fact reuse for repeat/query gates; mixed rich, modest dense gains (48569855114).
-- [ ] Qualify E09 native destination occupancy (48575084930), E10 color-specific source lookup (48575320813), E11 scalar date count-only (48575951060); no promotion.
+- [x] Close E09: reject rich fast-mainline regression; close E10: insufficient benefit for new API; reject E11: date-count regressions.
+- [ ] Evaluate E12 precomputed ordinary opcode geometry (48584052505); strict passed.
+- [ ] Dispatch and qualify E13 invariant date field specialization (3037b07); GitHub dispatch HTTP 500/503, no confirmed run.
+- [x] Add independent combined mirror/pawn/material/persistence witness fixture T03; strict passed (48584596797).
 - [ ] Continue independently justified traversal and owned-materialization experiments, preserving all Phase 1 guarantees.
 - [ ] Reconcile applicable remaining semantic obligations and advanced combination coverage; identify unsupported operations explicitly.
 - [ ] Run applicable cross-generation, cross-platform and 100K/1M/5M/10M resource/performance gates; preserve independent oracle results.
