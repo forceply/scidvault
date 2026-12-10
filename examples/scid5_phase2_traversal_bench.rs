@@ -150,7 +150,7 @@ impl Sink {
     }
 }
 
-const MODES: [(&str, usize); 15] = [
+const MODES: [(&str, usize); 16] = [
     ("raw", 0),
     ("full-cache-events", 1),
     ("projection-events", 1),
@@ -166,6 +166,7 @@ const MODES: [(&str, usize); 15] = [
     ("prepared-tree-sink", 4),
     ("prepared-tree-checked", 4),
     ("prepared-tree-event-checked", 4),
+    ("alternate-checked-tree", 4),
 ];
 
 fn pass(db: &source5::Source, mode: usize) -> Result<(usize, u64, u64, u64), source::Error> {
@@ -511,10 +512,154 @@ fn prepared_tree_pass(
     Ok((records.len(), sink.moves, sink.bytes, sink.digest))
 }
 
+// Independent alternate engine via documented public API only.
+// No external implementation copied or inspected. This comparison uses
+// the standard-chess corpus and prepared canonical tree operations, not
+// a replacement SCID decoder or a complete ChessDB contract claim.
+fn alternate_move(word: u16) -> Option<cozy_chess::Move> {
+    let mv = Move::from_word(word);
+    if mv.is_null() {
+        None
+    } else {
+        Some(cozy_chess::Move {
+            from: cozy_chess::Square::index(mv.from().0 as usize),
+            to: cozy_chess::Square::index(mv.to().0 as usize),
+            promotion: mv.promotion().map(|r| cozy_chess::Piece::index(r as usize)),
+        })
+    }
+}
+
+fn alternate_play(board: &mut cozy_chess::Board, word: u16) -> Result<(), source::Error> {
+    if let Some(mv) = alternate_move(word) {
+        board.try_play(mv).map_err(|_| codec::Error::InvalidMove)?;
+    } else {
+        *board = board.null_move().ok_or(codec::Error::InvalidMove)?;
+    }
+    Ok(())
+}
+
+fn alternate_starts(trees: &[PreparedTree]) -> Result<Vec<cozy_chess::Board>, source::Error> {
+    trees
+        .iter()
+        .map(|r| {
+            assert!(!r.start.is_chess960(), "standard diagnostic only");
+            r.start
+                .to_fen()
+                .parse()
+                .map_err(|_| codec::Error::InvalidStart.into())
+        })
+        .collect()
+}
+
+fn alternate_pass(
+    trees: &[PreparedTree],
+    starts: &[cozy_chess::Board],
+) -> Result<(usize, u64, u64, u64), source::Error> {
+    let mut sink = Sink::new();
+    let mut stack = Vec::new();
+    for (i, (r, start)) in trees.iter().zip(starts).enumerate() {
+        sink.mix(i as u64);
+        sink.bytes += r.physical_bytes;
+        let start_moves = sink.moves;
+        sink.start(&r.start);
+        let mut board = start.clone();
+        let mut parent = None;
+        stack.clear();
+        for (j, &op) in r.ops.iter().enumerate() {
+            match op {
+                TreeOp::Move(word) => {
+                    parent = if matches!(r.ops.get(j + 1), Some(TreeOp::Enter)) {
+                        Some(board.clone())
+                    } else {
+                        None
+                    };
+                    alternate_play(&mut board, word)?;
+                }
+                TreeOp::Enter => {
+                    let before = parent.clone().ok_or(codec::Error::InvalidVariation)?;
+                    stack
+                        .try_reserve(1)
+                        .map_err(|_| source::Error::ResourceLimit)?;
+                    stack.push((board, parent));
+                    board = before;
+                    parent = None;
+                }
+                TreeOp::Leave => {
+                    (board, parent) = stack.pop().ok_or(codec::Error::InvalidVariation)?;
+                }
+            }
+            op.digest(&mut sink);
+        }
+        assert!(stack.is_empty());
+        black_box(board);
+        sink.mix(sink.moves - start_moves);
+    }
+    Ok((trees.len(), sink.moves, sink.bytes, sink.digest))
+}
+
+// Untimed correctness comparison. Check placement, turn and castling
+// at every state. Raw EP/clock representation differences are counted
+// explicitly; this is not a complete effective-EP equivalence claim.
+fn alternate_parity(
+    trees: &[PreparedTree],
+    starts: &[cozy_chess::Board],
+) -> Result<(u64, u64, u64), source::Error> {
+    let mut checked = 0u64;
+    let mut ep_different = 0u64;
+    let mut clock_different = 0u64;
+    let mut stack = Vec::new();
+    let mut compare = |a: &Board, b: &cozy_chess::Board| {
+        let f = a.to_fen();
+        let g = b.to_string();
+        let mut x = f.split_whitespace();
+        let mut y = g.split_whitespace();
+        for _ in 0..3 {
+            assert_eq!(x.next(), y.next(), "position state mismatch: {f} / {g}");
+        }
+        ep_different += u64::from(x.next() != y.next());
+        clock_different += u64::from(!x.eq(y));
+        checked += 1;
+    };
+    for (r, start) in trees.iter().zip(starts) {
+        let mut a = r.start;
+        let mut b = start.clone();
+        let mut parent = None;
+        stack.clear();
+        compare(&a, &b);
+        for (j, &op) in r.ops.iter().enumerate() {
+            match op {
+                TreeOp::Move(word) => {
+                    parent = if matches!(r.ops.get(j + 1), Some(TreeOp::Enter)) {
+                        Some((a, b.clone()))
+                    } else {
+                        None
+                    };
+                    a.play_fast(Move::from_word(word))
+                        .map_err(|_| codec::Error::InvalidMove)?;
+                    alternate_play(&mut b, word)?;
+                }
+                TreeOp::Enter => {
+                    let before = parent.clone().ok_or(codec::Error::InvalidVariation)?;
+                    stack.push((a, b, parent));
+                    (a, b) = before;
+                    parent = None;
+                }
+                TreeOp::Leave => {
+                    (a, b, parent) = stack.pop().ok_or(codec::Error::InvalidVariation)?;
+                }
+            }
+            compare(&a, &b);
+        }
+        assert!(stack.is_empty());
+    }
+    Ok((checked, ep_different, clock_different))
+}
+
 fn run(
     db: &source5::Source,
     records: &[Prepared],
     trees: &[PreparedTree],
+    alternate: &[cozy_chess::Board],
     mode: usize,
 ) -> Result<(usize, u64, u64, u64), source::Error> {
     match mode {
@@ -522,6 +667,7 @@ fn run(
         7..=10 => prepared_pass(records, mode),
         11 => physical_tree_pass(db),
         12..=14 => prepared_tree_pass(trees, mode),
+        15 => alternate_pass(trees, alternate),
         _ => unreachable!(),
     }
 }
@@ -560,9 +706,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             .iter()
             .map(|r| r.ops.capacity() * std::mem::size_of::<TreeOp>())
             .sum::<usize>();
+    let t = Instant::now();
+    let alternate = alternate_starts(&trees)?;
+    let alternate_prepare_ns = t.elapsed().as_nanos();
+    let alternate_capacity_bytes = alternate.capacity() * std::mem::size_of::<cozy_chess::Board>();
+    let (alternate_checked_states, alternate_raw_ep_differences, alternate_clock_differences) =
+        alternate_parity(&trees, &alternate)?;
     let mut expected = [None; 5];
     for (mode, &(_, group)) in MODES.iter().enumerate() {
-        let result = run(&db, &records, &trees, mode)?;
+        let result = run(&db, &records, &trees, &alternate, mode)?;
         if let Some(prev) = expected[group] {
             assert_eq!(prev, result, "warmup group {group}");
         } else {
@@ -570,12 +722,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
     }
     print!(
-        "{{\"status\":\"first-party-stage-diagnostic\",\"cache\":\"one open session; warmed filesystem; prepared mainlines and trees retained; no device-cold claim\",\"open_ns\":{open_ns},\"prepare_ns\":{prepare_ns},\"prepared_capacity_bytes\":{prepared_capacity_bytes},\"tree_prepare_ns\":{tree_prepare_ns},\"tree_capacity_bytes\":{tree_capacity_bytes},\"samples\":["
+        "{{\"status\":\"first-party-stage-diagnostic\",\"cache\":\"one open session; warmed filesystem; prepared mainlines and trees retained; no device-cold claim\",\"open_ns\":{open_ns},\"prepare_ns\":{prepare_ns},\"prepared_capacity_bytes\":{prepared_capacity_bytes},\"tree_prepare_ns\":{tree_prepare_ns},\"tree_capacity_bytes\":{tree_capacity_bytes},\"alternate_prepare_ns\":{alternate_prepare_ns},\"alternate_capacity_bytes\":{alternate_capacity_bytes},\"alternate_checked_states\":{alternate_checked_states},\"alternate_raw_ep_differences\":{alternate_raw_ep_differences},\"alternate_clock_differences\":{alternate_clock_differences},\"samples\":["
     );
     let mut seed = 0x3fd5a621e97b8c41u64;
     let mut first = true;
     for pair in 0..pairs {
-        let mut order = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14];
+        let mut order = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15];
         for j in (1..order.len()).rev() {
             seed ^= seed << 13;
             seed ^= seed >> 7;
@@ -585,7 +737,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         for mode in order {
             let (label, group) = MODES[mode];
             let t = Instant::now();
-            let result = run(&db, &records, &trees, mode)?;
+            let result = run(&db, &records, &trees, &alternate, mode)?;
             let ns = t.elapsed().as_nanos();
             assert_eq!(Some(result), expected[group], "{label} fingerprint");
             if !first {

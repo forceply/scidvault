@@ -19,3 +19,7 @@ chessdb-exec = { git = "https://github.com/itshak/chessdb.git", rev = "ceba817d8
 [profile.release]
 lto = "fat"
 codegen-units = 1
+
+# Diagnostic branch only; no production dependency adoption.
+[dev-dependencies]
+cozy-chess = "=0.3.4"
