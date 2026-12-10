@@ -63,6 +63,7 @@ else
     cmake --build "$work/build" --target scid scid_native_bench --parallel 2
     bench=scid5_native_baseline
 fi
+bash experiments/room2-giga/prepare.sh
 cargo build --release --locked --example scid5_research --example "$bench"
 baseline_args=()
 if [[ -n "${SCID5_BASELINE_REVISION:-}" ]]; then
