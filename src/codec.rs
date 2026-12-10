@@ -757,7 +757,10 @@ fn decode_move(b: &Board, lists: &PieceLists, byte: u8, cursor: &mut Cursor<'_>)
             _ => return Err(Error::InvalidMove),
         },
     };
-    if from == to || b.piece_at(to).is_some_and(|p| p.color == b.turn()) {
+    // This precondition depends only on friendly occupancy, not the
+    // destination role. Preserve the special castling return above and
+    // retain all subsequent checked replay and capture validation.
+    if from == to || b.occ_color(b.turn()) & (1u64 << to.0) != 0 {
         return Err(Error::InvalidMove);
     }
     Ok(Move::new(from, to, promotion))
@@ -1846,6 +1849,29 @@ fn be_u32(bytes: &[u8]) -> u32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn native_destination_occupancy_matches_piece_identity() {
+        // Exercise all squares and both colors, including sparse and
+        // custom positions, captures, empty and friendly destinations.
+        for fen in [
+            "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+            "4k3/8/3n4/4P3/2B5/8/8/4K3 b - - 0 1",
+            "4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 2",
+            "4k3/8/8/8/8/8/8/R3K2R w KQ - 0 1",
+        ] {
+            let b = gigachess::fen::parse_fen(fen).unwrap();
+            for color in [Color::White, Color::Black] {
+                for square in 0..64 {
+                    let sq = Square(square);
+                    assert_eq!(
+                        b.occ_color(color) & (1u64 << square) != 0,
+                        b.piece_at(sq).is_some_and(|p| p.color == color),
+                    );
+                }
+            }
+        }
+    }
 
     #[test]
     fn variation_retention_hint_consumes_nag_payloads_and_comments() {
