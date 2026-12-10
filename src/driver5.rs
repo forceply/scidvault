@@ -1226,6 +1226,234 @@ mod tests {
         }
     }
 
+    // Room 2 independently authored synthetic records. Expectations derive
+    // from chess positions and known move sequences, not another SCID reader.
+    fn phase2_authored_fixture(bodies: &[(&[u8], u16)]) -> (Temp, PathBuf) {
+        let dir = std::env::temp_dir().join(format!(
+            "scidvault-phase2-authored-{}-{}",
+            std::process::id(),
+            NEXT_TEMP.fetch_add(1, Ordering::Relaxed),
+        ));
+        fs::create_dir(&dir).unwrap();
+        let temp = Temp(dir);
+        let path = temp.0.join("records.si5");
+        let mut index = Vec::new();
+        let mut game = Vec::new();
+        for &(body, plies) in bodies {
+            let row = codec::si5::Row {
+                offset: game.len() as u64,
+                length: body.len() as u32,
+                plies,
+                ..Default::default()
+            };
+            index.extend_from_slice(&row.encode().unwrap());
+            game.extend_from_slice(body);
+        }
+        fs::write(&path, index).unwrap();
+        fs::write(path.with_extension("sg5"), game).unwrap();
+        fs::write(path.with_extension("sn5"), b"\x08P\x09E\x0aS\x0bR").unwrap();
+        (temp, path)
+    }
+
+    fn phase2_custom_body(fen: &str, moves: &[u8]) -> Vec<u8> {
+        let mut body = vec![0, 1];
+        body.extend_from_slice(fen.as_bytes());
+        body.push(0);
+        body.extend_from_slice(moves);
+        body.push(15);
+        body
+    }
+
+    #[test]
+    fn phase2_long_occurrence_preserves_full_ply_identity() {
+        use chessdb::{
+            MoveNumbering,
+            query::{
+                BoardAtom, ExactPosition, Expr, PositionSearch, Projection, RecordAtom,
+                VariationScope, Window,
+            },
+        };
+        // Alternating null moves leave placement unchanged; the first e4
+        // occurs at ply 66001, beyond u16::MAX. The packed ply count is
+        // deliberately modulo 1024, not authoritative occurrence identity.
+        const NULLS: usize = 66_000;
+        let mut body = vec![0; NULLS + 2];
+        body.extend([0xcf, 15]);
+        let (_temp, path) = phase2_authored_fixture(&[(&body, ((NULLS + 1) % 1024) as u16)]);
+        let target = ExactPosition::from_board(
+            &gigachess::fen::parse_fen(
+                "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
+            )
+            .unwrap(),
+        );
+        let cancel = Cancel::default();
+        let db = open(&path, &cancel).unwrap();
+        db.read(&cancel, |s| {
+            for numbering in [MoveNumbering::Relative, MoveNumbering::Fen] {
+                let query = Query::new(Expr::atom(RecordAtom::Exists(
+                    PositionSearch::new(
+                        Expr::atom(BoardAtom::Exact(target.clone())),
+                        Window::new(33_001, 33_001, 1, numbering, VariationScope::Mainline)
+                            .unwrap(),
+                    )
+                    .unwrap(),
+                )))
+                .with_projection(Projection::AllWitnesses);
+                let found = s
+                    .record_witnesses(GameId(0), &query, Cancellation::default())?
+                    .unwrap();
+                assert_eq!(found.len(), 1);
+                assert_eq!(found[0].game, GameId(0));
+                assert_eq!(found[0].ply, 66_001);
+                assert_eq!(found[0].start_ply, 66_001);
+                assert!(found[0].variation.is_empty());
+                assert_eq!(found[0].next, None);
+            }
+            Ok(())
+        })
+        .unwrap();
+    }
+
+    #[test]
+    fn phase2_exact_position_distinguishes_rights_and_effective_ep() {
+        use chessdb::{
+            MoveNumbering,
+            query::{
+                BoardAtom, ExactPosition, Expr, PositionSearch, Projection, RecordAtom,
+                VariationScope, Window,
+            },
+        };
+        // Equal piece placement is intentionally insufficient. The final
+        // pair has a pinned e5 pawn, so d6 is not a legally capturable EP square.
+        let fens = [
+            "4k3/8/8/8/8/8/8/R3K2R w KQ - 0 1",
+            "4k3/8/8/8/8/8/8/R3K2R w - - 0 1",
+            "4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 2",
+            "4k3/8/8/3pP3/8/8/8/4K3 w - - 0 2",
+            "k3r3/8/8/3pP3/8/8/8/4K3 w - d6 0 2",
+            "k3r3/8/8/3pP3/8/8/8/4K3 w - - 0 2",
+            "4k3/8/8/8/8/8/8/R3K2R b - - 0 1",
+        ];
+        let bodies: Vec<_> = fens
+            .iter()
+            .map(|fen| phase2_custom_body(fen, &[]))
+            .collect();
+        let entries: Vec<_> = bodies.iter().map(|body| (body.as_slice(), 0)).collect();
+        let (_temp, path) = phase2_authored_fixture(&entries);
+        let cancel = Cancel::default();
+        let db = open(&path, &cancel).unwrap();
+        db.read(&cancel, |s| {
+            for (i, fen) in fens.iter().enumerate() {
+                let expected: &[u64] = match i {
+                    0 => &[0],
+                    1 => &[1],
+                    2 => &[2],
+                    3 => &[3],
+                    4 | 5 => &[4, 5],
+                    6 => &[6],
+                    _ => unreachable!(),
+                };
+                let target = ExactPosition::from_board(&gigachess::fen::parse_fen(fen).unwrap());
+                let query = Query::new(Expr::atom(RecordAtom::Exists(
+                    PositionSearch::new(
+                        Expr::atom(BoardAtom::Exact(target)),
+                        Window::new(
+                            1,
+                            u16::MAX,
+                            1,
+                            MoveNumbering::Relative,
+                            VariationScope::Mainline,
+                        )
+                        .unwrap(),
+                    )
+                    .unwrap(),
+                )));
+                assert_eq!(s.query_count(&query)?, expected.len() as u64);
+                let witness_query = query.with_projection(Projection::AllWitnesses);
+                for id in 0..fens.len() as u64 {
+                    let found =
+                        s.record_witnesses(GameId(id), &witness_query, Cancellation::default())?;
+                    assert_eq!(
+                        found.is_some(),
+                        expected.contains(&id),
+                        "target {i}, record {id}"
+                    );
+                    if let Some(found) = found {
+                        assert_eq!(found.len(), 1);
+                        assert_eq!(found[0].game, GameId(id));
+                        assert_eq!(found[0].ply, 0);
+                        assert_eq!(found[0].start_ply, 0);
+                        assert!(found[0].variation.is_empty());
+                        assert_eq!(found[0].next, None);
+                    }
+                }
+            }
+            Ok(())
+        })
+        .unwrap();
+    }
+
+    #[test]
+    fn phase2_bishop_colour_after_underpromotion_and_capture() {
+        use chessdb::{
+            MoveNumbering,
+            material::MaterialCondition,
+            query::{
+                BoardAtom, Expr, PositionSearch, Projection, RecordAtom, VariationScope, Window,
+            },
+        };
+        // a8=B+ Kxa8. White briefly has an a8 bishop opposite to the g7
+        // black bishop; neither the initial nor the final board qualifies.
+        let body = phase2_custom_body("8/Pk4b1/8/8/8/8/8/7K w - - 0 1", &[0x1a, 0x06]);
+        let (_temp, path) = phase2_authored_fixture(&[(&body, 2)]);
+        let cancel = Cancel::default();
+        let db = open(&path, &cancel).unwrap();
+        db.read(&cancel, |s| {
+            let material = MaterialCondition {
+                opposite_bishops: true,
+                ..Default::default()
+            };
+            let query = Query::new(Expr::atom(RecordAtom::Exists(
+                PositionSearch::new(
+                    Expr::atom(BoardAtom::Material(material)),
+                    Window::new(1, 10, 1, MoveNumbering::Relative, VariationScope::Mainline)
+                        .unwrap(),
+                )
+                .unwrap(),
+            )));
+            for prepared in [false, true] {
+                if prepared {
+                    s.prepare_material(8)?;
+                    s.prepare_reachability(8)?;
+                }
+                assert_eq!(s.query_count(&query)?, 1);
+                let found = s
+                    .record_witnesses(
+                        GameId(0),
+                        &query.clone().with_projection(Projection::AllWitnesses),
+                        Cancellation::default(),
+                    )?
+                    .unwrap();
+                assert_eq!(found.len(), 1);
+                assert_eq!(found[0].ply, 1);
+                assert_eq!(found[0].start_ply, 1);
+                assert!(found[0].variation.is_empty());
+                assert_eq!(
+                    found[0].next,
+                    Some(
+                        gigachess::Move::quiet(
+                            gigachess::Square::from_alg("b7").unwrap(),
+                            gigachess::Square::from_alg("a8").unwrap(),
+                        )
+                        .word()
+                    )
+                );
+            }
+            Ok(())
+        })
+        .unwrap();
+    }
+
     // Review-only, hand-authored SI5 records. Expected IDs and branch paths
     // follow from the chess moves below, not a second native executor.
     #[test]
