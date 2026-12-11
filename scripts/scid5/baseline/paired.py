@@ -13,7 +13,8 @@ def main():
     p.add_argument("database",type=Path)
     p.add_argument("output",type=Path)
     p.add_argument("--native",required=True)
-    p.add_argument("--official",required=True)
+    p.add_argument("--official")
+    p.add_argument("--native-only",action="store_true")
     p.add_argument("--baseline")
     p.add_argument("--baseline-control")
     p.add_argument("--other",action="append",default=[],help="name=JSON argv")
@@ -22,10 +23,12 @@ def main():
     p.add_argument("--parity",type=Path,required=True)
     a=p.parse_args()
     assert bool(a.baseline)==bool(a.baseline_control)
+    assert bool(a.official)!=a.native_only
     if a.baseline:
-        arms={"A":[a.baseline],"A2":[a.baseline_control],"B":[a.native],"official":[a.official]}
+        arms={"A":[a.baseline],"A2":[a.baseline_control],"B":[a.native]}
     else:
-        arms={"A":[a.native],"A2":[a.native],"official":[a.official]}
+        arms={"A":[a.native],"A2":[a.native]}
+    if a.official: arms["official"]=[a.official]
     for s in a.other:
         name,argv=s.split("=",1); arms[name]=json.loads(argv)
     before={ext:sha(a.database.with_suffix(ext)) for ext in (".si5",".sn5",".sg5")}
@@ -72,7 +75,7 @@ def main():
                 admitted[arm]=arms[arm]
             else:v["error"]="output mismatch"
         save()
-        if arm in ("A","A2","B","official"):
+        if arm in ("A","A2","B","official","P","Q"):
             assert arm in admitted,(arm,v,expected)
     report["admitted"]=list(admitted)
     report["excluded"]={arm:report["verification"][arm].get("error","not admitted") for arm in arms if arm not in admitted}

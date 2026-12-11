@@ -64,7 +64,12 @@ else
     bench=scid5_native_baseline
 fi
 bash experiments/room2-giga/prepare.sh
-cargo build --release --locked --example scid5_research --example "$bench"
+extra_examples=()
+if [[ "${ROOM2_PROFILE_BRIDGE:-0}" == 1 ]]; then
+    test "$mode" = metadata-query
+    extra_examples=(--example scid5_query_bench --example scid5_native_baseline)
+fi
+cargo build --release --locked --example scid5_research --example "$bench" "${extra_examples[@]}"
 baseline_args=()
 layout_args=()
 if [[ -n "${SCID5_BASELINE_REVISION:-}" ]]; then
@@ -80,15 +85,36 @@ if [[ -n "${SCID5_BASELINE_REVISION:-}" ]]; then
         sha256sum "examples/$bench.rs" > evidence/query-harness.sha256
         cmp "examples/$bench.rs" "$work/pinned/examples/$bench.rs"
     fi
+    if [[ "${ROOM2_PROFILE_BRIDGE:-0}" == 1 ]]; then
+        for example in scid5_query_bench scid5_native_baseline; do
+            cp "examples/$example.rs" "$work/pinned/examples/$example.rs"
+            cmp "examples/$example.rs" "$work/pinned/examples/$example.rs"
+            sha256sum "examples/$example.rs" >> evidence/query-harness.sha256
+        done
+    fi
     for arm in A A2; do
-        CARGO_TARGET_DIR="$work/$arm-target" cargo build --release --locked --manifest-path "$work/pinned/Cargo.toml" --example "$bench"
+        CARGO_TARGET_DIR="$work/$arm-target" cargo build --release --locked --manifest-path "$work/pinned/Cargo.toml" --example "$bench" "${extra_examples[@]}"
         sha256sum "$work/$arm-target/release/examples/$bench" >> evidence/pinned-binaries.sha256
     done
     baseline_args=(--baseline "$work/A-target/release/examples/scid5_native_baseline" --baseline-control "$work/A2-target/release/examples/scid5_native_baseline")
     if [[ "$mode" == metadata-query ]]; then
         layout_args=()
         codegen_arms=("$work/A-target/release/examples/$bench" "$work/A2-target/release/examples/$bench" "$root/target/release/examples/$bench")
-        if [[ "${ROOM2_LAYOUT_CONTROLS:-0}" == 1 ]]; then
+        if [[ "${ROOM2_PROFILE_BRIDGE:-0}" == 1 ]]; then
+            # P is the frozen source under thin/1, Q is exact E06 under
+            # thin/1. A/A2/B keep fat/1. All five share the same runner.
+            for control in P Q; do
+                manifest="$work/pinned/Cargo.toml"
+                if [[ "$control" == Q ]]; then manifest="$root/Cargo.toml"; fi
+                CARGO_PROFILE_RELEASE_LTO=thin CARGO_PROFILE_RELEASE_CODEGEN_UNITS=1 \
+                  CARGO_TARGET_DIR="$work/$control-target" cargo build --release --locked \
+                  --manifest-path "$manifest" --example "$bench" "${extra_examples[@]}"
+                binary="$work/$control-target/release/examples/$bench"
+                layout_args+=(--extra-arm "$control=$binary")
+                codegen_arms+=("$binary")
+            done
+            printf '%s\n' "A,A2=accepted/fat1 B=E06/fat1 P=accepted/thin1 Q=E06/thin1" > evidence/profile-bridge-arms.txt
+        elif [[ "${ROOM2_LAYOUT_CONTROLS:-0}" == 1 ]]; then
             # Same unchanged source and compiler profile; no source padding.
             # P and Q differ ONLY by experimental compiler/linker settings.
             for control in P Q; do
@@ -175,6 +201,31 @@ if [[ "$mode" == query || "$mode" == prepared-query || "$mode" == metadata-query
         --baseline-control "$work/A2-target/release/examples/$bench" \
         --candidate "$root/target/release/examples/$bench" \
         --output evidence/query-paired.json --pairs "$samples" "${query_args[@]}" "${layout_args[@]}"
+    if [[ "${ROOM2_PROFILE_BRIDGE:-0}" == 1 ]]; then
+        querybench=scid5_query_bench
+        "$py" scripts/scale/paired_sessions.py --database "$db" \
+          --baseline "$work/A-target/release/examples/$querybench" \
+          --baseline-control "$work/A2-target/release/examples/$querybench" \
+          --candidate "$root/target/release/examples/$querybench" \
+          --extra-arm "P=$work/P-target/release/examples/$querybench" \
+          --extra-arm "Q=$work/Q-target/release/examples/$querybench" \
+          --output evidence/full-query-paired.json --pairs 15
+        native=scid5_native_baseline
+        for workload in header fast-mainline mainline tree; do
+            pjson="$("$py" -c 'import json,sys; print(json.dumps([sys.argv[1]]))' "$work/P-target/release/examples/$native")"
+            qjson="$("$py" -c 'import json,sys; print(json.dumps([sys.argv[1]]))' "$work/Q-target/release/examples/$native")"
+            "$py" scripts/scid5/baseline/paired.py "$db" "evidence/$workload.json" \
+              --native-only --native "$root/target/release/examples/$native" \
+              --baseline "$work/A-target/release/examples/$native" \
+              --baseline-control "$work/A2-target/release/examples/$native" \
+              --other "P=$pjson" --other "Q=$qjson" --samples 30 --mode "$workload" \
+              --parity evidence/owned-parity.json
+        done
+        for arm in A A2 P Q; do
+            sha256sum "$work/$arm-target/release/examples/"{scid5_query_bench,scid5_native_baseline} >> evidence/profile-bridge-binaries.sha256
+        done
+        sha256sum "$root/target/release/examples/"{scid5_query_bench,scid5_native_baseline} >> evidence/profile-bridge-binaries.sha256
+    fi
     sha256sum -c "$work/before.sha256"
     exit 0
 fi

@@ -1,0 +1,35 @@
+name: Room 2 same-runner absolute fat-thin profile bridge
+on:
+  push:
+    branches: ['experiment/room2-profile-bridge']
+    paths: ['.github/workflows/room2-profile-bridge.yml', 'scripts/scid5/baseline/**']
+permissions:
+  contents: read
+env:
+  CARGO_BUILD_JOBS: 2
+  CARGO_INCREMENTAL: 0
+  CARGO_PROFILE_RELEASE_LTO: fat
+  CARGO_PROFILE_RELEASE_CODEGEN_UNITS: 1
+  SCID5_BASELINE_REVISION: 03f8f2bf7d82db36fa444190055e47f9a6a9e9e1
+  ROOM2_PROFILE_BRIDGE: 1
+jobs:
+  bridge:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        tier: [rich, 25000]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install 1.97.1 --profile minimal && rustup default 1.97.1
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends cmake tcl-dev python3-venv zstd time binutils
+      - run: bash scripts/scid5/baseline/hosted.sh ${{ matrix.tier }} metadata-query 30
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: profile-bridge-${{ matrix.tier }}
+          path: evidence/
+          retention-days: 30
