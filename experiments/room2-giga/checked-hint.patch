@@ -1,0 +1,100 @@
+--- a/src/board.rs
++++ b/src/board.rs
+@@ -3508,6 +3508,33 @@
+         Ok(undo)
+     }
+ 
++    /// Checked fast replay and pre-move facts in one operation.
++    /// Maintains the same caches and legality contract as play_fast.
++    /// No externally supplied mover hint is trusted.
++    #[inline]
++    pub fn play_fast_with_event(
++        &mut self,
++        mv: Move,
++    ) -> Result<(Undo, crate::move_event::MoveEvent), IllegalMove> {
++        use crate::move_event::MoveEvent;
++        if mv.is_null() {
++            let event = MoveEvent::from_validated(self, mv).ok_or(IllegalMove)?;
++            return self.make_null_move_fast().map(|undo| (undo, event));
++        }
++        let code = self.piece_code_at_color(mv.from().0, self.turn());
++        let event = MoveEvent::from_known_mover(self, mv, Piece::from_code(code)).ok_or(IllegalMove)?;
++        if !self.is_pseudo_legal_with_code(mv, code) {
++            return Err(IllegalMove);
++        }
++        let undo = self.make_move_fast(mv);
++        let mover = self.turn().other();
++        if self.attackers_to(self.king_index(mover.index()), self.turn(), self.occupied()) != 0 {
++            self.unmake_move_fast(mv, undo);
++            return Err(IllegalMove);
++        }
++        Ok((undo, event))
++    }
++
+     /// Validates and applies `mv`, maintaining the incremental Polyglot hash but
+     /// **not** the cached `checkers` — the shape a position indexer wants: it
+     /// reads `zobrist()` on every ply and never asks `in_check()`.
+@@ -4213,3 +4240,37 @@
+         }
+     }
+ }
++
++#[cfg(test)]
++mod room2_checked_event_test {
++    use super::*;
++    use crate::move_event::MoveEvent;
++
++    #[test]
++    fn fused_checked_event_matches_separate_facts_and_replay() {
++        let standard = [
++            "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
++            "4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 2",
++            "7k/P7/8/8/8/8/8/7K w - - 0 1",
++            "r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1",
++            "4r1k1/8/8/8/8/8/4R3/4K3 w - - 0 1",
++        ];
++        let mut starts: Vec<_> = standard.iter().map(|fen| crate::fen::parse_fen(fen).unwrap()).collect();
++        starts.push(crate::fen::parse_fen_with_variant(
++            "4k3/8/8/8/8/8/8/5KR1 w G - 0 1", crate::Variant::Chess960
++        ).unwrap());
++        for start in starts {
++            for raw in 0..=u16::MAX {
++                let mv = Move::from_word(raw);
++                let mut a = start;
++                let mut b = start;
++                let expected = MoveEvent::from_validated(&a, mv)
++                    .ok_or(IllegalMove)
++                    .and_then(|event| a.play_fast(mv).map(|_| event));
++                let actual = b.play_fast_with_event(mv).map(|(_, event)| event);
++                assert_eq!(expected.ok(), actual.ok(), "word {raw:#06x}");
++                assert_eq!(a.to_fen(), b.to_fen(), "word {raw:#06x}");
++            }
++        }
++    }
++}
+--- a/src/move_event.rs
++++ b/src/move_event.rs
+@@ -101,6 +101,14 @@
+     /// Returns None for some malformed inputs, but is NOT a legality validator.
+     /// For untrusted moves use legal or pseudo_legal.
+     pub fn from_validated(board: &Board, mv: Move) -> Option<Self> {
++        let mover = if mv.is_null() { None } else { board.piece_at(mv.from()) };
++        Self::from_known_mover(board, mv, mover)
++    }
++
++    // Crate-private: the checked combined operation resolves mover on
++    // the same immutable pre-move board; callers cannot supply a hint.
++    #[inline]
++    pub(crate) fn from_known_mover(board: &Board, mv: Move, mover: Option<Piece>) -> Option<Self> {
+         let side = board.turn();
+         let event = |action| {
+             Some(Self {
+@@ -114,7 +122,7 @@
+         }
+         let from = mv.from();
+         let encoded_to = mv.to();
+-        let mover = board.piece_at(from)?;
++        let mover = mover?;
+         if mover.color != side
+             || from == encoded_to
+             || mv.word() >> 12 > 4

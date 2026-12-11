@@ -1,0 +1,32 @@
+--- a/src/codec.rs
++++ b/src/codec.rs
+@@ -1360,8 +1360,6 @@
+             }
+             _ => {
+                 let word = decode_move(&current.board, &current.lists, byte, &mut c)?;
+-                let event =
+-                    MoveEvent::from_validated(&current.board, word).ok_or(Error::InvalidMove)?;
+                 let before = current.board;
+                 // A variation can only start after a move's annotation
+                 // suffix. For projection-only replay retain the full
+@@ -1372,12 +1370,15 @@
+                 } else {
+                     None
+                 };
+-                if CACHES {
+-                    current.board.play(word)
++                let event = if CACHES {
++                    let event = MoveEvent::from_validated(&current.board, word)
++                        .ok_or(Error::InvalidMove)?;
++                    current.board.play(word).map_err(|_| Error::InvalidMove)?;
++                    event
+                 } else {
+-                    current.board.play_fast(word)
+-                }
+-                .map_err(|_| Error::InvalidMove)?;
++                    current.board.play_fast_with_event(word)
++                        .map_err(|_| Error::InvalidMove)?.1
++                };
+                 current.lists.apply(event)?;
+                 current.ply = current.ply.checked_add(1).ok_or(Error::ResourceLimit)?;
+                 emit!(Event::Move {
