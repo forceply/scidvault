@@ -34,6 +34,11 @@ use std::{
 
 type Result<T> = std::result::Result<T, Error>;
 
+// Isolated diagnostic branch only; not a public driver capability.
+#[allow(dead_code)]
+#[path = "driver5/room2_prepared.rs"]
+pub(crate) mod room2_prepared;
+
 pub(crate) struct Database5 {
     source: source5::Source,
     snapshot: Snapshot,
@@ -1786,6 +1791,118 @@ mod tests {
                 }
             }
             Ok(())
+        })
+        .unwrap();
+    }
+
+    #[test]
+    fn phase2_prepared_explorer_known_answers_and_admission() {
+        let e4 = [0, 0, 0xcf, 15];
+        let d4 = [0, 0, 0xbf, 15];
+        let empty = [0, 0, 15];
+        let (_temp, path) = phase2_authored_fixture(&[(&e4, 1), (&d4, 1), (&empty, 0), (&e4, 1)]);
+        let cancel = Cancel::default();
+        let db = open(&path, &cancel).unwrap();
+        let target = query::ExactPosition::from_board(&gigachess::Board::startpos());
+        let q = Query::new(query::Expr::True);
+        let unit = std::mem::size_of::<query::ExplorerRow>();
+        db.read(&cancel, |s| {
+            assert!(matches!(
+                s.prepare_explorer_diagnostic(&q, &target, 3 * unit),
+                Err(Error::ResourceLimit)
+            ));
+            let prepared = s.prepare_explorer_diagnostic(&q, &target, 4 * unit)?;
+            assert_eq!(prepared.count()?, 4);
+            assert_eq!(prepared.retained_row_bytes(), 4 * unit);
+            let stats = prepared.statistics()?;
+            assert_eq!(stats, s.opening_statistics(&q, &target)?);
+            let e4 = gigachess::Move::quiet(
+                gigachess::Square::from_alg("e2").unwrap(),
+                gigachess::Square::from_alg("e4").unwrap(),
+            )
+            .word();
+            let d4 = gigachess::Move::quiet(
+                gigachess::Square::from_alg("d2").unwrap(),
+                gigachess::Square::from_alg("d4").unwrap(),
+            )
+            .word();
+            assert_eq!(stats.continuations.get(&Some(e4)).unwrap().count, 2);
+            assert_eq!(stats.continuations.get(&Some(d4)).unwrap().count, 1);
+            assert_eq!(stats.continuations.get(&None).unwrap().count, 1);
+            for sort in [
+                Sort::Id,
+                Sort::WhiteEloDescending,
+                Sort::DateDescending,
+                Sort::StrongestDescending,
+            ] {
+                let query = q.clone().with_sort(sort);
+                let mut req = PageRequest::new(1)?.with_total();
+                let mut ids = Vec::new();
+                loop {
+                    let actual = prepared.page(&query, &target, &req)?;
+                    assert_eq!(actual, s.opening_rows(&query, &target, &req)?);
+                    ids.extend(actual.page.ids);
+                    if let Some(next) = actual.page.next {
+                        req = PageRequest::new(1)?.with_total().after(next);
+                    } else {
+                        break;
+                    }
+                }
+                assert_eq!(ids, vec![GameId(0), GameId(1), GameId(2), GameId(3)]);
+            }
+            let first = prepared.page(&q, &target, &PageRequest::new(1)?)?;
+            let cursor = first.page.next.unwrap();
+            let wrong = q.clone().with_sort(Sort::DateDescending);
+            assert!(
+                prepared
+                    .page(&wrong, &target, &PageRequest::new(1)?.after(cursor.clone()))
+                    .is_err()
+            );
+            assert!(
+                prepared
+                    .page(
+                        &q,
+                        &target,
+                        &PageRequest::count_only().after(cursor.clone())
+                    )
+                    .is_err()
+            );
+            let false_query = Query::new(query::Expr::False);
+            assert!(
+                prepared
+                    .page(&false_query, &target, &PageRequest::new(1)?)
+                    .is_err()
+            );
+            let none = s.prepare_explorer_diagnostic(&false_query, &target, 0)?;
+            assert_eq!(none.count()?, 0);
+            assert!(
+                none.page(&false_query, &target, &PageRequest::new(1)?)?
+                    .rows
+                    .is_empty()
+            );
+            Ok(cursor)
+        })
+        .map(|cursor| {
+            let other = Cancel::default();
+            let reopened = open(&path, &other).unwrap();
+            reopened
+                .read(&other, |s| {
+                    let p = s.prepare_explorer_diagnostic(&q, &target, 4 * unit)?;
+                    assert!(
+                        p.page(&q, &target, &PageRequest::new(1)?.after(cursor))
+                            .is_err()
+                    );
+                    other.cancel();
+                    assert!(p.count().is_err());
+                    assert!(p.statistics().is_err());
+                    assert!(p.page(&q, &target, &PageRequest::new(1)?).is_err());
+                    assert!(
+                        s.prepare_explorer_diagnostic(&q, &target, 4 * unit)
+                            .is_err()
+                    );
+                    Ok(())
+                })
+                .unwrap();
         })
         .unwrap();
     }
