@@ -1,0 +1,34 @@
+name: Room 2 P27 interactive prepared explorer diagnostics
+on:
+  push:
+    branches: ['experiment/room2-prepared-explorer']
+    paths: ['.github/workflows/room2-prepared-explorer.yml','examples/scid5_phase2_explorer_bench.rs','src/driver5/room2_prepared.rs','scripts/scid5/baseline/hosted.sh']
+permissions:
+  contents: read
+env:
+  CARGO_BUILD_JOBS: 2
+  CARGO_INCREMENTAL: 0
+jobs:
+  explorer:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {tier: 25000, pairs: 7}
+          - {tier: 100000, pairs: 5}
+          - {tier: 1000000, pairs: 3}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install 1.97.1 --profile minimal && rustup default 1.97.1
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends cmake tcl-dev python3-venv zstd time
+      - run: bash scripts/scid5/baseline/hosted.sh ${{ matrix.tier }} moves2 ${{ matrix.pairs }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: prepared-explorer-${{ matrix.tier }}
+          path: evidence/
+          retention-days: 30
