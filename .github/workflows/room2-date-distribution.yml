@@ -1,0 +1,64 @@
+name: Room 2 direct date count distribution and resource qualification
+on:
+  push:
+    branches: ['experiment/room2-date-distribution']
+permissions:
+  contents: read
+env:
+  CARGO_BUILD_JOBS: 2
+  CARGO_INCREMENTAL: 0
+jobs:
+  measure:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        rows: [25000, 1000000]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install 1.97.1 --profile minimal && rustup default 1.97.1
+      - name: Independently rebuild exact baseline twice and E15
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          lscpu > evidence/cpu.txt
+          rustc -vV > evidence/rustc.txt
+          git fetch --depth=1 origin 03f8f2bf7d82db36fa444190055e47f9a6a9e9e1
+          test "$(git rev-parse FETCH_HEAD)" = 03f8f2bf7d82db36fa444190055e47f9a6a9e9e1
+          git worktree add --detach "$RUNNER_TEMP/room2-date-baseline" FETCH_HEAD
+          cp examples/scid5_metadata_bench.rs "$RUNNER_TEMP/room2-date-baseline/examples/"
+          sha256sum examples/scid5_metadata_bench.rs > evidence/harness.sha256
+          for arm in A A2; do
+            CARGO_TARGET_DIR="$RUNNER_TEMP/$arm" cargo build --release --locked --manifest-path "$RUNNER_TEMP/room2-date-baseline/Cargo.toml" --example scid5_metadata_bench
+          done
+          CARGO_TARGET_DIR="$RUNNER_TEMP/B" cargo build --release --locked --example scid5_metadata_bench
+      - name: Measure four distributions with independent expected counts
+        shell: bash
+        run: |
+          set -euo pipefail
+          n=${{ matrix.rows }}
+          pairs=30
+          if [[ "$n" == 1000000 ]]; then pairs=10; fi
+          for distribution in constant clustered alternating diverse; do
+            dir="$RUNNER_TEMP/date-$distribution"
+            python3 scripts/scid5/diagnostics/date_distribution.py "$dir" "$n" "$distribution"
+            cp "$dir/expected.json" "evidence/$distribution-expected.json"
+            python3 scripts/scale/paired_sessions.py --database "$dir/records.si5"               --baseline "$RUNNER_TEMP/A/release/examples/scid5_metadata_bench"               --baseline-control "$RUNNER_TEMP/A2/release/examples/scid5_metadata_bench"               --candidate "$RUNNER_TEMP/B/release/examples/scid5_metadata_bench"               --output "evidence/$distribution-paired.json" --pairs "$pairs"
+            python3 - "$dir/expected.json" "evidence/$distribution-paired.json" <<'PY'
+          import json,sys
+          expected=json.load(open(sys.argv[1]))
+          actual=json.load(open(sys.argv[2]))
+          assert actual["source"]==expected["source_sha256"]
+          assert all(x["counts"]==expected["expected_counts"] for x in actual["samples"])
+          PY
+          done
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: date-distribution-${{ matrix.rows }}
+          path: evidence/
+          retention-days: 30

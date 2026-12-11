@@ -21,7 +21,10 @@ samples=[];expected=None;rng=random.Random(20261208)
 for pair in range(a.pairs):
     modes=list(commands);rng.shuffle(modes)
     for mode in modes:
-        j=json.loads(subprocess.check_output([commands[mode],a.database,*(a.candidate_arg if mode=="B" else [])]))
+        rss=a.output.with_suffix(".rss")
+        j=json.loads(subprocess.check_output(["/usr/bin/time","-f","%M","-o",str(rss),commands[mode],a.database,*(a.candidate_arg if mode=="B" else [])]))
+        j["peak_rss_kib"]=int(rss.read_text().strip())
+        rss.unlink()
         sig=tuple(j[k] for k in ("digest","matches","event_count"))
         if expected is None:expected=sig
         assert sig==expected,(mode,sig,expected)

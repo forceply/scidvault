@@ -43,8 +43,8 @@ mod source5;
 mod tree;
 use chessdb::{
     metadata::{DateRange, PartialDate, PlayerSide, RatingKind, TextField},
-    query::{ExactPosition, Expr, MetadataAtom, Query, RecordAtom},
-    read::{Database as DatabaseContract, OpeningCount, SearchCount},
+    query::{Expr, MetadataAtom, Query, RecordAtom},
+    read::{Database as DatabaseContract, SearchCount},
     record::Cancel,
     text::TextMatch,
 };
@@ -93,43 +93,45 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         min: Some(1800),
         max: Some(2400),
     })));
-    // Batch in one scoped handle to reduce timer and session-open noise.
-    // Warm each path before recording; verify every repetition.
     let queries = [&event, &date, &event_date, &elo];
-    let target = ExactPosition::from_board(&gigachess::fen::parse_fen(
-        "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
-    )?);
-    let repetitions = 32usize;
-    let mut counts = [0u64; 5];
-    let mut elapsed = [0u128; 5];
-    db.read(&cancel, |session| {
-        for (i, q) in queries.iter().enumerate() {
-            counts[i] = session.query_count(q)?;
-        }
-        for i in 0..4 {
+    let mut counts = [0u64; 4];
+    for (i, q) in queries.iter().enumerate() {
+        counts[i] = black_box(db.read(&cancel, |s| s.query_count(q))?);
+    }
+    let mut timings: [Vec<u128>; 4] = std::array::from_fn(|_| Vec::with_capacity(16));
+    // Every process runs the same deterministic balanced rotation.
+    // No position traversal precedes these counts; warmup is explicit.
+    for round in 0..16 {
+        for j in 0..4 {
+            let i = (round + j) % 4;
             let t = Instant::now();
-            for _ in 0..repetitions {
-                assert_eq!(black_box(session.query_count(queries[i])?), counts[i]);
-            }
-            elapsed[i] = t.elapsed().as_nanos() / repetitions as u128;
+            let count = db.read(&cancel, |s| s.query_count(black_box(queries[i])))?;
+            let ns = t.elapsed().as_nanos();
+            assert_eq!(count, counts[i]);
+            timings[i].push(ns);
         }
-        counts[4] = session.opening_count(&date, &target)?;
-        let t = Instant::now();
-        // Long scans need fewer repetitions; keep the short rich path
-        // well above timer resolution. Repetition count is corpus-based.
-        let opening_repetitions = if counts[1] > 1000 { 3 } else { 256 };
-        for _ in 0..opening_repetitions {
-            assert_eq!(black_box(session.opening_count(&date, &target)?), counts[4]);
-        }
-        elapsed[4] = t.elapsed().as_nanos() / opening_repetitions;
-        Ok(())
-    })?;
-    let digest = counts.iter().fold(0xcbf29ce484222325u64, |h, c| {
-        (h ^ c).wrapping_mul(0x100000001b3)
+    }
+    let medians: [u128; 4] = std::array::from_fn(|i| {
+        timings[i].sort_unstable();
+        (timings[i][7] + timings[i][8]) / 2
+    });
+    let tails: [u128; 4] = std::array::from_fn(|i| timings[i][15]);
+    let signature = format!("{counts:?}");
+    let digest = signature.bytes().fold(0xcbf29ce484222325u64, |h, b| {
+        (h ^ u64::from(b)).wrapping_mul(0x100000001b3)
     });
     println!(
-        "{{\"digest\":{digest},\"matches\":{},\"event_count\":{},\"metadata_count_ns\":{},\"date_count_ns\":{},\"event_date_count_ns\":{},\"elo_count_ns\":{},\"date_opening_count_ns\":{},\"repetitions\":{repetitions}}}",
-        counts[1], counts[0], elapsed[0], elapsed[1], elapsed[2], elapsed[3], elapsed[4]
+        "{{\"digest\":{digest},\"matches\":{},\"event_count\":{},\"metadata_count_ns\":{},\"date_count_ns\":{},\"event_date_count_ns\":{},\"elo_count_ns\":{},\"metadata_max_ns\":{},\"date_max_ns\":{},\"event_date_max_ns\":{},\"elo_max_ns\":{},\"counts\":{counts:?},\"within_process_samples\":{timings:?}}}",
+        counts[2],
+        counts[0],
+        medians[0],
+        medians[1],
+        medians[2],
+        medians[3],
+        tails[0],
+        tails[1],
+        tails[2],
+        tails[3]
     );
     Ok(())
 }
