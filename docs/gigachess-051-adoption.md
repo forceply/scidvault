@@ -11,3 +11,10 @@ This branch migrates Square construction/index access to public APIs.
 Historical benchmark sources remain unchanged. Registry checksum,
 ordinary registry-only resolution, native correctness/performance, and
 final downstream release qualification remain mandatory.
+
+## Published foundation
+
+The active driver and qualification manifests now resolve published
+GigaChess 0.5.1 and ChessDB 0.3.0 directly from crates.io. The driver
+remains deliberately nonpublishable until its independent release
+qualification is complete. No clean-room Phase 2 branch is modified.
