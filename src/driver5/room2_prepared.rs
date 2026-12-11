@@ -17,6 +17,17 @@ impl<'db> Session5<'db> {
         target: &ExactPosition,
         max_row_bytes: usize,
     ) -> Result<Prepared<'s, 'db>> {
+        self.prepare_explorer_inner(query, target, max_row_bytes, || {})
+    }
+    // The injected hook is only used by the deterministic cancellation test.
+    // It never changes membership; the ordinary diagnostic uses an empty closure.
+    pub(super) fn prepare_explorer_inner<'s>(
+        &'s self,
+        query: &Query,
+        target: &ExactPosition,
+        max_row_bytes: usize,
+        mut on_match: impl FnMut(),
+    ) -> Result<Prepared<'s, 'db>> {
         self.cancel.check()?;
         let selection = query.clone().with_sort(Sort::Id);
         let limit = (max_row_bytes / std::mem::size_of::<ExplorerRow>()).min(self.source.len());
@@ -34,6 +45,8 @@ impl<'db> Session5<'db> {
                 }
             }
             rows.push(row);
+            on_match();
+            self.cancel.check()?;
             Ok(true)
         })?;
         self.cancel.check()?;

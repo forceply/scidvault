@@ -1907,6 +1907,81 @@ mod tests {
         .unwrap();
     }
 
+    #[test]
+    fn phase2_prepared_explorer_failure_atomicity_and_fact_isolation() {
+        let body = [0, 0, 0xcf, 15];
+        let malformed = [0, 0, 0xcf, 13, 15];
+        let q = Query::new(query::Expr::True);
+        let target = query::ExactPosition::from_board(&gigachess::Board::startpos());
+        let unit = std::mem::size_of::<query::ExplorerRow>();
+        let cancel = Cancel::default();
+        let (_bad_temp, bad_path) = phase2_authored_fixture(&[(&body, 1), (&malformed, 1)]);
+        let bad = open(&bad_path, &cancel).unwrap();
+        bad.read(&cancel, |s| {
+            assert!(
+                s.prepare_explorer_diagnostic(&q, &target, 16 * unit)
+                    .is_err()
+            );
+            assert!(s.opening_count(&q, &target).is_err());
+            Ok(())
+        })
+        .unwrap();
+        let (_temp, path) = phase2_authored_fixture(&[(&body, 1), (&body, 1), (&body, 1)]);
+        let db = open(&path, &cancel).unwrap();
+        db.read(&cancel, |s| {
+            let mut observed = 0;
+            let result = s.prepare_explorer_inner(&q, &target, 3 * unit, || {
+                observed += 1;
+                if observed == 2 {
+                    cancel.cancel();
+                }
+            });
+            assert!(matches!(result, Err(Error::Cancelled)));
+            assert_eq!(observed, 2);
+            Ok(())
+        })
+        .unwrap();
+        let fresh = Cancel::default();
+        db.read(&fresh, |s| {
+            let p = s.prepare_explorer_diagnostic(&q, &target, 3 * unit)?;
+            assert_eq!(p.count()?, 3);
+            let wrong = query::ExactPosition::from_board(
+                &gigachess::fen::parse_fen("4k3/8/8/8/8/8/8/4K3 w - - 0 1").unwrap(),
+            );
+            assert!(p.page(&q, &wrong, &PageRequest::new(1)?).is_err());
+            Ok(())
+        })
+        .unwrap();
+        drop(db);
+        let (_rating_temp, rating_path) = phase2_authored_fixture(&[(&body, 1)]);
+        let row = codec::si5::Row {
+            length: 4,
+            plies: 1,
+            ratings: [4095, 0],
+            ..Default::default()
+        };
+        fs::write(&rating_path, row.encode().unwrap()).unwrap();
+        let rating_db = open(&rating_path, &fresh).unwrap();
+        rating_db
+            .read(&fresh, |s| {
+                let p = s.prepare_explorer_diagnostic(&q, &target, unit)?;
+                assert_eq!(p.count()?, 1);
+                assert_eq!(s.opening_count(&q, &target)?, 1);
+                assert_eq!(p.statistics(), s.opening_statistics(&q, &target));
+                assert!(p.statistics().is_err());
+                let ranked = q.clone().with_sort(Sort::WhiteEloDescending);
+                let req = PageRequest::new(1)?;
+                assert_eq!(
+                    p.page(&ranked, &target, &req),
+                    s.opening_rows(&ranked, &target, &req)
+                );
+                assert!(p.page(&ranked, &target, &req).is_err());
+                assert_eq!(p.count()?, 1);
+                Ok(())
+            })
+            .unwrap();
+    }
+
     // Review-only, hand-authored SI5 records. Expected IDs and branch paths
     // follow from the chess moves below, not a second native executor.
     #[test]
