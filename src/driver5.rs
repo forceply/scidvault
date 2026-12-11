@@ -818,10 +818,62 @@ impl QueryPages for Session5<'_> {
         )
     }
 }
+impl Session5<'_> {
+    // Scope-local, one-entry memo of successful evaluation of the exact
+    // packed field. No persistent index, allocation, or alternate calendar
+    // evaluator. Deleted rows never consult or populate the memo.
+    #[inline(never)]
+    fn direct_date_count(&self, date: search::DateSelection) -> Result<u64> {
+        let stopped = || self.cancel.check().is_err();
+        let cancel = Cancellation(Some(&stopped));
+        let mut last = None;
+        let mut total = 0u64;
+        for i in 0..self.source.len() {
+            cancel.check()?;
+            let row = self.source.row(i).ok_or(Error::NotFound)?;
+            if row.flags() & 8 != 0 {
+                continue;
+            }
+            let raw = date.packed_date(row);
+            let matched = match last {
+                Some((key, result)) if raw == key => result,
+                _ => {
+                    let result = date.evaluate_packed(raw)?;
+                    last = Some((raw, result));
+                    result
+                }
+            };
+            total += u64::from(matched);
+        }
+        cancel.check()?;
+        Ok(total)
+    }
+}
 impl SearchCount for Session5<'_> {
     fn query_count(&self, query: &Query) -> Result<u64> {
+        let selection = query.clone().with_sort(Sort::Id);
+        let expression = match selection.expression() {
+            query::Expr::Not(inner) => inner.as_ref(),
+            expr => expr,
+        };
+        if selection.projection() == query::Projection::Ids
+            && matches!(
+                expression,
+                query::Expr::Atom(query::RecordAtom::Metadata(
+                    query::MetadataAtom::Date(_) | query::MetadataAtom::EventDate(_)
+                ))
+            )
+        {
+            let stopped = || self.cancel.check().is_err();
+            Cancellation(Some(&stopped)).check()?;
+            query::validate_capabilities(&selection, &self.capabilities())?;
+            let date = search::DateSelection::compile_validated(&selection)?
+                .ok_or(Error::Internal("SCID date count plan".into()))?;
+            PageRequest::count_only().validated_boundary(self.snapshot, &selection, None)?;
+            return self.direct_date_count(date);
+        }
         self.page(
-            &query.clone().with_sort(Sort::Id),
+            &selection,
             &PageRequest::count_only(),
             Cancellation::default(),
         )?
@@ -1788,6 +1840,164 @@ mod tests {
             Ok(())
         })
         .unwrap();
+    }
+
+    #[test]
+    fn phase2_direct_date_count_preserves_page_and_cursor_contract() {
+        use chessdb::{
+            metadata::{DateRange, PartialDate},
+            query::{Expr, MetadataAtom, RecordAtom},
+        };
+        let body = [0, 0, 15];
+        let entries = [
+            (2000, 1999, 0),
+            (2000, 2000, 0),
+            (1999, 2000, 0),
+            (0, 0, 0),
+            (2000, 2000, 8),
+            (2001, 2001, 0),
+        ];
+        let bodies = vec![(body.as_slice(), 0); entries.len()];
+        let (_temp, path) = phase2_authored_fixture(&bodies);
+        let mut index = Vec::new();
+        for (i, (game, event, flags)) in entries.into_iter().enumerate() {
+            let row = codec::si5::Row {
+                offset: (i * body.len()) as u64,
+                length: body.len() as u32,
+                dates: [game << 9, event << 9],
+                flags,
+                ..Default::default()
+            };
+            index.extend_from_slice(&row.encode().unwrap());
+        }
+        fs::write(&path, index).unwrap();
+        let cancel = Cancel::default();
+        let db = open(&path, &cancel).unwrap();
+        db.read(&cancel, |s| {
+            let year = PartialDate {
+                year: 2000,
+                month: None,
+                day: None,
+            };
+            let range = DateRange {
+                from: Some(year),
+                to: Some(year),
+            };
+            for (atom, positive, negative) in [
+                (MetadataAtom::Date(range), [0, 1], [2, 5]),
+                (MetadataAtom::EventDate(range), [1, 2], [0, 5]),
+            ] {
+                for negated in [false, true] {
+                    let e = Expr::atom(RecordAtom::Metadata(atom.clone()));
+                    let q = Query::new(if negated { e.negate() } else { e });
+                    let expected: Vec<_> = (if negated { negative } else { positive })
+                        .into_iter()
+                        .map(GameId)
+                        .collect();
+                    assert_eq!(s.query_count(&q)?, 2);
+                    assert_eq!(
+                        s.query_count(&q),
+                        s.page(&q, &PageRequest::count_only(), Cancellation::default())
+                            .map(|p| p.exact_total.unwrap())
+                    );
+                    let page = s.page(
+                        &q,
+                        &PageRequest::new(10)?.with_total(),
+                        Cancellation::default(),
+                    )?;
+                    assert_eq!(page.ids, expected);
+                    assert_eq!(page.exact_total, Some(2));
+                    let first = s.page(&q, &PageRequest::new(1)?, Cancellation::default())?;
+                    let cursor = first.next.expect("two matching records");
+                    assert!(
+                        s.page(
+                            &q,
+                            &PageRequest::count_only().after(cursor),
+                            Cancellation::default()
+                        )
+                        .is_err()
+                    );
+                    assert!(
+                        s.page(&q, &PageRequest::count_only(), Cancellation(Some(&|| true)))
+                            .is_err()
+                    );
+                }
+            }
+            Ok(())
+        })
+        .unwrap();
+    }
+
+    #[test]
+    fn phase2_direct_date_count_repeated_missing_deleted_and_malformed() {
+        use chessdb::{
+            metadata::{DateRange, PartialDate},
+            query::{Expr, MetadataAtom, RecordAtom},
+        };
+        let body = [0, 0, 15];
+        // Repeated valid dates, repeated missing dates, a malformed deleted
+        // row, a different valid date, then the first date again.
+        let good = 2000 << 9 | 33;
+        let bad = 2000 << 9 | 15 << 5 | 1;
+        let entries = [
+            (good, 0),
+            (good, 0),
+            (0, 0),
+            (0, 0),
+            (bad, 8),
+            (1999 << 9, 0),
+            (good, 0),
+        ];
+        let bodies = vec![(body.as_slice(), 0); entries.len()];
+        let (_temp, path) = phase2_authored_fixture(&bodies);
+        let write_rows = |active_bad: bool| {
+            let mut index = Vec::new();
+            for (i, (raw, flags)) in entries.into_iter().enumerate() {
+                let row = codec::si5::Row {
+                    offset: (i * body.len()) as u64,
+                    length: body.len() as u32,
+                    dates: [raw, raw],
+                    flags: if active_bad && i == 4 { 0 } else { flags },
+                    ..Default::default()
+                };
+                index.extend_from_slice(&row.encode().unwrap());
+            }
+            fs::write(&path, index).unwrap();
+        };
+        let year = PartialDate {
+            year: 2000,
+            month: None,
+            day: None,
+        };
+        let range = DateRange {
+            from: Some(year),
+            to: Some(year),
+        };
+        for active_bad in [false, true] {
+            write_rows(active_bad);
+            let cancel = Cancel::default();
+            let db = open(&path, &cancel).unwrap();
+            db.read(&cancel, |s| {
+                for atom in [MetadataAtom::Date(range), MetadataAtom::EventDate(range)] {
+                    for negated in [false, true] {
+                        let expr = Expr::atom(RecordAtom::Metadata(atom.clone()));
+                        let q = Query::new(if negated { expr.negate() } else { expr });
+                        let actual = s.query_count(&q);
+                        let expected = s
+                            .page(&q, &PageRequest::count_only(), Cancellation::default())
+                            .map(|p| p.exact_total.unwrap());
+                        assert_eq!(actual, expected);
+                        if active_bad {
+                            assert!(actual.is_err());
+                        } else {
+                            assert_eq!(actual.unwrap(), if negated { 1 } else { 3 });
+                        }
+                    }
+                }
+                Ok(())
+            })
+            .unwrap();
+        }
     }
 
     // Review-only, hand-authored SI5 records. Expected IDs and branch paths

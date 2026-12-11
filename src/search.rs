@@ -243,11 +243,20 @@ impl DateSelection {
         if header.flags() & 8 != 0 {
             return Ok(false);
         }
-        let raw = if self.event {
+        self.evaluate_packed(self.packed_date(header))
+    }
+    #[inline]
+    pub(crate) fn packed_date(self, header: impl RowFacts) -> u32 {
+        if self.event {
             header.dates().1
         } else {
             header.game_date()
-        };
+        }
+    }
+    // One canonical packed-date conversion shared by the page and direct
+    // count paths. Calendar validation and three-valued logic stay in ChessDB.
+    #[inline]
+    pub(crate) fn evaluate_packed(self, raw: u32) -> chessdb::query::Result<bool> {
         let (y, m, d) = ((raw >> 9) as u16, ((raw >> 5) & 15) as u8, (raw & 31) as u8);
         let truth = self.range.evaluate_parts(
             (y != 0).then_some(y),
