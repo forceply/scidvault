@@ -34,6 +34,10 @@ use std::{
 
 type Result<T> = std::result::Result<T, Error>;
 
+#[allow(dead_code)]
+#[path = "driver5/room2_midlate.rs"]
+pub(crate) mod room2_midlate;
+
 pub(crate) struct Database5 {
     source: source5::Source,
     snapshot: Snapshot,
