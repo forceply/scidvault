@@ -1271,7 +1271,11 @@ mod tests {
         let line = Line {
             initial_comments: vec!["root".into()],
             moves: vec![Node {
-                word: gigachess::Move::quiet(gigachess::Square::new(12), gigachess::Square::new(28)).word(),
+                word: gigachess::Move::quiet(
+                    gigachess::Square::new(12),
+                    gigachess::Square::new(28),
+                )
+                .word(),
                 annotation: Annotation {
                     before: vec![],
                     after: vec!["main".into()],
@@ -1280,8 +1284,11 @@ mod tests {
                 alternatives: vec![Line {
                     initial_comments: vec!["alt root".into()],
                     moves: vec![Node {
-                        word: gigachess::Move::quiet(gigachess::Square::new(11), gigachess::Square::new(27))
-                            .word(),
+                        word: gigachess::Move::quiet(
+                            gigachess::Square::new(11),
+                            gigachess::Square::new(27),
+                        )
+                        .word(),
                         annotation: Annotation {
                             before: vec![],
                             after: vec!["alt move".into()],
@@ -1933,7 +1940,8 @@ mod tests {
                 assert_eq!(s.opening_count(&q, &absent)?, 0);
                 assert_eq!(stats.total, 2);
                 let m = Some(
-                    gigachess::Move::quiet(gigachess::Square::new(12), gigachess::Square::new(28)).word(),
+                    gigachess::Move::quiet(gigachess::Square::new(12), gigachess::Square::new(28))
+                        .word(),
                 );
                 assert_eq!(stats.continuations[&m].draws, 2);
                 assert_eq!(stats.continuations[&m].rating_sum, [4800, 0]);
