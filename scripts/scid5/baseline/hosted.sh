@@ -84,6 +84,12 @@ if [[ -n "${SCID5_BASELINE_REVISION:-}" ]]; then
         sha256sum "$work/$arm-target/release/examples/$bench" >> evidence/pinned-binaries.sha256
     done
     baseline_args=(--baseline "$work/A-target/release/examples/scid5_native_baseline" --baseline-control "$work/A2-target/release/examples/scid5_native_baseline")
+    if [[ "$mode" == metadata-query ]]; then
+        python3 scripts/scid5/diagnostics/room2_codegen.py evidence/room2-codegen \
+            "$work/A-target/release/examples/$bench" \
+            "$work/A2-target/release/examples/$bench" \
+            "$root/target/release/examples/$bench"
+    fi
 fi
 python3 -m venv "$work/venv"
 "$work/venv/bin/pip" install --disable-pip-version-check chess==1.11.2
