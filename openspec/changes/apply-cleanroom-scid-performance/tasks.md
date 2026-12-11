@@ -12,23 +12,29 @@
 - [x] Complete D06 exact native opcode-resolution diagnostic (48571805597).
 - [x] Complete D07 independent alternate checked tree replay (48570247002).
 - [x] Complete D08: corrected rotated harness 48583746330/48583758694 reproduces event-date regressions on both corpora.
-- [ ] Investigate compiled metadata code generation/alignment via D09 (48679577817).
+- [x] Complete D09-D12 compiler diagnostics; reject absolute thin-LTO recovery (48682439924), retain fat LTO/one CGU, no further speculative combinations.
 - [x] Close E01: reject integration after rich regressions and small dense gains (48485868914).
 - [x] Close E02: reject integration after rich and dense traversal regressions (48486896411).
 - [x] Qualify independent 48-case native rating-domain test (48538514026, 48538517515).
 - [x] Close E03: reject integration after independently reproduced rich fast-mainline regression (48555704334).
 - [x] Close E04: reject integration after dense traversal regressions (48538415604).
 - [x] Reject E05 current revision: expanded traversal all five tiers passed, but metadata regressions independently reproduced.
-- [ ] Qualify E06 isolated GigaChess mover lookup reuse: repeated traversal gains, exact query parity, event-date count regression unresolved (48572270443, 48572278479).
+- [x] Preserve E06 independently attributable experiment; reject production adoption after D12 absolute metadata regressions.
 - [x] Close E07: reject hypothetical king-safety fast replay after rich and dense regressions (48569445327).
-- [ ] Hold E08 isolated destination fact reuse for repeat/query gates; mixed rich, modest dense gains (48569855114).
+- [x] Retain E08 isolated mixed-gain evidence; no promotion or further speculative decoder work.
 - [x] Close E09: reject rich fast-mainline regression; close E10: insufficient benefit for new API; reject E11: date-count regressions.
-- [ ] Evaluate E12 precomputed ordinary opcode geometry: initial modest gains; repeat 48679292138 and query 48679297143.
-- [ ] Resolve E13 invariant date field specialization: automatic correctness passed; rich event-date regression, dense 48679157703 pending.
-- [ ] Qualify E14 fused checked fast replay and move facts (48679423299 passed; paired 48679422939 pending).
+- [x] Reject E12 after query regressions despite traversal gains (48679292138, 48679297143).
+- [x] Reject E13 after date-query regressions (48679157703).
+- [x] Retain E14 isolated evidence; no adoption after dense fast-mainline regression (48679422939).
 - [x] Add independent combined mirror/pawn/material/persistence witness fixture T03; all five exact-head hosted checks passed.
-- [ ] Continue independently justified traversal and owned-materialization experiments, preserving all Phase 1 guarantees.
-- [ ] Reconcile applicable remaining semantic obligations and advanced combination coverage; identify unsupported operations explicitly.
+- [x] Reject E15 after alternating-date regressions (48681879910, 48682750190); suspend speculative decoder experiments.
+- [x] Review exact qualified first-party explorer implementations and current/frozen ChessDB contract; P30 existing worker mechanism retained, not duplicated.
+- [x] E16/D13 scoped P27 prototype: known answers, deterministic cancellation/failure tests, 25K exact parity and initial interactive gains (48782659958, 48784350889).
+- [x] Draft optional shared prepared opening explorer contract on ChessDB docs-only branch openspec/prepare-opening-explorer (d4e4107); no public API adoption.
+- [ ] Finish 100K/1M P27 timings and unprepared regression gate (48782659958, 48782658989); quantify complete resource contract and decide disposition.
+- [ ] Finish P12/P13 D14 incremental certified negative material filtering diagnostic, 25K/100K (48783191889); decide disposition with prep cost.
+- [x] Reconcile ten mandatory behavioral IDs in independent-evidence ledger; T04 negative special moves and malformed SI5 members/index/name/body tests passed (48784217705), historical SI5 six jobs verified (48179908631).
+- [ ] Complete latest exact-head six-platform T04 qualification and independent review of full behavioral ledger.
 - [ ] Run applicable cross-generation, cross-platform and 100K/1M/5M/10M resource/performance gates; preserve independent oracle results.
 - [ ] Complete independent acceptance dossier, provenance, negative results and final disposition for every opportunity.
 - [ ] Obtain independent engineering review and explicit owner approval before merge or release.
