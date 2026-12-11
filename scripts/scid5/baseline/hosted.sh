@@ -89,6 +89,7 @@ if [[ -n "${SCID5_BASELINE_REVISION:-}" ]]; then
             "$work/A-target/release/examples/$bench" \
             "$work/A2-target/release/examples/$bench" \
             "$root/target/release/examples/$bench"
+        python3 scripts/scid5/diagnostics/normalize_codegen.py evidence/room2-codegen
     fi
 fi
 python3 -m venv "$work/venv"

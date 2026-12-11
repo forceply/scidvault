@@ -1,0 +1,56 @@
+name: Room 2 controlled metadata layout matrix
+on:
+  push:
+    branches: ['experiment/room2-layout-matrix']
+    paths: ['.github/workflows/room2-layout-matrix.yml', 'scripts/scid5/diagnostics/**', 'scripts/scid5/baseline/hosted.sh']
+permissions:
+  contents: read
+env:
+  CARGO_BUILD_JOBS: 2
+  CARGO_INCREMENTAL: 0
+  SCID5_BASELINE_REVISION: 03f8f2bf7d82db36fa444190055e47f9a6a9e9e1
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 100
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        tier: [rich, 25000]
+        config: [fat1, thin1, thin8, off8, fat1-sort-name, fat1-sort-alignment]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install 1.97.1 --profile minimal && rustup default 1.97.1
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends cmake tcl-dev python3-venv zstd time binutils
+      - name: Select identical compiler settings for each native arm
+        shell: bash
+        run: |
+          set -eu
+          case "${{ matrix.config }}" in
+            fat1) lto=fat; units=1; flags="" ;;
+            thin1) lto=thin; units=1; flags="" ;;
+            thin8) lto=thin; units=8; flags="" ;;
+            off8) lto=off; units=8; flags="" ;;
+            fat1-sort-name) lto=fat; units=1; flags="-C link-arg=-Wl,--sort-section=name" ;;
+            fat1-sort-alignment) lto=fat; units=1; flags="-C link-arg=-Wl,--sort-section=alignment" ;;
+          esac
+          printf 'CARGO_PROFILE_RELEASE_LTO=%s
+CARGO_PROFILE_RELEASE_CODEGEN_UNITS=%s
+RUSTFLAGS=%s
+' "$lto" "$units" "$flags" >> "$GITHUB_ENV"
+          mkdir -p evidence
+          printf '%s
+lto=%s
+codegen-units=%s
+RUSTFLAGS=%s
+' "${{ matrix.config }}" "$lto" "$units" "$flags" > evidence/profile.txt
+      - run: bash scripts/scid5/baseline/hosted.sh ${{ matrix.tier }} metadata-query 30
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: layout-${{ matrix.config }}-${{ matrix.tier }}
+          path: evidence/
+          retention-days: 30
