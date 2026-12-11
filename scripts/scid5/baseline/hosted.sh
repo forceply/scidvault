@@ -66,6 +66,7 @@ fi
 bash experiments/room2-giga/prepare.sh
 cargo build --release --locked --example scid5_research --example "$bench"
 baseline_args=()
+layout_args=()
 if [[ -n "${SCID5_BASELINE_REVISION:-}" ]]; then
     rev="$SCID5_BASELINE_REVISION"
     [[ "$rev" =~ ^[0-9a-f]{40}$ ]] || { echo "baseline must be an exact full commit" >&2; exit 2; }
@@ -85,10 +86,25 @@ if [[ -n "${SCID5_BASELINE_REVISION:-}" ]]; then
     done
     baseline_args=(--baseline "$work/A-target/release/examples/scid5_native_baseline" --baseline-control "$work/A2-target/release/examples/scid5_native_baseline")
     if [[ "$mode" == metadata-query ]]; then
-        python3 scripts/scid5/diagnostics/room2_codegen.py evidence/room2-codegen \
-            "$work/A-target/release/examples/$bench" \
-            "$work/A2-target/release/examples/$bench" \
-            "$root/target/release/examples/$bench"
+        layout_args=()
+        codegen_arms=("$work/A-target/release/examples/$bench" "$work/A2-target/release/examples/$bench" "$root/target/release/examples/$bench")
+        if [[ "${ROOM2_LAYOUT_CONTROLS:-0}" == 1 ]]; then
+            # Same unchanged source and compiler profile; no source padding.
+            # P and Q differ ONLY by experimental compiler/linker settings.
+            for control in P Q; do
+                case "$control" in
+                    P) flags="-C link-arg=-Wl,--sort-section=name" ;;
+                    Q) flags="-C llvm-args=-align-all-functions=6" ;;
+                esac
+                printf '%s\t%s\n' "$control" "$flags" >> evidence/layout-control-flags.tsv
+                CARGO_TARGET_DIR="$work/$control-target" RUSTFLAGS="$flags" cargo build --release --locked --manifest-path "$work/pinned/Cargo.toml" --example "$bench" > "evidence/layout-$control-build.log" 2>&1
+                binary="$work/$control-target/release/examples/$bench"
+                sha256sum "$binary" >> evidence/layout-control-binaries.sha256
+                layout_args+=(--extra-arm "$control=$binary")
+                codegen_arms+=("$binary")
+            done
+        fi
+        python3 scripts/scid5/diagnostics/room2_codegen.py evidence/room2-codegen "${codegen_arms[@]}"
         python3 scripts/scid5/diagnostics/normalize_codegen.py evidence/room2-codegen
     fi
 fi
@@ -158,7 +174,7 @@ if [[ "$mode" == query || "$mode" == prepared-query || "$mode" == metadata-query
         --baseline "$work/A-target/release/examples/$bench" \
         --baseline-control "$work/A2-target/release/examples/$bench" \
         --candidate "$root/target/release/examples/$bench" \
-        --output evidence/query-paired.json --pairs "$samples" "${query_args[@]}"
+        --output evidence/query-paired.json --pairs "$samples" "${query_args[@]}" "${layout_args[@]}"
     sha256sum -c "$work/before.sha256"
     exit 0
 fi

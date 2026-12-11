@@ -1,0 +1,38 @@
+name: Room 2 same-runner source-independent layout controls
+on:
+  push:
+    branches: ['experiment/room2-layout-controls']
+    paths: ['.github/workflows/room2-layout-controls.yml', 'scripts/scid5/diagnostics/**', 'scripts/scid5/baseline/hosted.sh', 'scripts/scale/paired_sessions.py']
+permissions:
+  contents: read
+env:
+  CARGO_BUILD_JOBS: 2
+  CARGO_INCREMENTAL: 0
+  CARGO_PROFILE_RELEASE_LTO: fat
+  CARGO_PROFILE_RELEASE_CODEGEN_UNITS: 1
+  SCID5_BASELINE_REVISION: 03f8f2bf7d82db36fa444190055e47f9a6a9e9e1
+  ROOM2_LAYOUT_CONTROLS: 1
+jobs:
+  controls:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 100
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {tier: rich, replica: 1}
+          - {tier: rich, replica: 2}
+          - {tier: 25000, replica: 1}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install 1.97.1 --profile minimal && rustup default 1.97.1
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends cmake tcl-dev python3-venv zstd time binutils
+      - run: bash scripts/scid5/baseline/hosted.sh ${{ matrix.tier }} metadata-query 30
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: layout-controls-${{ matrix.tier }}-${{ matrix.replica }}
+          path: evidence/
+          retention-days: 30

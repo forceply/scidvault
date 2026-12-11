@@ -9,7 +9,7 @@ import sys
 
 out = pathlib.Path(sys.argv[1])
 out.mkdir(parents=True, exist_ok=True)
-arms = dict(zip(("A", "A2", "B"), map(pathlib.Path, sys.argv[2:]), strict=True))
+arms = dict(zip(("A", "A2", "B", "P", "Q")[:len(sys.argv)-2], map(pathlib.Path, sys.argv[2:]), strict=True))
 patterns = ("date_page", "DateSelection", "CompiledDateRange", "ordered_page", "query_count", "metadata_bench::main")
 def call(*args):
     return subprocess.check_output(args, text=True)
@@ -18,6 +18,7 @@ for arm, binary in arms.items():
     directory = out / arm
     directory.mkdir()
     (directory / "sections.txt").write_text(call("readelf", "-W", "-S", str(binary)))
+    (directory / "relocations.txt").write_text(call("readelf", "-W", "-r", str(binary)))
     symbols = call("nm", "-S", "-n", "-C", "--defined-only", str(binary))
     (directory / "symbols.txt").write_text(symbols)
     selected = []
