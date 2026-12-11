@@ -895,7 +895,7 @@ mod tests {
             line: Line {
                 initial_comments: vec!["root".into()],
                 moves: vec![Node {
-                    word: Move::quiet(Square(12), Square(28)).word(),
+                    word: Move::quiet(Square::new(12), Square::new(28)).word(),
                     annotation: Annotation {
                         before: vec![],
                         after: vec!["after".into()],

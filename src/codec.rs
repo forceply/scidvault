@@ -578,7 +578,7 @@ impl PieceLists {
                 } else {
                     n
                 };
-                s.squares[c][slot] = sq.0;
+                s.squares[c][slot] = sq.index() as u8;
                 s.slots[sq.index()] = slot as u8;
                 s.counts[c] += 1;
             }
@@ -589,11 +589,11 @@ impl PieceLists {
         if i >= self.counts[c] as usize {
             return Err(Error::InvalidMove);
         }
-        Ok(Square(self.squares[c][i]))
+        Square::try_new(self.squares[c][i]).ok_or(Error::InvalidMove)
     }
     fn slot(&self, c: usize, sq: Square) -> Result<usize> {
         let i = self.slots[sq.index()] as usize;
-        if i >= self.counts[c] as usize || self.squares[c][i] != sq.0 {
+        if i >= self.counts[c] as usize || self.squares[c][i] != sq.index() as u8 {
             return Err(Error::InvalidMove);
         }
         Ok(i)
@@ -610,7 +610,7 @@ impl PieceLists {
     }
     fn relocate(&mut self, c: usize, from: Square, to: Square) -> Result<()> {
         let i = self.slot(c, from)?;
-        self.squares[c][i] = to.0;
+        self.squares[c][i] = to.index() as u8;
         self.slots[from.index()] = 255;
         self.slots[to.index()] = i as u8;
         Ok(())
@@ -638,8 +638,8 @@ impl PieceLists {
                 }
                 self.slots[from.index()] = 255;
                 self.slots[r.from.index()] = 255;
-                self.squares[c][king_slot] = to.0;
-                self.squares[c][rook_slot] = r.to.0;
+                self.squares[c][king_slot] = to.index() as u8;
+                self.squares[c][rook_slot] = r.to.index() as u8;
                 self.slots[to.index()] = king_slot as u8;
                 self.slots[r.to.index()] = rook_slot as u8;
             } else {
@@ -652,7 +652,7 @@ impl PieceLists {
 
 fn square(n: i32) -> Result<Square> {
     if (0..64).contains(&n) {
-        Ok(Square(n as u8))
+        Ok(Square::new(n as u8))
     } else {
         Err(Error::InvalidMove)
     }
@@ -673,7 +673,7 @@ fn decode_move(b: &Board, lists: &PieceLists, byte: u8, cursor: &mut Cursor<'_>)
         .filter(|p| p.color == b.turn())
         .ok_or(Error::InvalidMove)?;
     let code = byte & 15;
-    let f = i32::from(from.0);
+    let f = i32::from(from.index() as u8);
     let (to, promotion) = match p.role {
         Role::Pawn => {
             const DIFF: [i32; 16] = [7, 8, 9, 7, 8, 9, 7, 8, 9, 7, 8, 9, 7, 8, 9, 16];
@@ -1197,7 +1197,7 @@ fn encode_word(lists: &PieceLists, facts: MoveEvent, out: &mut Vec<u8>) -> Resul
     let slot = lists.slot(color_index(facts.side), from)? as u8;
     let df = i32::from(to.file()) - i32::from(from.file());
     let dr = i32::from(to.rank()) - i32::from(from.rank());
-    let delta = i32::from(to.0) - i32::from(from.0);
+    let delta = i32::from(to.index() as u8) - i32::from(from.index() as u8);
     let mut extension = None;
     let code = if let Some(rook) = castle_rook {
         if slot != 0 {
@@ -1252,7 +1252,7 @@ fn encode_word(lists: &PieceLists, facts: MoveEvent, out: &mut Vec<u8>) -> Resul
                 } else if df == 0 {
                     8 + to.rank()
                 } else if mover.role == Role::Queen {
-                    extension = Some(64 + to.0);
+                    extension = Some(64 + to.index() as u8);
                     from.file()
                 } else {
                     return Err(Error::InvalidMove);
@@ -2141,7 +2141,7 @@ mod si5_castle_research_tests {
                     continue;
                 };
                 let mut slots = PieceLists::from_board(&board).unwrap();
-                let mv = Move::quiet(Square(king), Square(rook));
+                let mv = Move::quiet(Square::new(king), Square::new(rook));
                 let Some(facts) = MoveEvent::legal(&board, mv) else {
                     continue;
                 };
@@ -2151,7 +2151,7 @@ mod si5_castle_research_tests {
                 board.play(mv).unwrap();
                 slots.apply(facts).unwrap();
                 for role in [Role::King, Role::Rook] {
-                    let sq = Square(board.piece_bb(Color::White, role).trailing_zeros() as u8);
+                    let sq = Square::new(board.piece_bb(Color::White, role).trailing_zeros() as u8);
                     let slot = slots.slot(0, sq).unwrap();
                     assert_eq!(slots.get(0, slot).unwrap(), sq);
                     if role == Role::King {
