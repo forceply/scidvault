@@ -37,16 +37,9 @@ jobs:
             fat1-sort-name) lto=fat; units=1; flags="-C link-arg=-Wl,--sort-section=name" ;;
             fat1-sort-alignment) lto=fat; units=1; flags="-C link-arg=-Wl,--sort-section=alignment" ;;
           esac
-          printf 'CARGO_PROFILE_RELEASE_LTO=%s
-CARGO_PROFILE_RELEASE_CODEGEN_UNITS=%s
-RUSTFLAGS=%s
-' "$lto" "$units" "$flags" >> "$GITHUB_ENV"
+          printf 'CARGO_PROFILE_RELEASE_LTO=%s\nCARGO_PROFILE_RELEASE_CODEGEN_UNITS=%s\nRUSTFLAGS=%s\n' "$lto" "$units" "$flags" >> "$GITHUB_ENV"
           mkdir -p evidence
-          printf '%s
-lto=%s
-codegen-units=%s
-RUSTFLAGS=%s
-' "${{ matrix.config }}" "$lto" "$units" "$flags" > evidence/profile.txt
+          printf '%s\nlto=%s\ncodegen-units=%s\nRUSTFLAGS=%s\n' "${{ matrix.config }}" "$lto" "$units" "$flags" > evidence/profile.txt
       - run: bash scripts/scid5/baseline/hosted.sh ${{ matrix.tier }} metadata-query 30
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
