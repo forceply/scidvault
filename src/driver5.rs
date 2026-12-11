@@ -1790,6 +1790,128 @@ mod tests {
         .unwrap();
     }
 
+    #[test]
+    fn phase2_invalid_castling_and_missing_ep_victim_fail_closed() {
+        // Independent known-negative chess positions. A raw castle
+        // instruction is not authorization to cross an attacked square;
+        // a diagonal pawn move is not legal EP without the victim.
+        for (fen, opcode, chess960) in [
+            ("4kr2/8/8/8/8/8/8/4K2R w K - 0 1", 10, false),
+            ("4k3/8/8/8/8/8/8/4K2R w - - 0 1", 10, false),
+            ("4k3/8/8/8/8/8/8/4K3 w K - 0 1", 10, false),
+            ("4k1r1/8/8/8/8/8/8/4K1R1 w G - 0 1", 10, true),
+            ("4k3/8/8/4P3/8/8/8/4K3 w - d6 0 1", 0x10, false),
+        ] {
+            let body = phase2_custom_body(fen, &[opcode, 15]);
+            let mut scratch = codec::Scratch::default();
+            let mut moves = 0;
+            let result = codec::scan_variant_cancelable::<true>(
+                &body,
+                &mut scratch,
+                chess960,
+                None,
+                |event| {
+                    if matches!(event, codec::Event::Move { .. }) {
+                        moves += 1;
+                    }
+                },
+            );
+            assert!(result.is_err(), "invalid replay accepted: {fen}");
+            assert_eq!(moves, 0, "invalid move was emitted: {fen}");
+            if !chess960 {
+                assert!(
+                    codec::scan_variant_cancelable::<false>(
+                        &body,
+                        &mut scratch,
+                        false,
+                        None,
+                        |_| {}
+                    )
+                    .is_err(),
+                    "legacy accepted {fen}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn phase2_missing_members_invalid_name_and_index_length_are_explicit() {
+        use chessdb::{
+            metadata::{Fact, MetadataView, TextField},
+            query::{Expr, MetadataAtom, RecordAtom},
+            text::TextMatch,
+        };
+        let body = [0, 0, 15];
+        let (_temp, path) = phase2_authored_fixture(&[(&body, 0)]);
+        let cancel = Cancel::default();
+        let original = fs::read(&path).unwrap();
+        for ext in ["sn5", "sg5"] {
+            let member = path.with_extension(ext);
+            let bytes = fs::read(&member).unwrap();
+            fs::remove_file(&member).unwrap();
+            assert!(matches!(open(&path, &cancel), Err(Error::Io(_))));
+            fs::write(&member, bytes).unwrap();
+        }
+        fs::write(&path, &original[..original.len() - 1]).unwrap();
+        assert!(matches!(open(&path, &cancel), Err(Error::Corrupt(_))));
+        let invalid = codec::si5::Row {
+            ids: [7, 0, 0, 0, 0],
+            length: 3,
+            ..Default::default()
+        };
+        fs::write(&path, invalid.encode().unwrap()).unwrap();
+        {
+            let db = open(&path, &cancel).unwrap();
+            db.read(&cancel, |s| {
+                assert_eq!(
+                    s.header(GameId(0))?.text(TextField::White),
+                    Fact::Undecodable
+                );
+                let q = Query::new(Expr::atom(RecordAtom::Metadata(MetadataAtom::Text {
+                    field: TextField::White,
+                    value: "P".into(),
+                    mode: TextMatch::Exact,
+                })));
+                assert!(matches!(s.query_count(&q), Err(Error::Corrupt(_))));
+                assert!(matches!(
+                    s.read_record(GameId(0), &mut Scratch5::default()),
+                    Err(Error::Corrupt(_))
+                ));
+                Ok(())
+            })
+            .unwrap();
+        }
+        let invalid = codec::si5::Row {
+            length: 4,
+            ..Default::default()
+        };
+        fs::write(&path, invalid.encode().unwrap()).unwrap();
+        {
+            let db = open(&path, &cancel).unwrap();
+            db.read(&cancel, |s| {
+                assert!(matches!(
+                    s.read_record(GameId(0), &mut Scratch5::default()),
+                    Err(Error::Corrupt(_))
+                ));
+                let q = Query::new(Expr::True);
+                let target = query::ExactPosition::from_board(&gigachess::Board::startpos());
+                assert!(s.opening_count(&q, &target).is_err());
+                assert!(s.opening_statistics(&q, &target).is_err());
+                assert!(s.prepare_reachability(8).is_err());
+                assert!(s.reachability_info().is_none());
+                Ok(())
+            })
+            .unwrap();
+        }
+        fs::write(&path, original).unwrap();
+        let db = open(&path, &cancel).unwrap();
+        db.read(&cancel, |s| {
+            assert!(s.read_record(GameId(0), &mut Scratch5::default()).is_ok());
+            Ok(())
+        })
+        .unwrap();
+    }
+
     // Review-only, hand-authored SI5 records. Expected IDs and branch paths
     // follow from the chess moves below, not a second native executor.
     #[test]
