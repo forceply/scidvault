@@ -31,10 +31,12 @@
 - [x] Review exact qualified first-party explorer implementations and current/frozen ChessDB contract; P30 existing worker mechanism retained, not duplicated.
 - [x] E16/D13 scoped P27 prototype: known answers, deterministic cancellation/failure tests, 25K exact parity and initial interactive gains (48782659958, 48784350889).
 - [x] Draft optional shared prepared opening explorer contract on ChessDB docs-only branch openspec/prepare-opening-explorer (d4e4107); no public API adoption.
-- [ ] Finish 100K/1M P27 timings and unprepared regression gate (48782659958, 48782658989); quantify complete resource contract and decide disposition.
-- [ ] Finish P12/P13 D14 incremental certified negative material filtering diagnostic, 25K/100K (48783191889); decide disposition with prep cost.
+- [x] Complete P27 25K/100K/1M and experimental ordinary-path receipts; owner accepts design, defers full resource/owned capability to upstream proposal, no production adoption.
+- [x] Complete D14 P12/P13 25K/100K and preparation-cost analysis; owner accepts deferral.
 - [x] Reconcile ten mandatory behavioral IDs in independent-evidence ledger; T04 negative special moves and malformed SI5 members/index/name/body tests passed (48784217705), historical SI5 six jobs verified (48179908631).
-- [ ] Complete latest exact-head six-platform T04 qualification and independent review of full behavioral ledger.
+- [x] Complete T04 exact-head six-platform and other hosted checks; ten-requirement ledger reconciled.
+- [ ] Independent review of full behavioral ledger and final exact-revision candidate.
 - [ ] Run applicable cross-generation, cross-platform and 100K/1M/5M/10M resource/performance gates; preserve independent oracle results.
-- [ ] Complete independent acceptance dossier, provenance, negative results and final disposition for every opportunity.
+- [x] Final forty-opportunity matrix, ten mandatory requirements, experiment dispositions and separate release-gates ledger prepared.
+- [ ] Complete exact-candidate hosted receipts and final independent acceptance dossier.
 - [ ] Obtain independent engineering review and explicit owner approval before merge or release.
