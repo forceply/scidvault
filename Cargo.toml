@@ -17,6 +17,14 @@ include = [
     "tests/**",
     "docs/provenance.md",
     "docs/provenance/**",
+    "scripts/scid5/fixtures/geometry-48130628491/geometry.si5",
+    "scripts/scid5/fixtures/geometry-48130628491/geometry.sn5",
+    "scripts/scid5/fixtures/geometry-48130628491/geometry.sg5",
+    "scripts/scid5/fixtures/geometry-48130628491/geometry-source.sha256",
+    "scripts/scid5/fixtures/geometry-48130628491/README.md",
+    "scripts/scid5/fixtures/geometry-48130628491/geometry-input.pgn",
+    "scripts/scid5/fixtures/geometry-48130628491/geometry-oracle.pgn",
+    "scripts/scid5/fixtures/geometry-48130628491/geometry-reader.log",
 ]
 
 [dependencies]
@@ -26,11 +34,6 @@ chessdb-exec = { version = "0.4.0", default-features = false }
 
 [dev-dependencies]
 chessdb-conformance = { version = "0.4.0", default-features = false }
-
-[patch.crates-io]
-chessdb = { git = "https://github.com/forceply/chessdb.git", rev = "e8856463a7ee4feb62f78c89b845f27974633df3" }
-chessdb-exec = { git = "https://github.com/forceply/chessdb.git", rev = "e8856463a7ee4feb62f78c89b845f27974633df3" }
-chessdb-conformance = { git = "https://github.com/forceply/chessdb.git", rev = "e8856463a7ee4feb62f78c89b845f27974633df3" }
 
 # Match CBVault's cross-crate release optimization. Preserve panic semantics.
 # This affects binaries/examples built at this workspace root; downstream

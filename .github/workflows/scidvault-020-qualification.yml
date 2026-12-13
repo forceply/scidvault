@@ -3,6 +3,11 @@ on:
   push:
     branches: ["integration/scidvault-020-chessdb-040", "integration/scidvault-020-final-closure"]
   workflow_dispatch:
+    inputs:
+      archive_only:
+        description: Qualify registry-only staged archives; do not duplicate native benchmark work
+        type: boolean
+        default: false
 permissions:
   contents: read
 env:
@@ -10,6 +15,7 @@ env:
   CARGO_INCREMENTAL: 0
 jobs:
   checks:
+    if: ${{ !inputs.archive_only }}
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
     strategy:
@@ -32,6 +38,7 @@ jobs:
       - run: cargo test --locked --test public_driver_020
 
   msrv-and-package:
+    if: ${{ !inputs.archive_only }}
     name: MSRV 1.88 and docs
     runs-on: ubuntu-24.04
     steps:
@@ -44,6 +51,7 @@ jobs:
       - run: RUSTDOCFLAGS="-D warnings" cargo doc --locked --no-deps
 
   prepared-explorer:
+    if: ${{ !inputs.archive_only }}
     name: Prepared explorer (${{ matrix.tier }})
     runs-on: ubuntu-24.04
     timeout-minutes: 180
@@ -67,3 +75,74 @@ jobs:
           name: scidvault-020-prepared-explorer-${{ matrix.tier }}
           path: evidence/
           retention-days: 30
+
+  staged-archive:
+    if: ${{ inputs.archive_only }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install 1.97.1 --profile minimal
+      - name: Retrieve exact foundation
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh run download 49159261751 -R forceply/chessdb -n staged-actual-archives -D "$RUNNER_TEMP/foundation"
+          curl -fsSL --retry 3 https://raw.githubusercontent.com/forceply/chessdb/25bfd6e71cb437dd067b79a6cf8b45bb64463732/ci/rehearse-unified-archives.py -o "$RUNNER_TEMP/helpers.py"
+      - run: python3 scripts/stage-scidvault-020.py --foundation "$RUNNER_TEMP/foundation" --helpers "$RUNNER_TEMP/helpers.py" --scratch "$RUNNER_TEMP/stage" --evidence "$RUNNER_TEMP/archives-evidence"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: staged-scidvault-020-archives
+          path: ${{ runner.temp }}/archives-evidence/
+  staged-platform:
+    if: ${{ inputs.archive_only }}
+    needs: staged-archive
+    name: Actual ScidVault archive (${{ matrix.name }})
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: linux-x64, os: ubuntu-24.04, rust: "1.97.1"}
+          - {name: linux-arm64, os: ubuntu-24.04-arm, rust: "1.97.1"}
+          - {name: mac-x64, os: macos-15-intel, rust: "1.97.1"}
+          - {name: mac-arm64, os: macos-15, rust: "1.97.1"}
+          - {name: win-x64, os: windows-2025, rust: "1.97.1"}
+          - {name: win-arm64, os: windows-11-arm, rust: "1.97.1"}
+          - {name: msrv, os: ubuntu-24.04, rust: "1.88.0"}
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install ${{ matrix.rust }} --profile minimal
+      - uses: actions/download-artifact@v4
+        with:
+          name: staged-scidvault-020-archives
+          path: ${{ runner.temp }}/verified-input
+      - name: Retrieve exact foundation
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh run download 49159261751 -R forceply/chessdb -n staged-actual-archives -D "$RUNNER_TEMP/foundation"
+          curl -fsSL --retry 3 https://raw.githubusercontent.com/forceply/chessdb/25bfd6e71cb437dd067b79a6cf8b45bb64463732/ci/rehearse-unified-archives.py -o "$RUNNER_TEMP/helpers.py"
+      - name: Test identical archive and registry consumer
+        shell: bash
+        run: python3 scripts/stage-scidvault-020.py --foundation "$RUNNER_TEMP/foundation" --helpers "$RUNNER_TEMP/helpers.py" --scratch "$RUNNER_TEMP/stage" --evidence "$RUNNER_TEMP/archives-evidence" --verified-input "$RUNNER_TEMP/verified-input" --rust ${{ matrix.rust }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: staged-scidvault-020-${{ matrix.name }}
+          path: ${{ runner.temp }}/archives-evidence/
