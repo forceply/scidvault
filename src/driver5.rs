@@ -1520,7 +1520,7 @@ mod tests {
         let (_temp, path) = phase2_authored_fixture(&entries);
         let cancel = Cancel::default();
         let db = open(&path, &cancel).unwrap();
-        let bit = |name| 1u64 << Square::from_alg(name).unwrap().0;
+        let bit = |name| 1u64 << Square::from_alg(name).unwrap().index();
         db.read(&cancel, |s| {
             let count = |color| {
                 Expr::atom(BoardAtom::RoleCount {
@@ -1682,7 +1682,12 @@ mod tests {
             phase2_authored_fixture(&[(&branch, 3), (&reflected, 3), (&excluded, 3), (&empty, 0)]);
         let cancel = Cancel::default();
         let db = open(&path, &cancel).unwrap();
-        let man = |sq, color, role| (Square::from_alg(sq).unwrap().0, Man::Piece(color, role));
+        let man = |sq, color, role| {
+            (
+                Square::from_alg(sq).unwrap().index() as u8,
+                Man::Piece(color, role),
+            )
+        };
         let mut fragment = FragmentCondition::new(Fragment {
             men: vec![man("e4", Color::White, Role::Pawn)],
         });

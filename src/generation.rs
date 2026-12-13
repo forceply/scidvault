@@ -288,7 +288,8 @@ mod tests {
         let temp =
             Temp(std::env::temp_dir().join(format!("scidvault-generation-{}", std::process::id())));
         let cancel = Cancel::default();
-        let word = gigachess::Move::quiet(gigachess::Square(12), gigachess::Square(28)).word();
+        let word =
+            gigachess::Move::quiet(gigachess::Square::new(12), gigachess::Square::new(28)).word();
         let game = Game {
             header: Header {
                 id: GameId(0),

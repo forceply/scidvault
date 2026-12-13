@@ -328,8 +328,8 @@ mod tests {
         let mut board = Board::startpos();
         board
             .play(gigachess::Move::quiet(
-                gigachess::Square(12),
-                gigachess::Square(28),
+                gigachess::Square::new(12),
+                gigachess::Square::new(28),
             ))
             .unwrap();
         let removed = !mask(&board);
