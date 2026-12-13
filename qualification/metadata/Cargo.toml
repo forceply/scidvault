@@ -10,7 +10,7 @@ chessdb = { version = "0.4.0", default-features = false }
 chessdb-exec = { version = "0.4.0", default-features = false }
 
 [patch.crates-io]
-chessdb = { git = "https://github.com/forceply/chessdb.git", rev = "16807fa6c161da50fbd2a22c9ccc58f1ee11a7ff" }
-chessdb-exec = { git = "https://github.com/forceply/chessdb.git", rev = "16807fa6c161da50fbd2a22c9ccc58f1ee11a7ff" }
+chessdb = { git = "https://github.com/forceply/chessdb.git", rev = "e8856463a7ee4feb62f78c89b845f27974633df3" }
+chessdb-exec = { git = "https://github.com/forceply/chessdb.git", rev = "e8856463a7ee4feb62f78c89b845f27974633df3" }
 
 [workspace]

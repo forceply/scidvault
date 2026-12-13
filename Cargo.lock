@@ -11,7 +11,7 @@ checksum = "47a64a0fd06e123e9e3cf3ad01432af17dcab8185e8023edcf184fe696f9675d"
 [[package]]
 name = "chessdb"
 version = "0.4.0"
-source = "git+https://github.com/forceply/chessdb.git?rev=16807fa6c161da50fbd2a22c9ccc58f1ee11a7ff#16807fa6c161da50fbd2a22c9ccc58f1ee11a7ff"
+source = "git+https://github.com/forceply/chessdb.git?rev=e8856463a7ee4feb62f78c89b845f27974633df3#e8856463a7ee4feb62f78c89b845f27974633df3"
 dependencies = [
  "gigachess",
  "unicode-normalization",
@@ -20,7 +20,7 @@ dependencies = [
 [[package]]
 name = "chessdb-conformance"
 version = "0.4.0"
-source = "git+https://github.com/forceply/chessdb.git?rev=16807fa6c161da50fbd2a22c9ccc58f1ee11a7ff#16807fa6c161da50fbd2a22c9ccc58f1ee11a7ff"
+source = "git+https://github.com/forceply/chessdb.git?rev=e8856463a7ee4feb62f78c89b845f27974633df3#e8856463a7ee4feb62f78c89b845f27974633df3"
 dependencies = [
  "chessdb",
 ]
@@ -28,7 +28,7 @@ dependencies = [
 [[package]]
 name = "chessdb-exec"
 version = "0.4.0"
-source = "git+https://github.com/forceply/chessdb.git?rev=16807fa6c161da50fbd2a22c9ccc58f1ee11a7ff#16807fa6c161da50fbd2a22c9ccc58f1ee11a7ff"
+source = "git+https://github.com/forceply/chessdb.git?rev=e8856463a7ee4feb62f78c89b845f27974633df3#e8856463a7ee4feb62f78c89b845f27974633df3"
 dependencies = [
  "chessdb",
  "gigachess",
