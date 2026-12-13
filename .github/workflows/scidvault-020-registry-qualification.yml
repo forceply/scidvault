@@ -1,0 +1,132 @@
+name: ScidVault 0.2.0 actual registry archive qualification
+on:
+  push:
+    branches: ['integration/scidvault-020-registry-candidate']
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  CARGO_INCREMENTAL: 0
+  CARGO_BUILD_JOBS: 2
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install 1.97.1 --profile minimal && rustup default 1.97.1
+      - name: Reproduce immutable foundation and prepare exact ScidVault archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init -q "$RUNNER_TEMP/foundation-source"
+          git -C "$RUNNER_TEMP/foundation-source" fetch --depth=1 https://github.com/forceply/chessdb.git 86bdaeb75f037595f6a580a410e8b636ea8bb2b3
+          git -C "$RUNNER_TEMP/foundation-source" checkout --detach FETCH_HEAD
+          test "$(git -C "$RUNNER_TEMP/foundation-source" rev-parse HEAD)" = 86bdaeb75f037595f6a580a410e8b636ea8bb2b3
+          curl --fail --silent --show-error --location https://static.crates.io/crates/gigachess/gigachess-0.5.1.crate -o "$RUNNER_TEMP/gigachess-0.5.1.crate"
+          echo "22c969da2e614fc4d78290ac210ccd406aa9c7d739896bdca9e9d16819118c5c  $RUNNER_TEMP/gigachess-0.5.1.crate" | sha256sum -c
+          python3 "$RUNNER_TEMP/foundation-source/ci/stage-release-archives.py" --giga "$RUNNER_TEMP/gigachess-0.5.1.crate" --scratch "$RUNNER_TEMP/foundation-scratch" --evidence "$RUNNER_TEMP/foundation-evidence"
+          git init -q "$RUNNER_TEMP/coordination-source"
+          git -C "$RUNNER_TEMP/coordination-source" fetch --depth=1 https://github.com/forceply/chessdb.git c9264a5612ccf51b77d4f2c6ef50bf3790eefda7
+          git -C "$RUNNER_TEMP/coordination-source" checkout --detach FETCH_HEAD
+          test "$(git -C "$RUNNER_TEMP/coordination-source" rev-parse HEAD)" = c9264a5612ccf51b77d4f2c6ef50bf3790eefda7
+          mkdir -p "$RUNNER_TEMP/registry-package"
+          cp "$RUNNER_TEMP/coordination-source/ci/rehearse-unified-archives.py" "$RUNNER_TEMP/registry-package/"
+          cp -r "$RUNNER_TEMP/foundation-evidence/archives" "$RUNNER_TEMP/registry-package/foundation"
+          cp "$RUNNER_TEMP/foundation-evidence/receipt.json" "$RUNNER_TEMP/registry-package/foundation-receipt.json"
+          python3 scripts/release/staged_registry.py --helper "$RUNNER_TEMP/registry-package/rehearse-unified-archives.py" --foundation "$RUNNER_TEMP/registry-package/foundation" --out "$RUNNER_TEMP/registry-package" --mode package
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: scidvault-020-registry-archive
+          path: ${{ runner.temp }}/registry-package/
+          retention-days: 30
+
+  platform:
+    needs: package
+    name: Actual archive and consumer (${{ matrix.id }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {id: linux-x64, os: ubuntu-24.04, rust: "1.97.1", mode: platform}
+          - {id: linux-arm64, os: ubuntu-24.04-arm, rust: "1.97.1", mode: platform}
+          - {id: mac-x64, os: macos-15-intel, rust: "1.97.1", mode: platform}
+          - {id: mac-arm64, os: macos-15, rust: "1.97.1", mode: platform}
+          - {id: win-x64, os: windows-2025, rust: "1.97.1", mode: platform}
+          - {id: win-arm64, os: windows-11-arm, rust: "1.97.1", mode: platform}
+          - {id: msrv, os: ubuntu-24.04, rust: "1.88.0", mode: msrv}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: scidvault-020-registry-archive
+          path: ${{ runner.temp }}/verified-input
+      - name: Execute exact installed archive and external consumer
+        shell: bash
+        run: |
+          set -euo pipefail
+          rustup toolchain install ${{ matrix.rust }} --profile minimal -c clippy
+          rustup default ${{ matrix.rust }}
+          python --version
+          python scripts/release/staged_registry.py --helper "$RUNNER_TEMP/verified-input/rehearse-unified-archives.py" --foundation "$RUNNER_TEMP/verified-input/foundation" --archive "$RUNNER_TEMP/verified-input/scidvault-0.2.0.crate" --out "$RUNNER_TEMP/platform-evidence" --mode ${{ matrix.mode }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: scidvault-020-registry-${{ matrix.id }}
+          path: ${{ runner.temp }}/platform-evidence/
+          retention-days: 30
+
+  native:
+    needs: package
+    name: Registry-native ${{ matrix.id }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: ${{ matrix.timeout }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {id: storage-fault-recovery, mode: fault, tier: "25000", samples: "5", timeout: 15}
+          - {id: reader-writer-conformance, mode: conformance, tier: "25000", samples: "5", timeout: 40}
+          - {id: historical-scid3, mode: historical, tier: "25000", samples: "5", timeout: 35}
+          - {id: parser-and-lint, mode: parser, tier: "25000", samples: "5", timeout: 30}
+          - {id: metadata, mode: metadata, tier: "25000", samples: "5", timeout: 20}
+          - {id: coverage-fuzz, mode: fuzz, tier: "25000", samples: "5", timeout: 30}
+          - {id: explorer-25k, mode: explorer, tier: "25000", samples: "5", timeout: 45}
+          - {id: explorer-100k, mode: explorer, tier: "100000", samples: "5", timeout: 60}
+          - {id: explorer-1m, mode: explorer, tier: "1000000", samples: "3", timeout: 180}
+          - {id: paired-query-25k, mode: query, tier: "25000", samples: "30", timeout: 60}
+          - {id: paired-query-rich, mode: query, tier: "rich", samples: "30", timeout: 45}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: scidvault-020-registry-archive
+          path: ${{ runner.temp }}/verified-input
+      - run: rustup toolchain install 1.97.1 --profile minimal -c clippy -c rustfmt && rustup default 1.97.1
+      - if: matrix.mode == 'fuzz'
+        run: rustup toolchain install nightly-2026-12-01 --profile minimal
+      - if: matrix.mode == 'conformance' || matrix.mode == 'historical' || matrix.mode == 'explorer' || matrix.mode == 'query'
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends cmake tcl-dev python3-venv zlib1g-dev zstd time
+      - name: Execute native qualification against staged registry
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/release/staged_registry.py --helper "$RUNNER_TEMP/verified-input/rehearse-unified-archives.py" --foundation "$RUNNER_TEMP/verified-input/foundation" --archive "$RUNNER_TEMP/verified-input/scidvault-0.2.0.crate" --out "$RUNNER_TEMP/native-evidence" --mode ${{ matrix.mode }} --tier ${{ matrix.tier }} --samples ${{ matrix.samples }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: scidvault-020-registry-native-${{ matrix.id }}
+          path: |
+            ${{ runner.temp }}/native-evidence/
+            evidence/
+          retention-days: 30

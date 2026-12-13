@@ -86,6 +86,8 @@ def main():
     if a.archive:
         archive=a.archive.resolve()
         sha=digest(archive)
+        receipt=json.loads((archive.parent/"receipt.json").read_text())["scidvault"]
+        assert (receipt["version"],receipt["source"],receipt["sha256"],receipt["bytes"]) == ("0.2.0",source,sha,archive.stat().st_size), receipt
         expected["scidvault"]=("0.2.0",source,sha)
         stage(archive,"scidvault","0.2.0",source,sha)
     with tempfile.TemporaryDirectory(prefix="scidvault-registry-") as d, helper["sparse_registry"](entries,paths) as url:
