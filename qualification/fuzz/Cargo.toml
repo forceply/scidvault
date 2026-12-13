@@ -9,11 +9,8 @@ cargo-fuzz = true
 
 [dependencies]
 libfuzzer-sys = "=0.4.13"
-gigachess = { version = "0.5.1", default-features = false }
-chessdb = { version = "0.4.0", default-features = false }
-
-[patch.crates-io]
-chessdb = { git = "https://github.com/forceply/chessdb.git", rev = "e8856463a7ee4feb62f78c89b845f27974633df3" }
+gigachess = { version = "=0.5.1", default-features = false }
+chessdb = { version = "=0.4.0", default-features = false }
 
 [workspace]
 

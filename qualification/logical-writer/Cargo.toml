@@ -5,11 +5,8 @@ edition = "2024"
 publish = false
 
 [dependencies]
-gigachess = { version = "0.5.1", default-features = false }
-chessdb = { version = "0.4.0", default-features = false }
+gigachess = { version = "=0.5.1", default-features = false }
+chessdb = { version = "=0.4.0", default-features = false }
 serde_json = "1"
-
-[patch.crates-io]
-chessdb = { git = "https://github.com/forceply/chessdb.git", rev = "e8856463a7ee4feb62f78c89b845f27974633df3" }
 
 [workspace]

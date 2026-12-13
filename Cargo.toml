@@ -8,29 +8,32 @@ description = "Native read-only SCID (SI3/SI4/SI5) database driver and staged SI
 repository = "https://github.com/forceply/scidvault"
 readme = "README.md"
 include = [
-    "Cargo.toml",
-    "README.md",
-    "CHANGELOG.md",
-    "LICENSE",
-    "THIRD_PARTY_NOTICES.md",
-    "src/**",
-    "tests/**",
-    "docs/provenance.md",
-    "docs/provenance/**",
+    "/Cargo.toml",
+    "/README.md",
+    "/CHANGELOG.md",
+    "/LICENSE",
+    "/THIRD_PARTY_NOTICES.md",
+    "/src/**",
+    "/tests/**",
+    "/docs/provenance.md",
+    "/docs/provenance/**",
+    "/docs/user-guide.md",
+    "/docs/benchmarks/upstream/plybyte/LICENSE",
+    "/docs/benchmarks/upstream/plybyte/README.md",
+    "/scripts/scid5/fixtures/geometry-48130628491/README.md",
+    "/scripts/scid5/fixtures/geometry-48130628491/geometry.si5",
+    "/scripts/scid5/fixtures/geometry-48130628491/geometry.sn5",
+    "/scripts/scid5/fixtures/geometry-48130628491/geometry.sg5",
+    "/scripts/scid5/fixtures/geometry-48130628491/geometry-source.sha256",
 ]
 
 [dependencies]
-gigachess = { version = "0.5.1", default-features = false }
-chessdb = { version = "0.4.0", default-features = false }
-chessdb-exec = { version = "0.4.0", default-features = false }
+gigachess = { version = "=0.5.1", default-features = false }
+chessdb = { version = "=0.4.0", default-features = false }
+chessdb-exec = { version = "=0.4.0", default-features = false }
 
 [dev-dependencies]
-chessdb-conformance = { version = "0.4.0", default-features = false }
-
-[patch.crates-io]
-chessdb = { git = "https://github.com/forceply/chessdb.git", rev = "e8856463a7ee4feb62f78c89b845f27974633df3" }
-chessdb-exec = { git = "https://github.com/forceply/chessdb.git", rev = "e8856463a7ee4feb62f78c89b845f27974633df3" }
-chessdb-conformance = { git = "https://github.com/forceply/chessdb.git", rev = "e8856463a7ee4feb62f78c89b845f27974633df3" }
+chessdb-conformance = { version = "=0.4.0", default-features = false }
 
 # Match CBVault's cross-crate release optimization. Preserve panic semantics.
 # This affects binaries/examples built at this workspace root; downstream

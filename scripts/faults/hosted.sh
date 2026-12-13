@@ -32,4 +32,14 @@ test ! -e "$work/limited/new"
 test "$(find "$work/limited" -mindepth 1 -maxdepth 1 -printf '%f\n')" = existing
 test "$(cat "$work/limited/existing/keep")" = original
 sha256sum -c "$work/input.sha256"
-printf '{"status":"passed","capacity_bytes":1048576,"records_requested":32,"source_unchanged":true,"destination_absent":true,"unrelated_destination_preserved":true}\n' > evidence/storage-full.json
+# Retry the same destination on ordinary storage once the fault is removed.
+# This is executed on the isolated GitHub-hosted runner, not a development host.
+sudo umount "$work/limited"
+mounted=no
+"$writer" "$work/input.jsonl" "$work/limited/new" > evidence/recovery.log 2>&1
+grep -Fx 'records=32' evidence/recovery.log
+for ext in si4 sn4 sg4; do test -s "$work/limited/new/database.$ext"; done
+sha256sum -c "$work/input.sha256"
+git rev-parse HEAD > evidence/revision.txt
+sha256sum qualification/logical-writer/Cargo.lock > evidence/writer-lock.sha256
+printf '{"status":"passed","capacity_bytes":1048576,"records_requested":32,"source_unchanged":true,"destination_absent_after_failure":true,"unrelated_destination_preserved":true,"retry_same_destination_records":32}\n' > evidence/storage-full.json

@@ -31,13 +31,15 @@ fn measure_workload(
     let mut ord_single_ms = Vec::with_capacity(samples);
     let mut ord_seq_ms = Vec::with_capacity(samples);
     let mut prep_only_ms = Vec::with_capacity(samples);
+    let mut prep_first_ms = Vec::with_capacity(samples);
+    let mut prep_interactive_ms = Vec::with_capacity(samples);
     let mut prep_seq_ms = Vec::with_capacity(samples);
     let mut prep_retained_bytes = 0usize;
     let mut prep_rows = 0u64;
 
     for _ in 0..samples {
         let t0 = Instant::now();
-        let (ord_count, ord_stats, ord_p1, ord_p2, ord_s2) = db.read(&cancel, |s| {
+        let (ord_count, ord_stats, ord_p1, ord_p2, ord_s2, ord_s3) = db.read(&cancel, |s| {
             let count = s.opening_count(query, target)?;
             let stats = s.opening_statistics(query, target)?;
             let p1 = s.opening_rows(query, target, &PageRequest::new(25)?.with_total())?;
@@ -48,8 +50,8 @@ fn measure_workload(
                 p1.clone()
             };
             let s2 = s.opening_rows(&q2, target, &PageRequest::new(50)?)?;
-            let _s3 = s.opening_rows(&q3, target, &PageRequest::new(25)?)?;
-            Ok((count, stats, p1, p2, s2))
+            let s3 = s.opening_rows(&q3, target, &PageRequest::new(25)?)?;
+            Ok((count, stats, p1, p2, s2, s3))
         })?;
         ord_seq_ms.push(t0.elapsed().as_secs_f64() * 1000.0);
 
@@ -60,7 +62,8 @@ fn measure_workload(
         prep_only_ms.push(tp0.elapsed().as_secs_f64() * 1000.0);
         prep_retained_bytes = prepared.retained_bytes();
 
-        let (p_count, p_stats, p_p1, p_p2, p_s2) = db.read(&cancel, |s| {
+        let ti = Instant::now();
+        let (p_count, p_stats, p_p1, p_p2, p_s2, p_s3) = db.read(&cancel, |s| {
             let count = s.prepared_opening_count(&prepared)?;
             let stats = s.prepared_opening_statistics(&prepared)?;
             let p1 = s.prepared_opening_rows(
@@ -69,6 +72,7 @@ fn measure_workload(
                 target,
                 &PageRequest::new(25)?.with_total(),
             )?;
+            prep_first_ms.push(tp0.elapsed().as_secs_f64() * 1000.0);
             let p2 = if let Some(cur) = p1.page.next.clone() {
                 s.prepared_opening_rows(
                     &prepared,
@@ -80,9 +84,10 @@ fn measure_workload(
                 p1.clone()
             };
             let s2 = s.prepared_opening_rows(&prepared, &q2, target, &PageRequest::new(50)?)?;
-            let _s3 = s.prepared_opening_rows(&prepared, &q3, target, &PageRequest::new(25)?)?;
-            Ok((count, stats, p1, p2, s2))
+            let s3 = s.prepared_opening_rows(&prepared, &q3, target, &PageRequest::new(25)?)?;
+            Ok((count, stats, p1, p2, s2, s3))
         })?;
+        prep_interactive_ms.push(ti.elapsed().as_secs_f64() * 1000.0);
         prep_rows = p_count;
         drop(prepared);
         prep_seq_ms.push(tp0.elapsed().as_secs_f64() * 1000.0);
@@ -92,6 +97,7 @@ fn measure_workload(
         assert_eq!(ord_p1.rows, p_p1.rows, "{label}: p1 mismatch");
         assert_eq!(ord_p2.rows, p_p2.rows, "{label}: p2 mismatch");
         assert_eq!(ord_s2.rows, p_s2.rows, "{label}: s2 mismatch");
+        assert_eq!(ord_s3.rows, p_s3.rows, "{label}: s3 mismatch");
     }
 
     let ord_med = median(ord_seq_ms);
@@ -102,10 +108,12 @@ fn measure_workload(
         0.0
     };
     Ok(format!(
-        "  \"{label}\": {{\"rows\": {prep_rows}, \"retained_bytes\": {prep_retained_bytes}, \"ordinary_first_ms\": {:.3}, \"ordinary_sequence_ms\": {:.3}, \"prepare_ms\": {:.3}, \"prepared_sequence_ms\": {:.3}, \"speedup\": {:.3}}}",
+        "  \"{label}\": {{\"rows\": {prep_rows}, \"retained_bytes\": {prep_retained_bytes}, \"ordinary_first_ms\": {:.3}, \"ordinary_sequence_ms\": {:.3}, \"prepare_ms\": {:.3}, \"prepared_first_ms\": {:.3}, \"prepared_interactive_ms\": {:.3}, \"prepared_sequence_ms\": {:.3}, \"speedup\": {:.3}}}",
         median(ord_single_ms),
         ord_med,
         median(prep_only_ms),
+        median(prep_first_ms),
+        median(prep_interactive_ms),
         prep_med,
         speedup
     ))

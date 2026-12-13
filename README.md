@@ -11,7 +11,7 @@ Native read-only SCID (`SI3`/`SI4`/`SI5`) database driver and explicit staged `S
 
 ## Qualification & Documentation
 
-See the [v0.1 pre-integration acceptance dossier](docs/qualification/v0.1-preintegration.md), [pre-release readiness](docs/qualification/pre-chessdb-release.md), [performance evidence](docs/qualification/cross-library-performance-ledger.md), and [private local qualification](docs/qualification/private-local.md).
+See the [user guide](docs/user-guide.md) for installation, supported operations, migration and limitations. The [public qualification workflows](https://github.com/forceply/scidvault/actions) document the tested scopes. This release uses the matching ChessDB 0.4.0 and GigaChess 0.5.1 registry packages. Keep companion files together and prevent external mutation during reads. Prepared opening is explicit and resource-limited, and does not change the native storage format.
 
 ## Acknowledgments
 

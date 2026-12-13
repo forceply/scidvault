@@ -1,0 +1,102 @@
+# ScidVault 0.2.0 user guide
+
+ScidVault is a native Rust driver for the ChessDB 0.4 experimental read contract.
+The release targets Rust 1.88 or newer and GigaChess 0.5.1. Install the matching
+published versions once the coordinated release is available.
+
+```toml
+[dependencies]
+scidvault = "0.2.0"
+chessdb = "=0.4.0"
+gigachess = "=0.5.1"
+```
+
+## Open and search
+
+Supply the index path, not a PGN or companion file. Keep all three native files
+together under the same base name. The default encoding is UTF-8. Choose a
+supported legacy encoding explicitly when the source requires it.
+
+```rust
+use chessdb::{
+    query::{Expr, Query},
+    read::{Database as _, SearchCount},
+    record::Cancel,
+};
+use scidvault::{Database, Options};
+use std::path::Path;
+
+fn count(path: &Path) -> Result<u64, chessdb::record::Error> {
+    let cancel = Cancel::default();
+    let db = Database::open(path, Options::default(), &cancel)?;
+    db.read(&cancel, |session| session.query_count(&Query::new(Expr::True)))
+}
+```
+
+Inspect `Session::profiles` (ChessDB's Session trait) and query capabilities
+before constructing queries. Do not infer universal support from a profile
+name alone. Use the typed errors and coverage information rather than treating
+unavailable metadata or undecodable records as absent matches.
+
+## Format and operation inventory
+
+| Operation | SI3 | SI4 | SI5 |
+| --- | --- | --- | --- |
+| Open existing database, read-only | Yes | Yes | Yes |
+| Record browse, header, owned read and stream | Yes | Yes | Yes |
+| Native search, count, pages and opening explorer | Capability-dependent | Capability-dependent | Capability-dependent |
+| Prepared opening explorer | Yes | Yes | Yes |
+| Staged creation from canonical records | No | Yes, separate export API | No |
+| In-place update, delete, compaction | No | No | No |
+
+The public driver implements the ChessDB session, record browse/read/stream,
+header read, identity inspection, lifecycle read, query pages and witnesses,
+search count, ordinary opening count/statistics/rows and prepared explorer
+traits. Lifecycle read is not lifecycle mutation. Exact predicate support and
+metadata origins must be checked via the capability interfaces. Read coverage
+and record attributes distinguish native reported fields from exact owned
+values. Deleted records and unsupported selections follow the shared contract.
+
+## Prepared opening explorer
+
+Use `PreparedOpeningExplorer::prepare_opening` with the same query membership
+expression and target position you intend to reuse. The handle owns its rows,
+is resource-limited via `OpeningPreparationLimits`, and can outlive an
+individual read scope on the same open database. Use
+`prepared_opening_count`, `prepared_opening_statistics`, and
+`prepared_opening_rows` for count, continuations and ranked pages. Reuse across
+allowed sorts without re-preparation. Membership expression, target and
+snapshot mismatches return the contract's typed errors. Never transfer a
+prepared handle or cursor to another open database or retain it across source
+changes. Propagate cancellation. Preparation is explicit, not an automatic
+cache; callers own retained-memory budgets and may prefer ordinary operations.
+
+## Reader and writer limitations
+
+The driver is read-only and does not provide transactional isolation from
+external changes to companion files. Prevent concurrent writers, retain the
+same open handle for a read sequence, and reopen after external modification.
+Use `Options` and the `LegacyLimits` and `Si5Limits` for source size budgets.
+Malformed, unsupported or out-of-budget sources return typed errors.
+
+`si4_export::create` stages a fresh SI4 family in a destination directory
+that must not already exist. Supply canonical `PlayableRecord` values;
+do not convert through PGN. `create_with_policy` optionally approves only
+source-evidence and reported-count metadata losses and reports each category.
+The default policy is strict; other unsupported facts remain errors.
+Inspect the report, preserve the original database, and do not treat export
+as an in-place rewrite, full fidelity to every possible source format, or
+a general transactional write API.
+
+## Migration
+
+Use `scidvault::Driver` or `Database::open` and the ChessDB 0.4 trait
+interfaces instead of depending on internal physical codec modules. Rebuild
+against the coordinated GigaChess/ChessDB identities. Update trait imports,
+capability checks, cursor handling and explicit preparation limits when
+migrating an application from an earlier experimental driver integration.
+There is no need to migrate the native SCID storage format.
+
+See the repository's public qualification workflows for exact scope and
+evidence. The benchmark reports distinguish ordinary and prepared queries,
+comparison against earlier ScidVault, and independent C++ traversal.
