@@ -818,10 +818,53 @@ impl QueryPages for Session5<'_> {
         )
     }
 }
+impl Session5<'_> {
+    // Direct packed-date count using branch-minimal table-driven `evaluate_ymd`.
+    // Intentionally omits the E15 one-entry memo so alternating and diverse
+    // real-world date distributions gain the same direct-scan speedup without
+    // branch-misprediction regressions. Deleted rows never evaluate date bits.
+    #[inline(never)]
+    fn direct_date_count(&self, date: search::DateSelection) -> Result<u64> {
+        self.cancel.check()?;
+        let mut total = 0u64;
+        for i in 0..self.source.len() {
+            if i & 255 == 0 {
+                self.cancel.check()?;
+            }
+            let row = self.source.row(i).ok_or(Error::NotFound)?;
+            if row.flags() & 8 != 0 {
+                continue;
+            }
+            total += u64::from(date.evaluate_packed(date.packed_date(row))?);
+        }
+        self.cancel.check()?;
+        Ok(total)
+    }
+}
 impl SearchCount for Session5<'_> {
     fn query_count(&self, query: &Query) -> Result<u64> {
+        let selection = query.clone().with_sort(Sort::Id);
+        let expression = match selection.expression() {
+            query::Expr::Not(inner) => inner.as_ref(),
+            expr => expr,
+        };
+        if selection.projection() == query::Projection::Ids
+            && matches!(
+                expression,
+                query::Expr::Atom(query::RecordAtom::Metadata(
+                    query::MetadataAtom::Date(_) | query::MetadataAtom::EventDate(_)
+                ))
+            )
+        {
+            self.cancel.check()?;
+            query::validate_capabilities(&selection, &self.capabilities())?;
+            let date = search::DateSelection::compile_validated(&selection)?
+                .ok_or_else(|| Error::Internal("SCID date count plan".into()))?;
+            PageRequest::count_only().validated_boundary(self.snapshot, &selection, None)?;
+            return self.direct_date_count(date);
+        }
         self.page(
-            &query.clone().with_sort(Sort::Id),
+            &selection,
             &PageRequest::count_only(),
             Cancellation::default(),
         )?

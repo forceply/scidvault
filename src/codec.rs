@@ -556,21 +556,41 @@ impl<'a> Cursor<'a> {
 #[derive(Clone, Copy, Debug)]
 struct PieceLists {
     squares: [[u8; 16]; 2],
+    roles: [[Role; 16]; 2],
     counts: [u8; 2],
     slots: [u8; 64],
 }
 fn color_index(c: Color) -> usize {
     if c == Color::White { 0 } else { 1 }
 }
+const STD_ROLES: [Role; 16] = [
+    Role::King,
+    Role::Rook,
+    Role::Knight,
+    Role::Bishop,
+    Role::Queen,
+    Role::Bishop,
+    Role::Knight,
+    Role::Rook,
+    Role::Pawn,
+    Role::Pawn,
+    Role::Pawn,
+    Role::Pawn,
+    Role::Pawn,
+    Role::Pawn,
+    Role::Pawn,
+    Role::Pawn,
+];
 impl PieceLists {
-    fn empty() -> Self {
+    const fn empty() -> Self {
         Self {
             squares: [[0; 16]; 2],
+            roles: [[Role::Pawn; 16]; 2],
             counts: [0; 2],
             slots: [255; 64],
         }
     }
-    fn standard() -> Self {
+    const fn standard() -> Self {
         let mut s = Self::empty();
         s.squares = [
             [4, 0, 1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
@@ -578,11 +598,16 @@ impl PieceLists {
                 60, 56, 57, 58, 59, 61, 62, 63, 48, 49, 50, 51, 52, 53, 54, 55,
             ],
         ];
+        s.roles = [STD_ROLES, STD_ROLES];
         s.counts = [16; 2];
-        for row in s.squares {
-            for (i, sq) in row.into_iter().enumerate() {
-                s.slots[sq as usize] = i as u8;
+        let mut c = 0;
+        while c < 2 {
+            let mut i = 0;
+            while i < 16 {
+                s.slots[s.squares[c][i] as usize] = i as u8;
+                i += 1;
             }
+            c += 1;
         }
         s
     }
@@ -601,6 +626,7 @@ impl PieceLists {
                     if n > 0 {
                         let old = s.squares[c][0];
                         s.squares[c][n] = old;
+                        s.roles[c][n] = s.roles[c][0];
                         s.slots[old as usize] = n as u8;
                     }
                     0
@@ -608,18 +634,28 @@ impl PieceLists {
                     n
                 };
                 s.squares[c][slot] = sq.index() as u8;
+                s.roles[c][slot] = p.role;
                 s.slots[sq.index()] = slot as u8;
                 s.counts[c] += 1;
             }
         }
         Ok(s)
     }
+    #[cfg(test)]
     fn get(&self, c: usize, i: usize) -> Result<Square> {
         if i >= self.counts[c] as usize {
             return Err(Error::InvalidMove);
         }
         Ok(Square::new(self.squares[c][i]))
     }
+    #[inline]
+    fn get_with_role(&self, c: usize, i: usize) -> Result<(Square, Role)> {
+        if i >= self.counts[c] as usize {
+            return Err(Error::InvalidMove);
+        }
+        Ok((Square::new(self.squares[c][i]), self.roles[c][i]))
+    }
+    #[inline]
     fn slot(&self, c: usize, sq: Square) -> Result<usize> {
         let i = self.slots[sq.index()] as usize;
         if i >= self.counts[c] as usize || self.squares[c][i] != sq.index() as u8 {
@@ -627,19 +663,23 @@ impl PieceLists {
         }
         Ok(i)
     }
+    #[inline]
     fn remove(&mut self, c: usize, sq: Square) -> Result<()> {
         let i = self.slot(c, sq)?;
         let last = self.counts[c] as usize - 1;
         let tail = self.squares[c][last];
+        let tail_role = self.roles[c][last];
         self.squares[c][i] = tail;
+        self.roles[c][i] = tail_role;
         self.slots[tail as usize] = i as u8;
         self.counts[c] -= 1;
         self.slots[sq.index()] = 255;
         Ok(())
     }
-    fn relocate(&mut self, c: usize, from: Square, to: Square) -> Result<()> {
+    fn relocate(&mut self, c: usize, from: Square, to: Square, resulting_role: Role) -> Result<()> {
         let i = self.slot(c, from)?;
         self.squares[c][i] = to.index() as u8;
+        self.roles[c][i] = resulting_role;
         self.slots[from.index()] = 255;
         self.slots[to.index()] = i as u8;
         Ok(())
@@ -649,6 +689,7 @@ impl PieceLists {
         if let MoveAction::Piece {
             from,
             to,
+            resulting_role,
             captured,
             castle_rook,
             ..
@@ -672,10 +713,165 @@ impl PieceLists {
                 self.slots[to.index()] = king_slot as u8;
                 self.slots[r.to.index()] = rook_slot as u8;
             } else {
-                self.relocate(c, from, to)?;
+                self.relocate(c, from, to, resulting_role)?;
             }
         }
         Ok(())
+    }
+    #[inline]
+    fn apply_decoded(
+        &mut self,
+        c: usize,
+        decoded: &DecodedMove,
+        direct_capture: bool,
+    ) -> Result<()> {
+        match *decoded {
+            DecodedMove::Null => Ok(()),
+            DecodedMove::Castle {
+                slot: king_slot,
+                from,
+                rook_from,
+                king_to,
+                rook_to,
+                ..
+            } => {
+                let rook_slot = self.slot(c, rook_from)?;
+                if king_slot == rook_slot || king_to == rook_to {
+                    return Err(Error::InvalidMove);
+                }
+                self.slots[from.index()] = 255;
+                self.slots[rook_from.index()] = 255;
+                self.squares[c][king_slot] = king_to.index() as u8;
+                self.squares[c][rook_slot] = rook_to.index() as u8;
+                self.slots[king_to.index()] = king_slot as u8;
+                self.slots[rook_to.index()] = rook_slot as u8;
+                Ok(())
+            }
+            DecodedMove::Normal {
+                slot,
+                role,
+                from,
+                to,
+                promotion,
+                ..
+            } => {
+                if direct_capture {
+                    self.remove(1 - c, to)?;
+                } else if role == Role::Pawn && from.file() != to.file() {
+                    let ep_sq = Square::new(if c == 0 {
+                        (to.index() as u8) - 8
+                    } else {
+                        (to.index() as u8) + 8
+                    });
+                    self.remove(1 - c, ep_sq)?;
+                }
+                self.squares[c][slot] = to.index() as u8;
+                if let Some(promo) = promotion {
+                    self.roles[c][slot] = promo;
+                }
+                self.slots[from.index()] = 255;
+                self.slots[to.index()] = slot as u8;
+                Ok(())
+            }
+        }
+    }
+}
+
+#[derive(Clone, Copy)]
+enum DecodedMove {
+    Null,
+    Castle {
+        slot: usize,
+        from: Square,
+        rook_from: Square,
+        king_to: Square,
+        rook_to: Square,
+        word: Move,
+    },
+    Normal {
+        slot: usize,
+        role: Role,
+        from: Square,
+        to: Square,
+        promotion: Option<Role>,
+        word: Move,
+    },
+}
+impl DecodedMove {
+    #[inline]
+    fn word(&self) -> Move {
+        match *self {
+            Self::Null => Move::NULL,
+            Self::Castle { word, .. } | Self::Normal { word, .. } => word,
+        }
+    }
+    #[inline]
+    fn to_event(self, side: Color, direct_cap: Option<gigachess::Piece>) -> MoveEvent {
+        match self {
+            Self::Null => MoveEvent {
+                side,
+                encoded: Move::NULL,
+                action: MoveAction::Null,
+            },
+            Self::Castle {
+                from,
+                rook_from,
+                king_to,
+                rook_to,
+                word,
+                ..
+            } => MoveEvent {
+                side,
+                encoded: word,
+                action: MoveAction::Piece {
+                    mover: gigachess::Piece::new(side, Role::King),
+                    from,
+                    to: king_to,
+                    resulting_role: Role::King,
+                    captured: None,
+                    castle_rook: Some(gigachess::move_event::RookMove {
+                        from: rook_from,
+                        to: rook_to,
+                    }),
+                },
+            },
+            Self::Normal {
+                role,
+                from,
+                to,
+                promotion,
+                word,
+                ..
+            } => {
+                let captured = if let Some(piece) = direct_cap {
+                    Some(gigachess::move_event::CapturedPiece { square: to, piece })
+                } else if role == Role::Pawn && from.file() != to.file() {
+                    let sq = Square::new(if side == Color::White {
+                        (to.index() as u8) - 8
+                    } else {
+                        (to.index() as u8) + 8
+                    });
+                    Some(gigachess::move_event::CapturedPiece {
+                        square: sq,
+                        piece: gigachess::Piece::new(side.other(), Role::Pawn),
+                    })
+                } else {
+                    None
+                };
+                MoveEvent {
+                    side,
+                    encoded: word,
+                    action: MoveAction::Piece {
+                        mover: gigachess::Piece::new(side, role),
+                        from,
+                        to,
+                        resulting_role: promotion.unwrap_or(role),
+                        captured,
+                        castle_rook: None,
+                    },
+                }
+            }
+        }
     }
 }
 
@@ -695,18 +891,22 @@ fn rook_target(from: Square, code: u8) -> Square {
 }
 // The physical opcode geometry follows Brett. Canonical moves2 creation
 // and rule checking use GigaChess, without generating the full legal list.
-fn decode_move(b: &Board, lists: &PieceLists, byte: u8, cursor: &mut Cursor<'_>) -> Result<Move> {
-    let from = lists.get(color_index(b.turn()), (byte >> 4) as usize)?;
-    let p = b
-        .piece_at(from)
-        .filter(|p| p.color == b.turn())
-        .ok_or(Error::InvalidMove)?;
+#[inline]
+fn decode_move(
+    b: &Board,
+    lists: &PieceLists,
+    byte: u8,
+    cursor: &mut Cursor<'_>,
+) -> Result<DecodedMove> {
+    let side = b.turn();
+    let slot = (byte >> 4) as usize;
+    let (from, role) = lists.get_with_role(color_index(side), slot)?;
     let code = byte & 15;
     let f = from.index() as i32;
-    let (to, promotion) = match p.role {
+    let (to, promotion) = match role {
         Role::Pawn => {
             const DIFF: [i32; 16] = [7, 8, 9, 7, 8, 9, 7, 8, 9, 7, 8, 9, 7, 8, 9, 16];
-            let d = DIFF[code as usize] * if b.turn() == Color::White { 1 } else { -1 };
+            let d = DIFF[code as usize] * if side == Color::White { 1 } else { -1 };
             let pr = match code {
                 3..=5 => Some(Role::Queen),
                 6..=8 => Some(Role::Rook),
@@ -742,25 +942,49 @@ fn decode_move(b: &Board, lists: &PieceLists, byte: u8, cursor: &mut Cursor<'_>)
             (to, None)
         }
         Role::King => match code {
-            0 => return Ok(Move::NULL),
+            0 => return Ok(DecodedMove::Null),
             1..=8 => {
                 const DIFF: [i32; 9] = [0, -9, -8, -7, -1, 1, 7, 8, 9];
                 (square(f + DIFF[code as usize])?, None)
             }
             9 | 10 => {
-                let right = gigachess::types::castle_right_bit(b.turn(), code == 10);
+                let kingside = code == 10;
+                let right = gigachess::types::castle_right_bit(side, kingside);
                 if b.castling_rights() & (1 << right) == 0 {
                     return Err(Error::InvalidMove);
                 }
-                return Ok(Move::quiet(from, b.castling_rook_square(right)));
+                let rook_from = b.castling_rook_square(right);
+                if from == rook_from
+                    || (b.piece_bb(side, Role::Rook) & (1u64 << rook_from.index())) == 0
+                {
+                    return Err(Error::InvalidMove);
+                }
+                let rank = from.rank();
+                let king_to = Square::from_coords(if kingside { 6 } else { 2 }, rank);
+                let rook_to = Square::from_coords(if kingside { 5 } else { 3 }, rank);
+                return Ok(DecodedMove::Castle {
+                    slot,
+                    from,
+                    rook_from,
+                    king_to,
+                    rook_to,
+                    word: Move::quiet(from, rook_from),
+                });
             }
             _ => return Err(Error::InvalidMove),
         },
     };
-    if from == to || b.piece_at(to).is_some_and(|p| p.color == b.turn()) {
+    if from == to || (b.occ_color(side) & (1u64 << to.index())) != 0 {
         return Err(Error::InvalidMove);
     }
-    Ok(Move::new(from, to, promotion))
+    Ok(DecodedMove::Normal {
+        slot,
+        role,
+        from,
+        to,
+        promotion,
+        word: Move::new(from, to, promotion),
+    })
 }
 
 #[derive(Clone, Copy)]
@@ -930,7 +1154,13 @@ pub(crate) fn scan_annotated_with_variant<'a, const SI5: bool>(
     chess960: bool,
     visit: impl for<'b> FnMut(AnnotatedEvent<'a, 'b>),
 ) -> Result<()> {
-    scan_annotated_control::<SI5, false, true>(bytes, scratch, chess960, &|| false, visit)
+    scan_annotated_control::<SI5, false, true, true, true>(
+        bytes,
+        scratch,
+        chess960,
+        &|| false,
+        visit,
+    )
 }
 pub(crate) fn scan_annotated_cancelable<'a>(
     bytes: &'a [u8],
@@ -939,9 +1169,9 @@ pub(crate) fn scan_annotated_cancelable<'a>(
     visit: impl for<'b> FnMut(AnnotatedEvent<'a, 'b>),
 ) -> Result<()> {
     match stop {
-        Some(stop) => {
-            scan_annotated_control::<false, true, true>(bytes, scratch, false, stop, visit)
-        }
+        Some(stop) => scan_annotated_control::<false, true, true, true, true>(
+            bytes, scratch, false, stop, visit,
+        ),
         None => scan_annotated(bytes, scratch, visit),
     }
 }
@@ -954,9 +1184,9 @@ pub(crate) fn scan_annotated_variant_cancelable<'a, const SI5: bool>(
     visit: impl for<'b> FnMut(AnnotatedEvent<'a, 'b>),
 ) -> Result<()> {
     match stop {
-        Some(stop) => {
-            scan_annotated_control::<SI5, true, true>(bytes, scratch, chess960, stop, visit)
-        }
+        Some(stop) => scan_annotated_control::<SI5, true, true, true, true>(
+            bytes, scratch, chess960, stop, visit,
+        ),
         None => scan_annotated_with_variant::<SI5>(bytes, scratch, chess960, visit),
     }
 }
@@ -971,12 +1201,14 @@ pub(crate) fn scan_projection_cancelable<'a, const SI5: bool>(
     mut visit: impl for<'b> FnMut(AnnotatedProjection<'a, 'b>),
 ) -> Result<()> {
     match stop {
-        Some(stop) => {
-            scan_annotated_control::<SI5, true, false>(bytes, scratch, chess960, stop, |event| {
-                visit(event.into())
-            })
-        }
-        None => scan_annotated_control::<SI5, false, false>(
+        Some(stop) => scan_annotated_control::<SI5, true, false, false, true>(
+            bytes,
+            scratch,
+            chess960,
+            stop,
+            |event| visit(event.into()),
+        ),
+        None => scan_annotated_control::<SI5, false, false, false, true>(
             bytes,
             scratch,
             chess960,
@@ -985,6 +1217,9 @@ pub(crate) fn scan_projection_cancelable<'a, const SI5: bool>(
         ),
     }
 }
+/// Word-only owned record projection: skips `MoveEvent`, `before` copies,
+/// Zobrist hashing and `checkers` across both legacy and SI5 families while
+/// validating every move and variation boundary identically.
 pub(crate) fn scan_owned_projection<'a, const SI5: bool>(
     bytes: &'a [u8],
     scratch: &mut AnnotationScratch,
@@ -992,15 +1227,31 @@ pub(crate) fn scan_owned_projection<'a, const SI5: bool>(
     stop: Option<&dyn Fn() -> bool>,
     mut visit: impl for<'b> FnMut(AnnotatedProjection<'a, 'b>),
 ) -> Result<()> {
-    if SI5 {
-        scan_projection_cancelable::<SI5>(bytes, scratch, chess960, stop, visit)
-    } else {
-        scan_annotated_variant_cancelable::<SI5>(bytes, scratch, chess960, stop, |event| {
-            visit(event.into())
-        })
+    match stop {
+        Some(stop) => scan_annotated_control::<SI5, true, false, false, false>(
+            bytes,
+            scratch,
+            chess960,
+            stop,
+            |event| visit(event.into()),
+        ),
+        None => scan_annotated_control::<SI5, false, false, false, false>(
+            bytes,
+            scratch,
+            chess960,
+            &|| false,
+            |event| visit(event.into()),
+        ),
     }
 }
-fn scan_annotated_control<'a, const SI5: bool, const CHECK: bool, const CACHES: bool>(
+fn scan_annotated_control<
+    'a,
+    const SI5: bool,
+    const CHECK: bool,
+    const CACHES: bool,
+    const BEFORE: bool,
+    const FACTS: bool,
+>(
     bytes: &'a [u8],
     scratch: &mut AnnotationScratch,
     chess960: bool,
@@ -1014,7 +1265,7 @@ fn scan_annotated_control<'a, const SI5: bool, const CHECK: bool, const CACHES: 
     let mut variation = false;
     let mut tail = &[][..];
     let mut failure = None;
-    scan_control::<SI5, CHECK, false, CACHES>(
+    scan_control::<SI5, CHECK, false, CACHES, BEFORE, FACTS>(
         bytes,
         &mut scratch.moves,
         chess960,
@@ -1129,10 +1380,16 @@ pub(crate) fn scan_with_variant<'a, const SI5: bool>(
     chess960: bool,
     mut visit: impl for<'b> FnMut(Event<'a, 'b>),
 ) -> Result<()> {
-    scan_control::<SI5, false, false, true>(bytes, scratch, chess960, &|| false, |event| {
-        visit(event);
-        false
-    })
+    scan_control::<SI5, false, false, true, true, true>(
+        bytes,
+        scratch,
+        chess960,
+        &|| false,
+        |event| {
+            visit(event);
+            false
+        },
+    )
 }
 /// Cancellation-aware traversal without adding polling to uncancelled hot paths.
 /// On cancellation provisional events must be discarded, as on decode errors.
@@ -1152,13 +1409,129 @@ pub(crate) fn scan_variant_cancelable<'a, const SI5: bool>(
     mut visit: impl for<'b> FnMut(Event<'a, 'b>),
 ) -> Result<()> {
     match stop {
-        Some(stop) => {
-            scan_control::<SI5, true, false, true>(bytes, scratch, chess960, stop, |event| {
+        Some(stop) => scan_control::<SI5, true, false, true, true, true>(
+            bytes,
+            scratch,
+            chess960,
+            stop,
+            |event| {
                 visit(event);
                 false
-            })
-        }
+            },
+        ),
         None => scan_with_variant::<SI5>(bytes, scratch, chess960, visit),
+    }
+}
+/// Demand-specialized board traversal for post-move/start board predicates that
+/// need neither `before` copies, `MoveEvent` facts, Zobrist hash nor `checkers`
+/// (e.g. `ExactPosition` and `OpeningExplorer`). Full suffix legality is still checked.
+pub(crate) fn scan_post_boards_variant<'a, const SI5: bool>(
+    bytes: &'a [u8],
+    scratch: &mut Scratch,
+    chess960: bool,
+    stop: Option<&dyn Fn() -> bool>,
+    mut visit: impl for<'b> FnMut(Event<'a, 'b>),
+) -> Result<()> {
+    match stop {
+        Some(stop) => scan_control::<SI5, true, false, false, false, false>(
+            bytes,
+            scratch,
+            chess960,
+            stop,
+            |event| {
+                visit(event);
+                false
+            },
+        ),
+        None => scan_control::<SI5, false, false, false, false, false>(
+            bytes,
+            scratch,
+            chess960,
+            &|| false,
+            |event| {
+                visit(event);
+                false
+            },
+        ),
+    }
+}
+/// Certified-prefix counterpart of [`scan_post_boards_variant`].
+pub(crate) fn scan_post_boards_prefix_variant<'a, const SI5: bool>(
+    bytes: &'a [u8],
+    scratch: &mut Scratch,
+    chess960: bool,
+    stop: Option<&dyn Fn() -> bool>,
+    visit: impl for<'b> FnMut(Event<'a, 'b>) -> bool,
+) -> Result<()> {
+    match stop {
+        Some(stop) => scan_control::<SI5, true, true, false, false, false>(
+            bytes, scratch, chess960, stop, visit,
+        ),
+        None => scan_control::<SI5, false, true, false, false, false>(
+            bytes,
+            scratch,
+            chess960,
+            &|| false,
+            visit,
+        ),
+    }
+}
+/// Demand-specialized traversal for board queries that read `before` and `board`
+/// without needing `MoveEvent` facts, Zobrist hash or `checkers`.
+pub(crate) fn scan_query_boards_variant<'a, const SI5: bool>(
+    bytes: &'a [u8],
+    scratch: &mut Scratch,
+    chess960: bool,
+    needs_checkers: bool,
+    stop: Option<&dyn Fn() -> bool>,
+    mut visit: impl for<'b> FnMut(Event<'a, 'b>),
+) -> Result<()> {
+    if needs_checkers {
+        match stop {
+            Some(stop) => scan_control::<SI5, true, false, true, true, false>(
+                bytes,
+                scratch,
+                chess960,
+                stop,
+                |event| {
+                    visit(event);
+                    false
+                },
+            ),
+            None => scan_control::<SI5, false, false, true, true, false>(
+                bytes,
+                scratch,
+                chess960,
+                &|| false,
+                |event| {
+                    visit(event);
+                    false
+                },
+            ),
+        }
+    } else {
+        match stop {
+            Some(stop) => scan_control::<SI5, true, false, false, true, false>(
+                bytes,
+                scratch,
+                chess960,
+                stop,
+                |event| {
+                    visit(event);
+                    false
+                },
+            ),
+            None => scan_control::<SI5, false, false, false, true, false>(
+                bytes,
+                scratch,
+                chess960,
+                &|| false,
+                |event| {
+                    visit(event);
+                    false
+                },
+            ),
+        }
     }
 }
 /// Prefix traversal for a body already fully validated under an immutable
@@ -1180,12 +1553,28 @@ pub(crate) fn scan_validated_prefix_variant<'a, const SI5: bool>(
     visit: impl for<'b> FnMut(Event<'a, 'b>) -> bool,
 ) -> Result<()> {
     match stop {
-        Some(stop) => scan_control::<SI5, true, true, true>(bytes, scratch, chess960, stop, visit),
-        None => scan_control::<SI5, false, true, true>(bytes, scratch, chess960, &|| false, visit),
+        Some(stop) => {
+            scan_control::<SI5, true, true, true, true, true>(bytes, scratch, chess960, stop, visit)
+        }
+        None => scan_control::<SI5, false, true, true, true, true>(
+            bytes,
+            scratch,
+            chess960,
+            &|| false,
+            visit,
+        ),
     }
 }
 
-fn scan_control<'a, const SI5: bool, const CHECK: bool, const PREFIX: bool, const CACHES: bool>(
+fn scan_control<
+    'a,
+    const SI5: bool,
+    const CHECK: bool,
+    const PREFIX: bool,
+    const CACHES: bool,
+    const BEFORE: bool,
+    const FACTS: bool,
+>(
     bytes: &'a [u8],
     scratch: &mut Scratch,
     chess960: bool,
@@ -1359,33 +1748,62 @@ fn scan_control<'a, const SI5: bool, const CHECK: bool, const PREFIX: bool, cons
                 return Ok(());
             }
             _ => {
-                let word = decode_move(&current.board, &current.lists, byte, &mut c)?;
-                let event =
-                    MoveEvent::from_validated(&current.board, word).ok_or(Error::InvalidMove)?;
-                let before = current.board;
-                // A variation can only start after a move's annotation
-                // suffix. For projection-only replay retain the full
-                // parent state only when that suffix leads to a branch.
-                // Full-cache/query traversal retains its established path.
-                parent = if CACHES || c.followed_by_variation() {
+                let side = current.board.turn();
+                let ci = color_index(side);
+                let decoded = decode_move(&current.board, &current.lists, byte, &mut c)?;
+                let word = decoded.word();
+                let (direct_capture, direct_cap_piece) = match decoded {
+                    DecodedMove::Normal { to, .. } => {
+                        let them = side.other();
+                        let mask = 1u64 << to.index();
+                        if (current.board.occ_color(them) & mask) != 0 {
+                            if (current.board.piece_bb(them, Role::King) & mask) != 0 {
+                                return Err(Error::InvalidMove);
+                            }
+                            let cap = if FACTS {
+                                Some(current.board.piece_at(to).ok_or(Error::InvalidMove)?)
+                            } else {
+                                None
+                            };
+                            (true, cap)
+                        } else {
+                            (false, None)
+                        }
+                    }
+                    _ => (false, None),
+                };
+                let before_snapshot = if BEFORE { Some(current.board) } else { None };
+                // Retain the parent state only when the move's annotation
+                // suffix actually leads to a variation token (`13`).
+                parent = if c.followed_by_variation() {
                     Some(current)
                 } else {
                     None
                 };
                 if CACHES {
-                    current.board.play(word)
+                    current.board.play_checkered(word)
                 } else {
                     current.board.play_fast(word)
                 }
                 .map_err(|_| Error::InvalidMove)?;
-                current.lists.apply(event)?;
+                current.lists.apply_decoded(ci, &decoded, direct_capture)?;
                 current.ply = current.ply.checked_add(1).ok_or(Error::ResourceLimit)?;
+                let event = if FACTS {
+                    decoded.to_event(side, direct_cap_piece)
+                } else {
+                    MoveEvent {
+                        side,
+                        encoded: word,
+                        action: MoveAction::Null,
+                    }
+                };
+                let before_ref = before_snapshot.as_ref().unwrap_or(&current.board);
                 emit!(Event::Move {
                     word,
                     ply: current.ply,
                     depth: scratch.stack.len(),
                     board: &current.board,
-                    before: &before,
+                    before: before_ref,
                     facts: event,
                 });
             }

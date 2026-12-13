@@ -132,10 +132,10 @@ pub(crate) fn contains5(
     let mut observe = |event: Event<'_, '_>| {
         if !hit {
             match event {
-                Event::Move {
-                    depth: 0, before, ..
-                } => hit = target.holds(before),
-                Event::CommentBytes { board, .. } => hit = target.holds(board),
+                Event::Start { board, .. }
+                | Event::Move {
+                    depth: 0, board, ..
+                } => hit = target.holds(board),
                 _ => {}
             }
         }
@@ -143,9 +143,9 @@ pub(crate) fn contains5(
     };
     let stop = cancel.0.map(|f| f as &dyn Fn() -> bool);
     let decoded = if certified {
-        codec::scan_validated_prefix_variant::<true>(body, scratch, chess960, stop, observe)
+        codec::scan_post_boards_prefix_variant::<true>(body, scratch, chess960, stop, observe)
     } else {
-        codec::scan_variant_cancelable::<true>(body, scratch, chess960, stop, |event| {
+        codec::scan_post_boards_variant::<true>(body, scratch, chess960, stop, |event| {
             observe(event);
         })
     };
@@ -170,6 +170,7 @@ fn first_impl<const CERTIFIED: bool, const SI5: bool>(
     cancel: Cancellation<'_>,
 ) -> Result<Option<chessdb::query::ExplorerRow>> {
     let mut hit = None;
+    let mut pending = None;
     let mut cancelled = false;
     let mut observe = |event: Event<'_, '_>| {
         if cancelled {
@@ -183,25 +184,36 @@ fn first_impl<const CERTIFIED: bool, const SI5: bool>(
             return true;
         }
         match event {
+            Event::Start { board, .. } => {
+                if target.holds(board) {
+                    pending = Some(0u32);
+                }
+            }
             Event::Move {
                 depth: 0,
-                before,
+                board,
                 word,
                 ply,
                 ..
-            } if target.holds(before) => {
-                hit = Some(chessdb::query::ExplorerRow {
-                    id,
-                    ply: ply - 1,
-                    next: Some(word.word()),
-                })
+            } => {
+                if let Some(at_ply) = pending.take() {
+                    hit = Some(chessdb::query::ExplorerRow {
+                        id,
+                        ply: at_ply,
+                        next: Some(word.word()),
+                    });
+                } else if target.holds(board) {
+                    pending = Some(ply);
+                }
             }
-            Event::CommentBytes { board, ply, .. } if target.holds(board) => {
-                hit = Some(chessdb::query::ExplorerRow {
-                    id,
-                    ply,
-                    next: None,
-                })
+            Event::CommentBytes { .. } => {
+                if let Some(at_ply) = pending.take() {
+                    hit = Some(chessdb::query::ExplorerRow {
+                        id,
+                        ply: at_ply,
+                        next: None,
+                    });
+                }
             }
             _ => {}
         }
@@ -209,9 +221,9 @@ fn first_impl<const CERTIFIED: bool, const SI5: bool>(
     };
     let stop = cancel.0.map(|f| f as &dyn Fn() -> bool);
     let decoded = if CERTIFIED {
-        codec::scan_validated_prefix_variant::<SI5>(body, scratch, chess960, stop, observe)
+        codec::scan_post_boards_prefix_variant::<SI5>(body, scratch, chess960, stop, observe)
     } else {
-        codec::scan_variant_cancelable::<SI5>(body, scratch, chess960, stop, |event| {
+        codec::scan_post_boards_variant::<SI5>(body, scratch, chess960, stop, |event| {
             observe(event);
         })
     };

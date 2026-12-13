@@ -331,7 +331,13 @@ fn project_native<const SI5: bool, R: RowFacts, N: NameFacts>(
                             }
                             codec::ProjectionEvent::Start { flags, board } => {
                                 start = Some(
-                                    if flags & 1 == 0 && *board == gigachess::Board::startpos() {
+                                    if flags & 1 == 0
+                                        && (!header
+                                            .tags
+                                            .keys()
+                                            .any(|k| k.eq_ignore_ascii_case("FEN"))
+                                            || *board == gigachess::Board::startpos())
+                                    {
                                         Start::Standard
                                     } else {
                                         Start::Board96(

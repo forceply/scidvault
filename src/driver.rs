@@ -934,10 +934,47 @@ impl RecordStream for Session<'_> {
 }
 impl SearchCount for Session<'_> {
     fn query_count(&self, query: &Query) -> Result<u64> {
-        let query = query.clone().with_sort(Sort::Id);
-        self.page(&query, &PageRequest::count_only(), Cancellation::default())?
-            .exact_total
-            .ok_or(Error::Internal("SCID count".into()))
+        let selection = query.clone().with_sort(Sort::Id);
+        let expression = match selection.expression() {
+            query::Expr::Not(inner) => inner.as_ref(),
+            expr => expr,
+        };
+        if selection.projection() == query::Projection::Ids
+            && self.accelerator.get().is_none()
+            && matches!(
+                expression,
+                query::Expr::Atom(query::RecordAtom::Metadata(
+                    query::MetadataAtom::Date(_) | query::MetadataAtom::EventDate(_)
+                ))
+            )
+        {
+            let stopped = || self.cancel.check().is_err();
+            Cancellation(Some(&stopped)).check()?;
+            query::validate_capabilities(&selection, &self.capabilities())?;
+            let date = search::DateSelection::compile_validated(&selection)?
+                .ok_or_else(|| Error::Internal("SCID date count plan".into()))?;
+            PageRequest::count_only().validated_boundary(self.snapshot, &selection, None)?;
+            let mut total = 0u64;
+            for i in 0..self.source.len() {
+                if i & 255 == 0 {
+                    self.cancel.check()?;
+                }
+                let h = self.source.header(i).ok_or(Error::NotFound)?;
+                if h.flags() & 8 != 0 {
+                    continue;
+                }
+                total += u64::from(date.evaluate_packed(date.packed_date(h))?);
+            }
+            self.cancel.check()?;
+            return Ok(total);
+        }
+        self.page(
+            &selection,
+            &PageRequest::count_only(),
+            Cancellation::default(),
+        )?
+        .exact_total
+        .ok_or(Error::Internal("SCID count".into()))
     }
 }
 impl Session<'_> {

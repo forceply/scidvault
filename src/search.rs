@@ -243,17 +243,20 @@ impl DateSelection {
         if header.flags() & 8 != 0 {
             return Ok(false);
         }
-        let raw = if self.event {
+        self.evaluate_packed(self.packed_date(header))
+    }
+    #[inline]
+    pub(crate) fn packed_date(self, header: impl RowFacts) -> u32 {
+        if self.event {
             header.dates().1
         } else {
             header.game_date()
-        };
+        }
+    }
+    #[inline]
+    pub(crate) fn evaluate_packed(self, raw: u32) -> chessdb::query::Result<bool> {
         let (y, m, d) = ((raw >> 9) as u16, ((raw >> 5) & 15) as u8, (raw & 31) as u8);
-        let truth = self.range.evaluate_parts(
-            (y != 0).then_some(y),
-            (m != 0).then_some(m),
-            (d != 0).then_some(d),
-        )?;
+        let truth = self.range.evaluate_ymd(y, m, d)?;
         Ok((if self.negated { truth.negate() } else { truth }) == Truth::Yes)
     }
 }
@@ -469,30 +472,33 @@ impl<'a> Executor<'a> {
                 }
                 Some(Specialization::Date(_)) | None => {}
             }
-            if let Some(material) = self.plan.shared.material_existence() {
-                // Same shared transition cache used by CBVault, with native
-                // borrowed pre-move and terminal boards. No owned game.
+            if let Some(kernel) = self.plan.shared.mainline_kernel() {
                 let mut state = None;
-                codec::scan_cancelable(
+                codec::scan_query_boards_variant::<false>(
                     body()?,
                     &mut self.codec,
+                    false,
+                    false,
                     cancel.0.map(|f| f as &dyn Fn() -> bool),
                     |event| match event {
-                        Event::Start { board, .. } => state = Some(material.state(board)),
+                        Event::Start { board, .. } => {
+                            let mut st = kernel.state(board);
+                            st.observe_board(board, 0);
+                            state = Some(st);
+                        }
                         Event::Move {
                             word,
                             ply,
                             depth: 0,
+                            board,
                             before,
                             ..
                         } => {
-                            if let Some(st) = &mut state {
-                                st.observe(before, ply - 1, Some(word.word()));
-                            }
-                        }
-                        Event::CommentBytes { board, ply, .. } => {
-                            if let Some(st) = &mut state {
-                                st.observe(board, ply, None);
+                            if let Some(st) = &mut state
+                                && !st.done()
+                            {
+                                st.advance_move(before, word.word());
+                                st.observe_board(board, ply);
                             }
                         }
                         _ => {}
@@ -543,29 +549,33 @@ impl<'a> Executor<'a> {
                 }
                 None => {}
             }
-            if let Some(material) = self.plan.shared.material_existence() {
+            if let Some(kernel) = self.plan.shared.mainline_kernel() {
                 let mut state = None;
-                codec::scan_variant_cancelable::<true>(
+                codec::scan_query_boards_variant::<true>(
                     body()?,
                     &mut self.codec,
                     view.row().chess960(),
+                    false,
                     cancel.0.map(|f| f as &dyn Fn() -> bool),
                     |event| match event {
-                        Event::Start { board, .. } => state = Some(material.state(board)),
+                        Event::Start { board, .. } => {
+                            let mut st = kernel.state(board);
+                            st.observe_board(board, 0);
+                            state = Some(st);
+                        }
                         Event::Move {
                             word,
                             ply,
                             depth: 0,
+                            board,
                             before,
                             ..
                         } => {
-                            if let Some(st) = &mut state {
-                                st.observe(before, ply - 1, Some(word.word()));
-                            }
-                        }
-                        Event::CommentBytes { board, ply, .. } => {
-                            if let Some(st) = &mut state {
-                                st.observe(board, ply, None);
+                            if let Some(st) = &mut state
+                                && !st.done()
+                            {
+                                st.advance_move(before, word.word());
+                                st.observe_board(board, ply);
                             }
                         }
                         _ => {}
@@ -731,10 +741,12 @@ impl<'a> Executor<'a> {
             let mut labels = None;
             let mut failure = None;
             let mut done = false;
-            codec::scan_variant_cancelable::<SI5>(
+            let needs_checkers = self.plan.shared.needs_checkers();
+            codec::scan_query_boards_variant::<SI5>(
                 bytes,
                 &mut self.codec,
                 chess960,
+                needs_checkers,
                 cancel.0.map(|f| f as &dyn Fn() -> bool),
                 |event| {
                     if failure.is_some() || done {
@@ -820,10 +832,12 @@ impl<'a> Executor<'a> {
         self.tree.reset();
         let mut labels = None;
         let mut failure = None;
-        codec::scan_variant_cancelable::<SI5>(
+        let needs_checkers = self.plan.shared.needs_checkers();
+        codec::scan_query_boards_variant::<SI5>(
             body,
             &mut self.codec,
             chess960,
+            needs_checkers,
             cancel.0.map(|f| f as &dyn Fn() -> bool),
             |event| {
                 if failure.is_some() {
@@ -944,7 +958,7 @@ fn native_exact_variant<const SI5: bool>(
     cancel: Cancellation<'_>,
 ) -> chessdb::query::Result<bool> {
     let mut found = false;
-    codec::scan_variant_cancelable::<SI5>(
+    codec::scan_post_boards_variant::<SI5>(
         bytes,
         scratch,
         chess960,
@@ -982,7 +996,7 @@ pub(crate) fn native_exact_certified_variant<const SI5: bool>(
     cancel: Cancellation<'_>,
 ) -> chessdb::query::Result<bool> {
     let mut found = false;
-    codec::scan_validated_prefix_variant::<SI5>(
+    codec::scan_post_boards_prefix_variant::<SI5>(
         bytes,
         scratch,
         chess960,
