@@ -1,9 +1,15 @@
-//! Native SCID driver under development.
+//! Read-only native SCID (`SI3`/`SI4`/`SI5`) database driver and explicit staged
+//! `SI4` logical export for the [`chessdb`] ecosystem.
 //!
-//! No supported format or public driver capabilities are declared until
-//! independent qualification and complete logical coverage are established.
+//! - Read-only access supports `.si3`, `.si4`, and `.si5` database families through
+//!   [`Driver`] and [`Database`], implementing [`chessdb::read::Database`] and
+//!   advertising qualified `0.4.0` experimental profiles (including
+//!   [`chessdb::profile::Profile::PreparedOpeningExplorer`]).
+//! - [`si4_export`] provides explicit staged creation of fresh `.si4`/`.sn4`/`.sg4`
+//!   databases from canonical [`chessdb::record::records::PlayableRecord`] streams.
+//!   No `SI5` write, in-place mutation, or compaction capability is claimed.
 #![forbid(unsafe_code)]
-// Internal implementation is deliberately not exported before qualification.
+
 #[allow(dead_code)]
 mod codec;
 #[allow(dead_code)]
@@ -44,6 +50,42 @@ mod source5;
 
 #[allow(dead_code)]
 mod ranking;
+
+pub use codec::TextEncoding;
+pub use driver::SessionCaps;
+pub use generation::{Database, Driver, Family, Options, PreparedOpening, Scratch, Session};
+pub use logical_reader::Coverage;
+pub use source::Limits as LegacyLimits;
+pub use source5::Limits as Si5Limits;
+
+/// Explicit staged fresh creation of legacy `SI4` databases from canonical
+/// [`chessdb::record::records::PlayableRecord`] items.
+pub mod si4_export {
+    use chessdb::record::{Cancel, Error, records::PlayableRecord};
+    use std::{borrow::Borrow, path::Path};
+
+    pub use crate::codec::logical_writer::{ExportReport, LossPolicy};
+
+    /// Stage, verify, and atomically link a fresh `database.{si4,sn4,sg4}` family
+    /// inside a new directory `dest` (which must not already exist).
+    pub fn create<R: Borrow<PlayableRecord>>(
+        dest: &Path,
+        records: impl IntoIterator<Item = Result<R, Error>>,
+        cancel: &Cancel,
+    ) -> Result<u64, Error> {
+        crate::codec::logical_writer::create4(dest, records, cancel)
+    }
+
+    /// Stage, verify, and link a fresh `SI4` database with explicit opt-in metadata loss approval.
+    pub fn create_with_policy<R: Borrow<PlayableRecord>>(
+        dest: &Path,
+        records: impl IntoIterator<Item = Result<R, Error>>,
+        cancel: &Cancel,
+        policy: LossPolicy,
+    ) -> Result<ExportReport, Error> {
+        crate::codec::logical_writer::create4_with_policy(dest, records, cancel, policy)
+    }
+}
 
 #[cfg(test)]
 mod si5_tests {

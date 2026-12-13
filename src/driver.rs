@@ -143,7 +143,7 @@ impl DatabaseContract for Database {
             .map_err(source_error)?
     }
 }
-const PROFILES: [SupportedProfile; 11] = [
+const PROFILES: [SupportedProfile; 12] = [
     SupportedProfile::experimental(Profile::RecordBrowse),
     SupportedProfile::experimental(Profile::RecordRead),
     SupportedProfile::experimental(Profile::HeaderProjection),
@@ -155,6 +155,7 @@ const PROFILES: [SupportedProfile; 11] = [
     SupportedProfile::experimental(Profile::OpeningStatistics),
     SupportedProfile::experimental(Profile::OpeningRows),
     SupportedProfile::experimental(Profile::OpeningCount),
+    SupportedProfile::experimental(Profile::PreparedOpeningExplorer),
 ];
 pub(crate) fn selection(scope: Eligibility) -> Result<()> {
     if scope == Eligibility::Games {
@@ -669,7 +670,9 @@ impl LifecycleRead for Session<'_> {
         self.read_any(id, scratch)
     }
 }
-pub(crate) struct SessionCaps {
+/// Capabilities exposed by a read-only SCID query session.
+#[derive(Clone, Copy, Debug)]
+pub struct SessionCaps {
     pub(crate) witnesses: bool,
 }
 impl Capabilities for SessionCaps {
@@ -1118,6 +1121,77 @@ impl OpeningCount for Session<'_> {
             Ok(true)
         })?;
         Ok(total)
+    }
+}
+impl chessdb::read::PreparedOpeningExplorer for Session<'_> {
+    type Prepared = crate::opening::PreparedOpening;
+    fn prepare_opening(
+        &self,
+        query: &Query,
+        target: &query::ExactPosition,
+        limits: chessdb::read::OpeningPreparationLimits,
+    ) -> Result<Self::Prepared> {
+        self.cancel.check()?;
+        let mut builder = chessdb_exec::query::PreparedOpeningRowsBuilder::new(
+            self.snapshot,
+            query,
+            target,
+            limits,
+        )?;
+        let selection = builder.selection().clone();
+        crate::opening::Selection::new(&selection)?;
+        self.visit_opening(&selection, target, 0, 1 << 20, |row, _| {
+            builder.push(row)?;
+            Ok(true)
+        })?;
+        self.cancel.check()?;
+        Ok(crate::opening::PreparedOpening(builder.finish()))
+    }
+    fn prepared_opening_count(&self, prepared: &Self::Prepared) -> Result<u64> {
+        let stopped = || self.cancel.check().is_err();
+        Ok(prepared
+            .0
+            .count(self.snapshot, Cancellation(Some(&stopped)))?)
+    }
+    fn prepared_opening_statistics(
+        &self,
+        prepared: &Self::Prepared,
+    ) -> Result<query::OpeningStatistics> {
+        let stopped = || self.cancel.check().is_err();
+        Ok(prepared.0.statistics(
+            self.snapshot,
+            &search::MainlineCaps,
+            Cancellation(Some(&stopped)),
+            |id, stats| {
+                let h = self
+                    .header(id)
+                    .map_err(|_| QueryError::Undecodable("prepared SCID header"))?;
+                stats.observe(&HeaderView::new(h, self.source.names()))
+            },
+        )?)
+    }
+    fn prepared_opening_rows(
+        &self,
+        prepared: &Self::Prepared,
+        query: &Query,
+        target: &query::ExactPosition,
+        request: &PageRequest,
+    ) -> Result<query::OpeningRows> {
+        let stopped = || self.cancel.check().is_err();
+        Ok(prepared.0.rows(
+            self.snapshot,
+            query,
+            target,
+            request,
+            &search::MainlineCaps,
+            Cancellation(Some(&stopped)),
+            |id, sort| {
+                let h = self
+                    .header(id)
+                    .map_err(|_| QueryError::Undecodable("prepared SCID header"))?;
+                sort.key(id, &HeaderView::new(h, self.source.names()))
+            },
+        )?)
     }
 }
 impl OpeningRows for Session<'_> {

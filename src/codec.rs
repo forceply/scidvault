@@ -241,7 +241,7 @@ impl<'a> IndexRecord<'a> {
 /// Explicit database-wide encoding. No heuristic fallback: a byte sequence
 /// valid in two encodings can still denote different text.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub(crate) enum TextEncoding {
+pub enum TextEncoding {
     #[default]
     Utf8,
     Latin1,

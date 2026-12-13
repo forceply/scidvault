@@ -49,10 +49,19 @@ impl std::error::Error for Error {
 }
 type Result<T> = std::result::Result<T, Error>;
 
-#[derive(Clone, Copy)]
-pub(crate) struct Limits {
+/// Resource bounds for opening legacy SI3/SI4 index and front-coded namebase files.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Limits {
     pub index_bytes: usize,
     pub name_bytes: usize,
+}
+impl Default for Limits {
+    fn default() -> Self {
+        Self {
+            index_bytes: 512 << 20,
+            name_bytes: 256 << 20,
+        }
+    }
 }
 #[derive(Clone, Debug, PartialEq, Eq)]
 struct Stamp {

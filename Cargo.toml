@@ -1,12 +1,23 @@
 [package]
 name = "scidvault"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 rust-version = "1.88"
 license = "MIT"
-description = "Native SCID database driver (development)"
+description = "Native read-only SCID (SI3/SI4/SI5) database driver and staged SI4 export for ChessDB"
 repository = "https://github.com/forceply/scidvault"
-publish = false
+readme = "README.md"
+include = [
+    "Cargo.toml",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE",
+    "THIRD_PARTY_NOTICES.md",
+    "src/**",
+    "tests/**",
+    "docs/provenance.md",
+    "docs/provenance/**",
+]
 
 [dependencies]
 gigachess = { version = "0.5.1", default-features = false }

@@ -113,7 +113,7 @@ impl DatabaseContract for Database5 {
     }
 }
 
-const PROFILES: [SupportedProfile; 11] = [
+const PROFILES: [SupportedProfile; 12] = [
     SupportedProfile::experimental(Profile::RecordBrowse),
     SupportedProfile::experimental(Profile::RecordRead),
     SupportedProfile::experimental(Profile::HeaderProjection),
@@ -125,6 +125,7 @@ const PROFILES: [SupportedProfile; 11] = [
     SupportedProfile::experimental(Profile::OpeningStatistics),
     SupportedProfile::experimental(Profile::OpeningRows),
     SupportedProfile::experimental(Profile::OpeningCount),
+    SupportedProfile::experimental(Profile::PreparedOpeningExplorer),
 ];
 
 /// Conservative count envelope only, with unknown geometry represented by
@@ -1057,6 +1058,77 @@ impl OpeningCount for Session5<'_> {
             Ok(true)
         })?;
         Ok(total)
+    }
+}
+impl chessdb::read::PreparedOpeningExplorer for Session5<'_> {
+    type Prepared = crate::opening::PreparedOpening;
+    fn prepare_opening(
+        &self,
+        query: &Query,
+        target: &query::ExactPosition,
+        limits: chessdb::read::OpeningPreparationLimits,
+    ) -> Result<Self::Prepared> {
+        self.cancel.check()?;
+        let mut builder = chessdb_exec::query::PreparedOpeningRowsBuilder::new(
+            self.snapshot,
+            query,
+            target,
+            limits,
+        )?;
+        let selection = builder.selection().clone();
+        crate::opening::Selection::new5(&selection)?;
+        self.visit_opening(&selection, target, 0, |row, _| {
+            builder.push(row)?;
+            Ok(true)
+        })?;
+        self.cancel.check()?;
+        Ok(crate::opening::PreparedOpening(builder.finish()))
+    }
+    fn prepared_opening_count(&self, prepared: &Self::Prepared) -> Result<u64> {
+        let stopped = || self.cancel.check().is_err();
+        Ok(prepared
+            .0
+            .count(self.snapshot, Cancellation(Some(&stopped)))?)
+    }
+    fn prepared_opening_statistics(
+        &self,
+        prepared: &Self::Prepared,
+    ) -> Result<query::OpeningStatistics> {
+        let stopped = || self.cancel.check().is_err();
+        Ok(prepared.0.statistics(
+            self.snapshot,
+            &search::MainlineCaps,
+            Cancellation(Some(&stopped)),
+            |id, stats| {
+                let h = self
+                    .header(id)
+                    .map_err(|_| QueryError::Undecodable("prepared SCID5 header"))?;
+                stats.observe(&h)
+            },
+        )?)
+    }
+    fn prepared_opening_rows(
+        &self,
+        prepared: &Self::Prepared,
+        query: &Query,
+        target: &query::ExactPosition,
+        request: &PageRequest,
+    ) -> Result<query::OpeningRows> {
+        let stopped = || self.cancel.check().is_err();
+        Ok(prepared.0.rows(
+            self.snapshot,
+            query,
+            target,
+            request,
+            &search::MainlineCaps,
+            Cancellation(Some(&stopped)),
+            |id, sort| {
+                let h = self
+                    .header(id)
+                    .map_err(|_| QueryError::Undecodable("prepared SCID5 header"))?;
+                sort.key(id, &h)
+            },
+        )?)
     }
 }
 impl OpeningRows for Session5<'_> {

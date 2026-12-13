@@ -13,8 +13,9 @@ use chessdb::{
     },
     read::{
         Consistency, Database as DatabaseContract, DatabaseDriver, DriverDescriptor, OpeningCount,
-        OpeningRows, OpeningStatistics, ReadRecord, RecordBrowse, RecordCatalogue, RecordRead,
-        RecordStream, SearchCount, Session as SessionContract, VisitError,
+        OpeningPreparationLimits, OpeningRows, OpeningStatistics, PreparedOpeningExplorer,
+        ReadRecord, RecordBrowse, RecordCatalogue, RecordRead, RecordStream, SearchCount,
+        Session as SessionContract, VisitError,
     },
     record::{Cancel, Error},
 };
@@ -24,13 +25,15 @@ use std::{
 };
 type Result<T> = std::result::Result<T, Error>;
 
+/// Supported native SCID physical database families.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum Family {
+pub enum Family {
     Si3,
     Si4,
     Si5,
 }
 impl Family {
+    /// Detect the SCID generation from the index file extension (`.si3`, `.si4`, `.si5`).
     pub fn from_path(path: &Path) -> Result<Self> {
         match path.extension().and_then(|s| s.to_str()) {
             Some(s) if s.eq_ignore_ascii_case("si3") => Ok(Self::Si3),
@@ -40,8 +43,9 @@ impl Family {
         }
     }
 }
-#[derive(Clone, Copy)]
-pub(crate) struct Options {
+/// Open budgets and explicit legacy text encoding for read-only SCID databases.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Options {
     pub legacy: source::Limits,
     pub si5: source5::Limits,
     pub encoding: codec::TextEncoding,
@@ -49,47 +53,78 @@ pub(crate) struct Options {
 impl Default for Options {
     fn default() -> Self {
         Self {
-            legacy: source::Limits {
-                index_bytes: 512 << 20,
-                name_bytes: 256 << 20,
-            },
+            legacy: source::Limits::default(),
             si5: source5::Limits::default(),
             encoding: codec::TextEncoding::Utf8,
         }
     }
 }
-pub(crate) enum Database {
+enum InnerDatabase {
     Legacy(Box<driver::Database>),
     Si5(Box<driver5::Database5>),
 }
+/// Read-only multi-generation SCID database handle (`SI3`, `SI4`, `SI5`).
+pub struct Database {
+    family: Family,
+    inner: InnerDatabase,
+}
 impl Database {
+    /// Open a read-only SCID database from its `.si3`, `.si4`, or `.si5` index path.
     pub fn open(path: &Path, options: Options, cancel: &Cancel) -> Result<Self> {
         cancel.check()?;
-        let db =
-            match Family::from_path(path)? {
-                Family::Si3 | Family::Si4 => Self::Legacy(Box::new(
-                    driver::Database::open_encoded(path, options.legacy, options.encoding)?,
-                )),
-                Family::Si5 => Self::Si5(Box::new(driver5::Database5::open(
-                    path,
-                    options.si5,
-                    options.encoding,
-                    cancel,
-                )?)),
-            };
+        let family = Family::from_path(path)?;
+        let inner = match family {
+            Family::Si3 | Family::Si4 => InnerDatabase::Legacy(Box::new(
+                driver::Database::open_encoded(path, options.legacy, options.encoding)?,
+            )),
+            Family::Si5 => InnerDatabase::Si5(Box::new(driver5::Database5::open(
+                path,
+                options.si5,
+                options.encoding,
+                cancel,
+            )?)),
+        };
         cancel.check()?;
-        Ok(db)
+        Ok(Self { family, inner })
+    }
+    /// Physical SCID generation opened by this handle.
+    pub fn family(&self) -> Family {
+        self.family
     }
 }
-pub(crate) enum Session<'a> {
+enum InnerSession<'a> {
     Legacy(&'a driver::Session<'a>),
     Si5(&'a driver5::Session5<'a>),
 }
+/// Scoped read-only SCID session implementing canonical `chessdb` read and query traits.
+pub struct Session<'a>(InnerSession<'a>);
+impl Session<'_> {
+    /// Explicitly prepare bounded in-memory reachability certificates (`1..=8` workers).
+    pub fn prepare_reachability_with_workers(
+        &self,
+        max_bytes: usize,
+        workers: usize,
+    ) -> Result<()> {
+        match self.0 {
+            InnerSession::Legacy(s) => s.prepare_reachability_with_workers(max_bytes, workers),
+            InnerSession::Si5(s) => s.prepare_reachability_with_workers(max_bytes, workers),
+        }
+    }
+    /// Explicitly prepare bounded in-memory legacy metadata postings (`SI3`/`SI4`).
+    pub fn prepare_postings(&self, max_bytes: usize) -> Result<()> {
+        match self.0 {
+            InnerSession::Legacy(s) => s.prepare_postings(max_bytes),
+            InnerSession::Si5(_) => Ok(()),
+        }
+    }
+}
+/// Reusable per-session record-read scratch buffers.
 #[derive(Default)]
-pub(crate) struct Scratch {
+pub struct Scratch {
     legacy: driver::Scratch,
     si5: driver5::Scratch5,
 }
+pub use crate::opening::PreparedOpening;
 impl DatabaseContract for Database {
     type Error = Error;
     type Session<'a> = Session<'a>;
@@ -98,9 +133,13 @@ impl DatabaseContract for Database {
         cancel: &Cancel,
         operation: impl FnOnce(&Session<'_>) -> Result<T>,
     ) -> Result<T> {
-        match self {
-            Self::Legacy(db) => db.read(cancel, |s| operation(&Session::Legacy(s))),
-            Self::Si5(db) => db.read(cancel, |s| operation(&Session::Si5(s))),
+        match &self.inner {
+            InnerDatabase::Legacy(db) => {
+                db.read(cancel, |s| operation(&Session(InnerSession::Legacy(s))))
+            }
+            InnerDatabase::Si5(db) => {
+                db.read(cancel, |s| operation(&Session(InnerSession::Si5(s))))
+            }
         }
     }
 }
@@ -108,9 +147,9 @@ impl DatabaseContract for Database {
 // delegates to the selected native implementation exactly once.
 macro_rules! dispatch {
     ($self:expr,$method:ident($($arg:expr),*))=>{
-        match $self{
-            Session::Legacy(s)=>s.$method($($arg),*),
-            Session::Si5(s)=>s.$method($($arg),*),
+        match $self.0{
+            InnerSession::Legacy(s)=>s.$method($($arg),*),
+            InnerSession::Si5(s)=>s.$method($($arg),*),
         }
     }
 }
@@ -144,9 +183,9 @@ impl RecordRead for Session<'_> {
     type Scratch = Scratch;
     type Coverage = logical_reader::Coverage;
     fn read_record(&self, id: GameId, scratch: &mut Scratch) -> Result<ReadRecord<Self::Coverage>> {
-        match self {
-            Self::Legacy(s) => s.read_record(id, &mut scratch.legacy),
-            Self::Si5(s) => s.read_record(id, &mut scratch.si5),
+        match self.0 {
+            InnerSession::Legacy(s) => s.read_record(id, &mut scratch.legacy),
+            InnerSession::Si5(s) => s.read_record(id, &mut scratch.si5),
         }
     }
 }
@@ -187,9 +226,9 @@ impl LifecycleRead for Session<'_> {
         id: GameId,
         scratch: &mut Scratch,
     ) -> Result<ReadRecord<Self::Coverage>> {
-        match self {
-            Self::Legacy(s) => s.read_selected(id, &mut scratch.legacy),
-            Self::Si5(s) => s.read_selected(id, &mut scratch.si5),
+        match self.0 {
+            InnerSession::Legacy(s) => s.read_selected(id, &mut scratch.legacy),
+            InnerSession::Si5(s) => s.read_selected(id, &mut scratch.si5),
         }
     }
 }
@@ -245,6 +284,38 @@ impl OpeningRows for Session<'_> {
         dispatch!(self, opening_rows(query, target, request))
     }
 }
+impl PreparedOpeningExplorer for Session<'_> {
+    type Prepared = PreparedOpening;
+    fn prepare_opening(
+        &self,
+        query: &Query,
+        target: &query::ExactPosition,
+        limits: OpeningPreparationLimits,
+    ) -> Result<Self::Prepared> {
+        dispatch!(self, prepare_opening(query, target, limits))
+    }
+    fn prepared_opening_count(&self, prepared: &Self::Prepared) -> Result<u64> {
+        dispatch!(self, prepared_opening_count(prepared))
+    }
+    fn prepared_opening_statistics(
+        &self,
+        prepared: &Self::Prepared,
+    ) -> Result<query::OpeningStatistics> {
+        dispatch!(self, prepared_opening_statistics(prepared))
+    }
+    fn prepared_opening_rows(
+        &self,
+        prepared: &Self::Prepared,
+        query: &Query,
+        target: &query::ExactPosition,
+        request: &PageRequest,
+    ) -> Result<query::OpeningRows> {
+        dispatch!(
+            self,
+            prepared_opening_rows(prepared, query, target, request)
+        )
+    }
+}
 impl RecordStream for Session<'_> {
     type Coverage = logical_reader::Coverage;
     fn stream_records<V>(
@@ -255,7 +326,9 @@ impl RecordStream for Session<'_> {
         dispatch!(self, stream_records(scope, visit))
     }
 }
-pub(crate) struct Driver;
+/// Public read-only multi-generation SCID driver factory (`forceply.scidvault`).
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Driver;
 impl DatabaseDriver for Driver {
     type Source = PathBuf;
     type Options = Options;
@@ -346,7 +419,7 @@ mod tests {
             .unwrap();
         unified
             .read(&cancel, |s| {
-                assert!(matches!(s, Session::Legacy(_)));
+                assert!(matches!(s.0, InnerSession::Legacy(_)));
                 assert_eq!(s.query_count(&all)?, 2);
                 assert_eq!(
                     s.browse(Eligibility::Games, &PageRequest::new(1)?)?.ids,
@@ -391,7 +464,7 @@ mod tests {
         let mut scratch = Scratch::default();
         let cursor = db
             .read(&cancel, |s| {
-                assert!(matches!(s, Session::Si5(_)));
+                assert!(matches!(s.0, InnerSession::Si5(_)));
                 let all = Query::new(query::Expr::True);
                 assert_eq!(s.query_count(&all)?, 112);
                 let record = s.read_record(GameId(0), &mut scratch)?;

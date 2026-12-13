@@ -235,6 +235,24 @@ fn first_impl<const CERTIFIED: bool, const SI5: bool>(
     Ok(hit)
 }
 
+/// Owned, snapshot-bound prepared opening explorer handle transferable across `Database::read` scopes.
+#[derive(Clone, Debug)]
+pub struct PreparedOpening(pub(crate) chessdb_exec::query::PreparedOpeningRows);
+impl chessdb::read::PreparedOpening for PreparedOpening {
+    fn snapshot(&self) -> chessdb::query::Snapshot {
+        self.0.snapshot()
+    }
+    fn selection(&self) -> &chessdb::query::Query {
+        self.0.selection()
+    }
+    fn target(&self) -> &chessdb::query::ExactPosition {
+        self.0.target()
+    }
+    fn retained_bytes(&self) -> usize {
+        self.0.retained_bytes()
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

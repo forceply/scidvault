@@ -9,8 +9,9 @@ use std::path::Path;
 type Result<T> = std::result::Result<T, Error>;
 const MAX_BODY: usize = (1 << 17) - 1;
 
-#[derive(Clone, Copy)]
-pub(crate) struct Limits {
+/// Resource bounds for opening SI5 index, namebase, span directory and record bodies.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Limits {
     pub index_bytes: usize,
     pub raw_name_bytes: usize,
     pub name_spans: usize,

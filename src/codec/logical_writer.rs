@@ -123,15 +123,17 @@ struct Summary {
     home: [u8; 9],
     final_material: u32,
 }
+/// Explicit opt-in loss policy for fresh staged SI4 creation from canonical logical records.
 /// Format-specific approval, not a general ChessDB conversion interface.
 /// Each category is independently opt-in; other unsupported facts remain errors.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub(crate) struct LossPolicy {
+pub struct LossPolicy {
     pub source_evidence: bool,
     pub reported_count: bool,
 }
+/// Summary of records written and approved metadata losses during SI4 export.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub(crate) struct ExportReport {
+pub struct ExportReport {
     pub records: u64,
     pub source_evidence_records: u64,
     pub reported_count_records: u64,

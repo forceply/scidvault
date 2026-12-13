@@ -51,8 +51,9 @@ fn string(raw: &[u8], encoding: codec::TextEncoding) -> Result<String> {
         .map(|s| s.into_owned())
         .ok_or(Error::Unsupported("SCID legacy text encoding"))
 }
+/// Native SCID annotation projection receipt for owned logical record reads.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub(crate) struct Coverage {
+pub struct Coverage {
     text: u64,
     symbols: u64,
 }
