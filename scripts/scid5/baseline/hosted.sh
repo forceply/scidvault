@@ -46,14 +46,7 @@ elif [[ "$mode" == metadata-query ]]; then
     cmake --build "$work/build" --target scid --parallel 2
     bench=scid5_metadata_bench
     test -n "${SCID5_BASELINE_REVISION:-}"
-elif [[ "$mode" == prepared-explorer ]]; then
-    sha256sum "$root/target/release/examples/$bench" > evidence/prepared-explorer-binary.sha256
-    /usr/bin/time -v "$root/target/release/examples/$bench" "$db" "$samples" > evidence/prepared-explorer.json 2> evidence/prepared-explorer-resources.txt
-    sha256sum -c "$work/before.sha256"
-    exit 0
-fi
-
-if [[ "$mode" == parallel-prepare ]]; then
+elif [[ "$mode" == parallel-prepare ]]; then
     cmake --build "$work/build" --target scid --parallel 2
     bench=scid5_parallel_prepare_bench
 elif [[ "$mode" == material-query ]]; then
