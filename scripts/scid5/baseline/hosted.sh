@@ -6,7 +6,7 @@ tier="${1:?tier}"
 mode="${2:?core, cpp or alternatives}"
 samples="${3:?sample count}"
 case "$tier" in 1000|25000|100000|1000000|rich) ;; *) exit 2;; esac
-case "$mode" in core|alternatives|cpp|query|prepared-query|parallel-query|moves2|material-query|parallel-prepare|metadata-query|prepared-explorer|replay-stages) ;; *) exit 2;; esac
+case "$mode" in core|alternatives|cpp|query|prepared-query|parallel-query|moves2|material-query|parallel-prepare|metadata-query|prepared-explorer|replay-stages|balanced-public-api) ;; *) exit 2;; esac
 work="$(mktemp -d "${RUNNER_TEMP:?}/si5-native-baseline.XXXXXX")"
 cleanup() {
     if [[ -d "$work/pinned" ]]; then git worktree remove --force "$work/pinned" || true; fi
@@ -42,6 +42,10 @@ cmake -S "$work/scid" -B "$work/build" -DCMAKE_BUILD_TYPE=Release
 if [[ "$mode" == prepared-explorer ]]; then
     cmake --build "$work/build" --target scid --parallel 2
     bench=scid5_phase2_explorer_bench
+elif [[ "$mode" == balanced-public-api ]]; then
+    cmake --build "$work/build" --target scid --parallel 2
+    bench=public_query_qualification
+    test -z "${SCID5_BASELINE_REVISION:-}"
 elif [[ "$mode" == metadata-query ]]; then
     cmake --build "$work/build" --target scid --parallel 2
     bench=scid5_metadata_bench
@@ -118,6 +122,12 @@ if [[ "$tier" == rich ]]; then extra=(); fi
 "$root/target/release/examples/scid5_research" --owned "$db" | "$py" scripts/scid5/compare.py /dev/stdin "$work/oracle.pgn" "${extra[@]}" --owned --output evidence/owned-parity.json
 sha256sum -c "$work/before.sha256"
 rm "$work/input.pgn" "$work/oracle.pgn"
+
+if [[ "$mode" == balanced-public-api ]]; then
+    bash scripts/qualification/run_balanced_arms.sh "$root" "$work" "$db" "$samples"
+    sha256sum -c "$work/before.sha256"
+    exit 0
+fi
 
 if [[ "$mode" == prepared-explorer ]]; then
     sha256sum "$root/target/release/examples/$bench" > evidence/prepared-explorer-binary.sha256
