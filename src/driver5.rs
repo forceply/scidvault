@@ -861,6 +861,44 @@ impl Session5<'_> {
         Ok(total)
     }
 }
+impl Session5<'_> {
+    // Unprepared exact membership needs neither a metadata view nor a generic
+    // executor per record. Keep the same checked codec and error conversion.
+    #[inline(never)]
+    fn direct_exact_count(&self, query: &Query) -> Result<u64> {
+        let stop = || self.cancel.check().is_err();
+        let cancel = Cancellation(Some(&stop));
+        cancel.check()?;
+        query::validate_capabilities(query, &self.capabilities())?;
+        let plan = search::compile(query)?;
+        let target = plan
+            .exact_target()
+            .ok_or_else(|| Error::Internal("SCID exact count plan".into()))?;
+        let mut reader = self.source.sequential(1 << 20).map_err(source_error)?;
+        PageRequest::count_only().validated_boundary(self.snapshot, query, None)?;
+        let mut scratch = codec::Scratch::default();
+        let mut total = 0u64;
+        for i in 0..self.source.len() {
+            cancel.check()?;
+            let row = self.source.row(i).ok_or(Error::NotFound)?;
+            if row.flags() & 8 != 0 {
+                continue;
+            }
+            let body = reader.record_bytes(i).map_err(source_error)?;
+            let found = search::native_exact_variant::<true>(
+                body,
+                row.chess960(),
+                target,
+                &mut scratch,
+                cancel,
+            )?;
+            cancel.check()?;
+            total += u64::from(found);
+        }
+        cancel.check()?;
+        Ok(total)
+    }
+}
 impl SearchCount for Session5<'_> {
     fn query_count(&self, query: &Query) -> Result<u64> {
         use chessdb::metadata::TextField;
@@ -911,6 +949,9 @@ impl SearchCount for Session5<'_> {
                     names.matches(row, self.source.names(), self.source.encoding())
                 });
             }
+        }
+        if self.reachability.get().is_none() && search::exact_selection(&selection).is_some() {
+            return self.direct_exact_count(&selection);
         }
         self.page(
             &selection,
@@ -2625,6 +2666,64 @@ mod tests {
                     }
                 }
             }
+            Ok(())
+        })
+        .unwrap();
+    }
+    #[test]
+    fn direct_exact_count_matches_page_and_rejects_corrupt_suffix() {
+        use chessdb::{
+            MoveNumbering,
+            query::{
+                BoardAtom, ExactPosition, Expr, PositionSearch, RecordAtom, VariationScope, Window,
+            },
+        };
+        let target = ExactPosition::from_board(&gigachess::Board::startpos());
+        let q = Query::new(Expr::atom(RecordAtom::Exists(
+            PositionSearch::new(
+                Expr::atom(BoardAtom::Exact(target)),
+                Window::new(
+                    1,
+                    u16::MAX,
+                    1,
+                    MoveNumbering::Relative,
+                    VariationScope::Mainline,
+                )
+                .unwrap(),
+            )
+            .unwrap(),
+        )));
+        let (_temp, path) = Temp::fixture();
+        let geometry = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("scripts/scid5/fixtures/geometry-48130628491/geometry.si5");
+        for path in [geometry, path] {
+            let cancel = Cancel::default();
+            let db = open(&path, &cancel).unwrap();
+            db.read(&cancel, |s| {
+                let expected = s
+                    .page(&q, &PageRequest::count_only(), Cancellation::default())?
+                    .exact_total
+                    .unwrap();
+                assert_eq!(s.query_count(&q)?, expected);
+                s.prepare_reachability(1 << 20)?;
+                assert_eq!(s.query_count(&q)?, expected);
+                cancel.cancel();
+                assert_eq!(s.query_count(&q), Err(Error::Cancelled));
+                Ok(())
+            })
+            .unwrap();
+        }
+        // The root already matches, but the malformed later move must
+        // still fail in both unprepared paths.
+        let (_temp, path) = phase2_authored_fixture(&[(&[0, 0, 0xcf], 0)]);
+        let cancel = Cancel::default();
+        let db = open(&path, &cancel).unwrap();
+        db.read(&cancel, |s| {
+            let expected = s
+                .page(&q, &PageRequest::count_only(), Cancellation::default())
+                .map(|p| p.exact_total.unwrap());
+            assert!(expected.is_err());
+            assert_eq!(s.query_count(&q), expected);
             Ok(())
         })
         .unwrap();

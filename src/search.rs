@@ -270,27 +270,37 @@ pub(crate) struct Plan {
     specialization: Option<Specialization>,
     projection: Projection,
 }
+// Shared shape recognition for native exact membership, independent of
+// certification. All callers must still validate the complete query.
+pub(crate) fn exact_selection(query: &Query) -> Option<&ExactPosition> {
+    if query.projection() != Projection::Ids {
+        return None;
+    }
+    match query.expression() {
+        Expr::Atom(RecordAtom::Exists(p))
+            if p.window.scope() == VariationScope::Mainline
+                && p.window.first() == 1
+                && p.window.last() == u16::MAX
+                && p.window.length() == 1
+                && p.window.numbering() == MoveNumbering::Relative =>
+        {
+            match &p.expression {
+                Expr::Atom(BoardAtom::Exact(exact)) => Some(exact),
+                _ => None,
+            }
+        }
+        _ => None,
+    }
+}
 pub(crate) fn compile(query: &Query) -> chessdb::query::Result<Plan> {
     // The canonical preflight checks EVERY leaf before a native choice.
     let shared = ReplayPlan::new(query, &MainlineCaps)?;
     let specialization = if let Some(date) = DateSelection::compile_validated(query)? {
         Some(Specialization::Date(date))
+    } else if let Some(exact) = exact_selection(query) {
+        Some(Specialization::Exact(exact.clone()))
     } else if query.projection() == Projection::Ids {
         match query.expression() {
-            Expr::Atom(RecordAtom::Exists(p))
-                if p.window.scope() == VariationScope::Mainline
-                    && p.window.first() == 1
-                    && p.window.last() == u16::MAX
-                    && p.window.length() == 1
-                    && p.window.numbering() == MoveNumbering::Relative =>
-            {
-                match &p.expression {
-                    Expr::Atom(BoardAtom::Exact(exact)) => {
-                        Some(Specialization::Exact(exact.clone()))
-                    }
-                    _ => None,
-                }
-            }
             Expr::All(v) if v.len() == 2 => NumericRange::from_atom(&v[0])
                 .zip(NumericRange::from_atom(&v[1]))
                 .map(|(a, b)| Specialization::Elo(a, Some(b))),
@@ -950,7 +960,7 @@ fn native_exact_cancelable(
     }
     native_exact_variant::<false>(bytes, false, target, scratch, cancel)
 }
-fn native_exact_variant<const SI5: bool>(
+pub(crate) fn native_exact_variant<const SI5: bool>(
     bytes: &[u8],
     chess960: bool,
     target: &ExactPosition,
