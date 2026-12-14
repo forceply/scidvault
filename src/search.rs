@@ -472,6 +472,47 @@ impl<'a> Executor<'a> {
                 }
                 Some(Specialization::Date(_)) | None => {}
             }
+            if let Some(chessdb_exec::query::MainlineKernel::Material(kernel)) =
+                self.plan.shared.mainline_kernel()
+            {
+                let mut state = None;
+                codec::scan_query_boards_variant::<false>(
+                    body()?,
+                    &mut self.codec,
+                    false,
+                    false,
+                    cancel.0.map(|f| f as &dyn Fn() -> bool),
+                    |event| match event {
+                        Event::Start { board, .. } => {
+                            let mut st = kernel.state(board);
+                            st.observe_board(board, 0);
+                            state = Some(st);
+                        }
+                        Event::Move {
+                            word,
+                            ply,
+                            depth: 0,
+                            board,
+                            before,
+                            ..
+                        } => {
+                            if let Some(st) = &mut state
+                                && !st.done()
+                            {
+                                st.advance_move(before, word.word());
+                                st.observe_board(board, ply);
+                            }
+                        }
+                        _ => {}
+                    },
+                )
+                .map_err(decode_error)?;
+                cancel.check()?;
+                return Ok((
+                    state.ok_or(QueryError::Undecodable("SCID start"))?.found(),
+                    &[],
+                ));
+            }
             if let Some(kernel) = self.plan.shared.mainline_kernel() {
                 let mut state = None;
                 codec::scan_query_boards_variant::<false>(
@@ -548,6 +589,47 @@ impl<'a> Executor<'a> {
                     return Ok((evaluate_elo(*a, *b, view)?, &[]));
                 }
                 None => {}
+            }
+            if let Some(chessdb_exec::query::MainlineKernel::Material(kernel)) =
+                self.plan.shared.mainline_kernel()
+            {
+                let mut state = None;
+                codec::scan_query_boards_variant::<true>(
+                    body()?,
+                    &mut self.codec,
+                    view.row().chess960(),
+                    false,
+                    cancel.0.map(|f| f as &dyn Fn() -> bool),
+                    |event| match event {
+                        Event::Start { board, .. } => {
+                            let mut st = kernel.state(board);
+                            st.observe_board(board, 0);
+                            state = Some(st);
+                        }
+                        Event::Move {
+                            word,
+                            ply,
+                            depth: 0,
+                            board,
+                            before,
+                            ..
+                        } => {
+                            if let Some(st) = &mut state
+                                && !st.done()
+                            {
+                                st.advance_move(before, word.word());
+                                st.observe_board(board, ply);
+                            }
+                        }
+                        _ => {}
+                    },
+                )
+                .map_err(decode_error)?;
+                cancel.check()?;
+                return Ok((
+                    state.ok_or(QueryError::Undecodable("SCID start"))?.found(),
+                    &[],
+                ));
             }
             if let Some(kernel) = self.plan.shared.mainline_kernel() {
                 let mut state = None;
