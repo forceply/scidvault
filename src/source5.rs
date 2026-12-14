@@ -201,7 +201,10 @@ impl<'a, 's, const VALIDATED: bool> RecordInput<'a, 's, VALIDATED> {
             .map_err(|_| Error::ResourceLimit)?;
         let mut start = None;
         let mut failure = None;
-        codec::scan_projection_cancelable::<true>(
+        // This consumer retains only the start board and moves2 words.
+        // Keep full physical/annotation validation but do not construct unused
+        // MoveEvent facts (including captured-piece identity).
+        codec::scan_owned_projection::<true>(
             self.body,
             &mut scratch.decoder,
             self.row.chess960(),
@@ -480,6 +483,45 @@ mod tests {
                     |e| b.push(describe(e)),
                 )?;
                 assert_eq!(a, b, "native record {i}");
+            }
+            Ok(())
+        })
+        .unwrap();
+    }
+    #[test]
+    fn word_only_mainline_matches_factful_projection() {
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("scripts/scid5/fixtures/geometry-48130628491/geometry.si5");
+        let db = open(&path, Limits::default()).unwrap();
+        db.read(None, |s| {
+            let mut reader = s.sequential(128 << 10)?;
+            let mut reference = codec::AnnotationScratch::default();
+            let mut candidate = MainlineScratch::default();
+            let mut words = Vec::new();
+            for i in (0..s.len()).chain((0..s.len()).rev()) {
+                let record = reader.record_input(i)?;
+                let mut start = None;
+                words.clear();
+                codec::scan_projection_cancelable::<true>(
+                    record.body(),
+                    &mut reference,
+                    record.row_view().chess960(),
+                    None,
+                    |item| {
+                        if let codec::AnnotatedProjection::Physical { event, .. } = item {
+                            match event {
+                                codec::ProjectionEvent::Start { board, .. } => start = Some(*board),
+                                codec::ProjectionEvent::Move { word, depth: 0, .. } => {
+                                    words.push(word.word());
+                                }
+                                _ => {}
+                            }
+                        }
+                    },
+                )?;
+                let result = record.mainline(&mut candidate, None)?;
+                assert_eq!(Some(result.start), start, "start {i}");
+                assert_eq!(result.words, words.as_slice(), "moves {i}");
             }
             Ok(())
         })
