@@ -4,7 +4,7 @@
 
 Read classic SCID v3/v4 and modern SCID v5 databases directly, without converting them to PGN or importing them into a different storage engine. Search games, browse records, explore openings, and transfer structured game data using a common Rust database API.
 
-[![MIT license](https://img.shields.io/badge/license-MIT-blue)](LICENSE) [![Rust 1.88+](https://img.shields.io/badge/Rust-1.88%2B-orange)](https://www.rust-lang.org/) [![Qualification](https://github.com/forceply/scidvault/actions/workflows/scidvault-020-registry-qualification.yml/badge.svg)](https://github.com/forceply/scidvault/actions/runs/49174263127)
+[![crates.io](https://img.shields.io/crates/v/scidvault)](https://crates.io/crates/scidvault) [![docs.rs](https://docs.rs/scidvault/badge.svg)](https://docs.rs/scidvault) [![MIT license](https://img.shields.io/badge/license-MIT-blue)](LICENSE) [![Rust 1.88+](https://img.shields.io/badge/Rust-1.88%2B-orange)](https://www.rust-lang.org/) [![Qualification](https://github.com/forceply/scidvault/actions/workflows/scidvault-020-registry-qualification.yml/badge.svg)](https://github.com/forceply/scidvault/actions/runs/49174263127)
 
 ## Why ScidVault?
 
@@ -17,7 +17,7 @@ Read classic SCID v3/v4 and modern SCID v5 databases directly, without convertin
 
 ## Version 0.2.0
 
-The first coordinated package release is **0.2.0**, using [ChessDB 0.4.0](https://crates.io/crates/chessdb), [ChessDB Exec 0.4.0](https://crates.io/crates/chessdb-exec) and [GigaChess 0.5.1](https://crates.io/crates/gigachess). The implemented driver has passed the [19-job exact-source registry qualification](https://github.com/forceply/scidvault/actions/runs/49174263127), including six operating system/architecture combinations and Rust 1.88. See [crates.io](https://crates.io/crates/scidvault) for registry availability and [GitHub Releases](https://github.com/forceply/scidvault/releases) for release notes.
+The first coordinated package release is **0.2.0**, using [ChessDB 0.4.0](https://crates.io/crates/chessdb), [ChessDB Exec 0.4.0](https://crates.io/crates/chessdb-exec) and [GigaChess 0.5.1](https://crates.io/crates/gigachess). The implemented driver has passed the [19-job exact-source registry qualification](https://github.com/forceply/scidvault/actions/runs/49174263127), including six operating system/architecture combinations and Rust 1.88. [Version 0.2.0 is published on crates.io](https://crates.io/crates/scidvault/0.2.0). See the [release notes](https://github.com/forceply/scidvault/releases/tag/v0.2.0).
 
 ## Supported formats and operations
 
@@ -35,7 +35,7 @@ Keep all companion files together. Access is read-only; creating a new SI4 famil
 
 ## Get started
 
-Requires Rust 1.88+. Install version 0.2.0 once available on crates.io:
+Requires Rust 1.88+. Install from crates.io:
 
 ```toml
 [dependencies]
