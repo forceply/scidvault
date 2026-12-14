@@ -85,7 +85,9 @@ pub(crate) fn first(
     scratch: &mut codec::Scratch,
     cancel: Cancellation<'_>,
 ) -> Result<Option<chessdb::query::ExplorerRow>> {
-    first_impl::<false, false>(id, body, false, target, scratch, cancel)
+    first_impl::<false, false, _>(body, false, target, scratch, cancel, |ply, next| {
+        chessdb::query::ExplorerRow { id, ply, next }
+    })
 }
 pub(crate) fn first_certified(
     id: GameId,
@@ -94,7 +96,9 @@ pub(crate) fn first_certified(
     scratch: &mut codec::Scratch,
     cancel: Cancellation<'_>,
 ) -> Result<Option<chessdb::query::ExplorerRow>> {
-    first_impl::<true, false>(id, body, false, target, scratch, cancel)
+    first_impl::<true, false, _>(body, false, target, scratch, cancel, |ply, next| {
+        chessdb::query::ExplorerRow { id, ply, next }
+    })
 }
 pub(crate) fn first5(
     id: GameId,
@@ -104,7 +108,9 @@ pub(crate) fn first5(
     scratch: &mut codec::Scratch,
     cancel: Cancellation<'_>,
 ) -> Result<Option<chessdb::query::ExplorerRow>> {
-    first_impl::<false, true>(id, body, chess960, target, scratch, cancel)
+    first_impl::<false, true, _>(body, chess960, target, scratch, cancel, |ply, next| {
+        chessdb::query::ExplorerRow { id, ply, next }
+    })
 }
 pub(crate) fn first_certified5(
     id: GameId,
@@ -114,7 +120,9 @@ pub(crate) fn first_certified5(
     scratch: &mut codec::Scratch,
     cancel: Cancellation<'_>,
 ) -> Result<Option<chessdb::query::ExplorerRow>> {
-    first_impl::<true, true>(id, body, chess960, target, scratch, cancel)
+    first_impl::<true, true, _>(body, chess960, target, scratch, cancel, |ply, next| {
+        chessdb::query::ExplorerRow { id, ply, next }
+    })
 }
 /// Membership only: exactly the same mainline positions as first5,
 /// but no continuation row construction. Full validation is mandatory
@@ -161,14 +169,31 @@ fn opening_decode_error(e: codec::Error) -> QueryError {
         _ => QueryError::Undecodable("SCID game"),
     }
 }
-fn first_impl<const CERTIFIED: bool, const SI5: bool>(
-    id: GameId,
+/// Use the same first-occurrence state machine and cancellation/error order
+/// as the continuation visitor, but specialize its output to unit.
+pub(crate) fn contains_with_continuation_poll5(
     body: &[u8],
     chess960: bool,
     target: &ExactPosition,
     scratch: &mut codec::Scratch,
     cancel: Cancellation<'_>,
-) -> Result<Option<chessdb::query::ExplorerRow>> {
+    certified: bool,
+) -> Result<bool> {
+    let result = if certified {
+        first_impl::<true, true, _>(body, chess960, target, scratch, cancel, |_, _| ())
+    } else {
+        first_impl::<false, true, _>(body, chess960, target, scratch, cancel, |_, _| ())
+    };
+    result.map(|r| r.is_some())
+}
+fn first_impl<const CERTIFIED: bool, const SI5: bool, T>(
+    body: &[u8],
+    chess960: bool,
+    target: &ExactPosition,
+    scratch: &mut codec::Scratch,
+    cancel: Cancellation<'_>,
+    mut output: impl FnMut(u32, Option<u16>) -> T,
+) -> Result<Option<T>> {
     let mut hit = None;
     let mut pending = None;
     let mut cancelled = false;
@@ -197,22 +222,14 @@ fn first_impl<const CERTIFIED: bool, const SI5: bool>(
                 ..
             } => {
                 if let Some(at_ply) = pending.take() {
-                    hit = Some(chessdb::query::ExplorerRow {
-                        id,
-                        ply: at_ply,
-                        next: Some(word.word()),
-                    });
+                    hit = Some(output(at_ply, Some(word.word())));
                 } else if target.holds(board) {
                     pending = Some(ply);
                 }
             }
             Event::CommentBytes { .. } => {
                 if let Some(at_ply) = pending.take() {
-                    hit = Some(chessdb::query::ExplorerRow {
-                        id,
-                        ply: at_ply,
-                        next: None,
-                    });
+                    hit = Some(output(at_ply, None));
                 }
             }
             _ => {}
@@ -300,6 +317,74 @@ mod tests {
             ),
             Err(QueryError::Cancelled)
         );
+    }
+    #[test]
+    fn unit_output_preserves_continuation_polling_and_error_order() {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        let mut long = vec![0; 140];
+        long.push(15);
+        let targets = [
+            ExactPosition::from_board(&gigachess::Board::startpos()),
+            ExactPosition::from_board(
+                &gigachess::fen::parse_fen(
+                    "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
+                )
+                .unwrap(),
+            ),
+            ExactPosition::from_board(
+                &gigachess::fen::parse_fen("4k3/8/8/8/8/8/8/4K3 w - - 0 1").unwrap(),
+            ),
+        ];
+        let mut scratch = codec::Scratch::default();
+        for target in &targets {
+            for body in [
+                &[0, 0, 15][..],
+                &[0, 0, 0xcf, 0xcf, 15],
+                &[0, 0, 0xcf, 13, 0xbf, 14, 0xcf, 15],
+                &long,
+                &[0, 0, 0xcf],
+                &[0, 0, 14, 15],
+            ] {
+                let valid = first5(
+                    GameId(0),
+                    body,
+                    false,
+                    target,
+                    &mut scratch,
+                    Cancellation::default(),
+                )
+                .is_ok();
+                for certified in [false, true] {
+                    if certified && !valid {
+                        continue;
+                    }
+                    // Deterministic cancellation at each successive poll, including
+                    // during variations, after hit, and before malformed suffix.
+                    for limit in 0..160 {
+                        let calls = AtomicUsize::new(0);
+                        let stop = || calls.fetch_add(1, Ordering::Relaxed) >= limit;
+                        let cancel = Cancellation(Some(&stop));
+                        let expected = if certified {
+                            first_certified5(GameId(0), body, false, target, &mut scratch, cancel)
+                        } else {
+                            first5(GameId(0), body, false, target, &mut scratch, cancel)
+                        }
+                        .map(|r| r.is_some());
+                        let expected_polls = calls.swap(0, Ordering::Relaxed);
+                        let actual = contains_with_continuation_poll5(
+                            body,
+                            false,
+                            target,
+                            &mut scratch,
+                            cancel,
+                            certified,
+                        );
+                        assert_eq!(actual, expected, "limit {limit} certified {certified}");
+                        assert_eq!(calls.load(Ordering::Relaxed), expected_polls);
+                    }
+                }
+            }
+        }
     }
     #[test]
     fn validated_prefix_preserves_rows_and_full_path_rejects_corruption() {

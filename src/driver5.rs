@@ -1002,10 +1002,10 @@ impl OpeningStatistics for Session5<'_> {
 }
 impl Session5<'_> {
     #[inline(never)]
-    fn date_opening_count(
+    fn membership_opening_count<const CONTINUATION_POLL: bool>(
         &self,
-        date: search::DateSelection,
         target: &query::ExactPosition,
+        mut selected: impl FnMut(codec::si5::RowView<'_>) -> Result<bool>,
     ) -> Result<u64> {
         let stopped = || self.cancel.check().is_err();
         let cancel = Cancellation(Some(&stopped));
@@ -1020,21 +1020,33 @@ impl Session5<'_> {
         for i in 0..self.source.len() {
             cancel.check()?;
             let row = self.source.row(i).ok_or(Error::NotFound)?;
-            if !date.evaluate(row)? {
+            if !selected(row)? {
                 continue;
             }
             if certified.is_some_and(|(bits, probe)| bits.excludes(i, row, probe)) {
                 continue;
             }
             let body = reader.record_bytes(i).map_err(source_error)?;
-            let found = crate::opening::contains5(
-                body,
-                row.chess960(),
-                target,
-                &mut scratch,
-                cancel,
-                certified.is_some_and(|(bits, _)| bits.contains(i)),
-            )?;
+            let certified = certified.is_some_and(|(bits, _)| bits.contains(i));
+            let found = if CONTINUATION_POLL {
+                crate::opening::contains_with_continuation_poll5(
+                    body,
+                    row.chess960(),
+                    target,
+                    &mut scratch,
+                    cancel,
+                    certified,
+                )?
+            } else {
+                crate::opening::contains5(
+                    body,
+                    row.chess960(),
+                    target,
+                    &mut scratch,
+                    cancel,
+                    certified,
+                )?
+            };
             if found {
                 total = total.checked_add(1).ok_or(Error::ResourceLimit)?;
             }
@@ -1050,7 +1062,17 @@ impl OpeningCount for Session5<'_> {
         // name/metadata view; matching rows keep the existing checked replay.
         if let Some(date) = search::DateSelection::compile_validated(&selection)? {
             query::validate_capabilities(&selection, &search::MainlineCaps)?;
-            return self.date_opening_count(date, target);
+            return self.membership_opening_count::<false>(target, |row| Ok(date.evaluate(row)?));
+        }
+        // A total does not consume the first continuation or ExplorerRow.
+        // Only the unrestricted IDs selection uses this new lane; all other
+        // selection shapes keep the established visitor and its semantics.
+        if selection.projection() == query::Projection::Ids
+            && matches!(selection.expression(), query::Expr::True)
+        {
+            self.cancel.check()?;
+            crate::opening::Selection::new5(&selection)?;
+            return self.membership_opening_count::<true>(target, |row| Ok(row.flags() & 8 == 0));
         }
         let mut total = 0u64;
         self.visit_opening(&selection, target, 0, |_, _| {
@@ -2348,6 +2370,64 @@ mod tests {
         .unwrap();
     }
 
+    #[test]
+    fn all_opening_membership_matches_continuation_visitor() {
+        use chessdb::query::{Expr, Projection};
+        let (_temp, fixture) = Temp::fixture();
+        let geometry = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("scripts/scid5/fixtures/geometry-48130628491/geometry.si5");
+        let q = Query::new(Expr::True);
+        for path in [fixture, geometry] {
+            let cancel = Cancel::default();
+            let db = open(&path, &cancel).unwrap();
+            db.read(&cancel, |s| {
+                for prepared in [false, true] {
+                    if prepared {
+                        s.prepare_reachability(1024)?;
+                    }
+                    for fen in [
+                        "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+                        "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
+                        "4k3/8/8/8/8/8/8/4K3 w - - 0 1",
+                    ] {
+                        let target = query::ExactPosition::from_board(
+                            &gigachess::fen::parse_fen(fen).unwrap(),
+                        );
+                        let mut expected = 0;
+                        s.visit_opening(&q, &target, 0, |_, _| {
+                            expected += 1;
+                            Ok(true)
+                        })?;
+                        assert_eq!(s.opening_count(&q, &target)?, expected);
+                        assert_eq!(s.opening_statistics(&q, &target)?.total, expected);
+                        assert!(
+                            s.opening_count(
+                                &q.clone().with_projection(Projection::AllWitnesses),
+                                &target
+                            )
+                            .is_err()
+                        );
+                    }
+                }
+                cancel.cancel();
+                let root = query::ExactPosition::from_board(&gigachess::Board::startpos());
+                assert_eq!(s.opening_count(&q, &root), Err(Error::Cancelled));
+                Ok(())
+            })
+            .unwrap();
+        }
+        let (_temp, path) = phase2_authored_fixture(&[(&[0, 0, 0xcf], 0)]);
+        let cancel = Cancel::default();
+        let db = open(&path, &cancel).unwrap();
+        db.read(&cancel, |s| {
+            let root = query::ExactPosition::from_board(&gigachess::Board::startpos());
+            let expected = s.visit_opening(&q, &root, 0, |_, _| Ok(true));
+            assert!(expected.is_err());
+            assert_eq!(s.opening_count(&q, &root).map(|_| ()), expected);
+            Ok(())
+        })
+        .unwrap();
+    }
     #[test]
     fn date_opening_count_matches_existing_rows_and_statistics() {
         use chessdb::{
