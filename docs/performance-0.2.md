@@ -67,8 +67,43 @@ Other mainline adapters: libscid 19.49493 ms, JfxChess 399.31192 ms, chess-scid-
 | 1,000 | 0.1479 / 3.3799 | 0.5180 / 26.7660 | 0.2608 / 775.1706 |
 | 25,000 | 3.2675 / 75.4536 | 11.3983 / 708.8027 | 5.9197 / 20,768.8054 |
 
-Identical reported process RSS across arms prevents a meaningful memory ranking from this evidence. Full-tree and validation scope differ. Remaining larger SI5 and Brett diagnostics were still running at documentation freeze; they are nonblocking comparative research, not missing engineering correctness gates.
+Identical reported process RSS across arms prevents a meaningful memory ranking from this evidence. Full-tree and validation scope differ. The following completed larger SI5 and Brett diagnostics supersede that earlier documentation checkpoint.
 
 ### Independent disposition
 
 Review commit b5fae753dca7ed57e77a883f89095bc689916897 (preserved in the private release evidence repository) accepts production architecture, measured prepared-explorer gains and all five residual timing findings for this version. It requires exact final archive verification before final publication acceptance. It does not establish an exhaustive statement-by-statement audit or a universal fastest-reader claim.
+
+
+## Completed comparative qualification — 2026-12-14
+
+Both comparative runs 49191343159 and 49191346140 completed successfully on source 6d6284085dff7ca8c13cc57f1e5ea35839d8394f; subsequent release changes were documentation/workflow-only. No comparator excluded in the SI5 reports. The exact published archive remains unchanged.
+
+| SI5 corpus | Samples per arm | Operation | ScidVault total ms | Official SCID total ms |
+|---|---:|---|---:|---:|
+| 25K | 30 | Headers | 15.0379 | 27.3722 |
+| 25K | 30 | Owned mainline | 392.5077 | 139.9715 |
+| 25K | 30 | Fast mainline | 174.0807 | 59.7838 |
+| 25K | 30 | Tree | 408.2188 | 150.2645 |
+| 100K | 30 | Headers | 58.7686 | 115.6716 |
+| 100K | 30 | Owned mainline | 1566.7357 | 567.9096 |
+| 100K | 30 | Fast mainline | 686.0616 | 245.5295 |
+| 100K | 30 | Tree | 1614.1748 | 605.0091 |
+| 1M | 5 | Headers | 465.1222 | 1560.1327 |
+| 1M | 5 | Owned mainline | 11477.3230 | 4505.6531 |
+| 1M | 5 | Fast mainline | 4521.5405 | 2772.1271 |
+| 1M | 5 | Tree | 11870.9014 | 4843.3546 |
+
+1M median opening (tree arm): 62.128366 vs 1195.901961 ms. Peak process RSS KiB: 97108 vs 565768. For headers, RSS 95092 vs 181124 KiB. These are distinct operation-specific measurements.
+
+25K SI5 alternative mainline totals: QtScid 680.5485 ms, libscid 453.3351 ms, JfxChess 2638.8123 ms and chess-scid-rw 24915.2645 ms. QtScid full tree 687.7113 ms; fast mainline 58.1138 ms; headers 27.5713 ms.
+
+### Complete SI4 comparator suite including Brett
+
+| Games | ScidVault open / scan ms | Brett | scidtopgn | chess-scid-rw |
+|---|---:|---:|---:|---:|
+| 1K | 0.1392 / 3.4001 | 1.6508 / 77.3498 | 0.5179 / 26.8726 | 0.2580 / 774.5281 |
+| 25K | 3.3752 / 75.3334 | 44.9483 / 2149.2290 | 11.2103 / 707.4938 | 5.8679 / 20750.3515 |
+
+Seven samples; ordered mainline parity and counts. Brett uses owned game trees, so these timings do not establish equal validation/materialization or indexed query performance. See [complete evidence](https://github.com/forceply/scidvault/actions/runs/49191346140).
+
+Publication workflow 49194169046 passed. Registry archive SHA-256 be894e383d541cd87c919df65ccaeeff4857ef8318941f9fee1d5807d0e5554c verified against downloaded crate and registry metadata. This report is a post-publication GitHub documentation update, not a modification of the released archive.

@@ -89,41 +89,43 @@ The same million-game qualification verified normalized physical and owned reads
 
 ### Native comparison with official SCID (C++)
 
-On the completed rich SI5 corpus (1,000 annotation-heavy games), the final production implementation and official SCID produced matching output digests. Thirty measured samples, warm filesystem, median times including open and scan:
+The final hosted comparison covers 1K, 25K, 100K, 1M and annotation-heavy SI5 corpora. On the million-game tier, the native header projection is **3.35× faster**, while official SCID leads body traversal. Median time including opening and scan:
 
-| Operation | ScidVault | Official SCID |
+| SI5 operation, 1M games | ScidVault | Official SCID |
 |---|---:|---:|
-| Open + native header scan | **0.417 ms** | 0.586 ms |
-| Open + owned mainline | 40.45 ms | **19.81 ms** |
-| Open + full tree projection | 56.69 ms | **29.00 ms** |
-| Open + fast mainline projection | 15.47 ms | **1.69 ms** |
+| Open + native headers | **465 ms** | 1,560 ms |
+| Open + owned mainline | 11.48 s | **4.51 s** |
+| Open + fast mainline | 4.52 s | **2.77 s** |
+| Open + full tree | 11.87 s | **4.84 s** |
+| Full-tree peak RSS | **94.8 MiB** | 552.5 MiB |
 
-ScidVault's peak process RSS was approximately 2.2–4.3 MiB, compared with 5.1–12.2 MiB for official SCID. The optimized mainline paths have different validation scopes.  [Comparative SI5 workflow](https://github.com/forceply/scidvault/actions/runs/49191343159) · [Legacy comparative workflow](https://github.com/forceply/scidvault/actions/runs/49191346140).
+The full-tree measurement used about **5.8× less peak process memory** in ScidVault. Median opening alone in this arm was 62 ms versus 1,196 ms. Five samples per arm on the million-game tier; 30 samples on smaller tiers, matching projected output. Fast mainline validation differs. [Final SI5 evidence](https://github.com/forceply/scidvault/actions/runs/49191343159).
 
 ### Independent native reader comparisons
 
-**SI4, 25,000 games:** median mainline scan latency (seven samples), with identical ordered mainline digests:
+**SI4, 25,000 games:** median mainline scan latency, seven samples, identical ordered mainline hashes and counts (full comparator run):
 
 | Implementation | Open | Scan |
 |---|---:|---:|
-| ScidVault | 3.27 ms | **75.45 ms** |
-| scidtopgn | 11.40 ms | 708.80 ms |
-| chess-scid-rw | 5.92 ms | 20,768.81 ms |
+| ScidVault | **3.38 ms** | **75.33 ms** |
+| scidtopgn | 11.21 ms | 707.49 ms |
+| Brett | 44.95 ms | 2,149.23 ms |
+| chess-scid-rw | 5.87 ms | 20,750.35 ms |
 
-ScidVault's scan was 9.4× and 275× faster than the respective measured adapters. Their internal materialization and validation scopes differ; this is not full logical-record equivalence.
+ScidVault's scan was approximately 9.4×, 28.5× and 275× faster, respectively, on the measured adapters. Brett loads complete game structures and its open can include accelerator work; equivalent mainline output is not equivalent internal materialization. This is not a comparison of indexed searches.
 
-**SI5, 1,000 ordinary games:** median open + mainline projection latency (30 samples, matching output digests):
+**SI5, 25,000 games:** median open + mainline projection (30 samples):
 
 | Implementation | Open + scan |
 |---|---:|
-| Official SCID (C++) | 5.80 ms |
-| ScidVault | 16.12 ms |
-| libscid (C API) | 19.49 ms |
-| QtScid (C++) | 27.44 ms |
-| JfxChess (Java) | 399.31 ms |
-| chess-scid-rw (Rust) | 985.41 ms |
+| Official SCID (C++) | **139.97 ms** |
+| ScidVault | 392.51 ms |
+| libscid | 453.34 ms |
+| QtScid | 680.55 ms |
+| JfxChess | 2,638.81 ms |
+| chess-scid-rw | 24,915.26 ms |
 
-ScidVault also opened and scanned native headers in 0.665 ms versus official SCID's 1.308 ms and QtScid's 1.425 ms. See [detailed performance results](docs/performance-0.2.md) for operation boundaries and the remaining optional diagnostics.
+ScidVault also opens and scans headers in 15.04 ms versus official SCID's 27.37 ms and QtScid's 27.57 ms. Both final comparative workflows passed; all listed arms were admitted after output checks. [Detailed results](docs/performance-0.2.md) · [SI4 comparator evidence](https://github.com/forceply/scidvault/actions/runs/49191346140).
 
 Earlier independent SCID and other implementation comparisons are documented in the [benchmark history](https://github.com/forceply/scidvault/blob/1a9c56a0a83e55e1c4927086676c5d547eaebb41/docs/benchmarks/README.md). Comparisons with different materialization or validation scopes are diagnostics, not a competitive ranking.
 
