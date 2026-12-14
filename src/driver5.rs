@@ -873,44 +873,6 @@ impl Session5<'_> {
         Ok(total)
     }
 }
-impl Session5<'_> {
-    // Unprepared exact membership needs neither a metadata view nor a generic
-    // executor per record. Keep the same checked codec and error conversion.
-    #[inline(never)]
-    fn direct_exact_count(&self, query: &Query) -> Result<u64> {
-        let stop = || self.cancel.check().is_err();
-        let cancel = Cancellation(Some(&stop));
-        cancel.check()?;
-        query::validate_capabilities(query, &self.capabilities())?;
-        let plan = search::compile(query)?;
-        let target = plan
-            .exact_target()
-            .ok_or_else(|| Error::Internal("SCID exact count plan".into()))?;
-        let mut reader = self.source.sequential(1 << 20).map_err(source_error)?;
-        PageRequest::count_only().validated_boundary(self.snapshot, query, None)?;
-        let mut scratch = codec::Scratch::default();
-        let mut total = 0u64;
-        for i in 0..self.source.len() {
-            cancel.check()?;
-            let row = self.source.row(i).ok_or(Error::NotFound)?;
-            if row.flags() & 8 != 0 {
-                continue;
-            }
-            let body = reader.record_bytes(i).map_err(source_error)?;
-            let found = search::native_exact_variant::<true>(
-                body,
-                row.chess960(),
-                target,
-                &mut scratch,
-                cancel,
-            )?;
-            cancel.check()?;
-            total += u64::from(found);
-        }
-        cancel.check()?;
-        Ok(total)
-    }
-}
 impl SearchCount for Session5<'_> {
     fn query_count(&self, query: &Query) -> Result<u64> {
         use chessdb::metadata::TextField;
@@ -961,9 +923,6 @@ impl SearchCount for Session5<'_> {
                     names.matches(row, self.source.names(), self.source.encoding())
                 });
             }
-        }
-        if self.reachability.get().is_none() && search::exact_selection(&selection).is_some() {
-            return self.direct_exact_count(&selection);
         }
         self.page(
             &selection,
@@ -2683,7 +2642,7 @@ mod tests {
         .unwrap();
     }
     #[test]
-    fn direct_exact_count_matches_page_and_rejects_corrupt_suffix() {
+    fn exact_count_matches_page_and_rejects_corrupt_suffix() {
         use chessdb::{
             MoveNumbering,
             query::{
