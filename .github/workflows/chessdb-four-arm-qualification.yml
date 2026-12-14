@@ -1,0 +1,54 @@
+name: Cleared ChessDB four-arm public API qualification
+on:
+  push:
+    branches: [research/chessdb-balanced-public-api]
+    paths: ['.github/workflows/chessdb-four-arm-qualification.yml']
+permissions:
+  contents: read
+env:
+  CARGO_INCREMENTAL: 0
+  CARGO_BUILD_JOBS: 2
+jobs:
+  adapter-correctness:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 60d933c213d32ebaeffce1fe021cba44fdc03821
+          persist-credentials: false
+      - run: rustup toolchain install 1.97.1 --profile minimal --component clippy
+      - run: |
+          set -euo pipefail
+          mkdir evidence
+          git rev-parse HEAD > evidence/source.txt
+          cargo +1.97.1 metadata --locked --format-version 1 > evidence/cargo-metadata.json
+          cargo +1.97.1 tree --locked -e all > evidence/cargo-tree.txt
+          cargo +1.97.1 clippy --locked --all-targets -- -D warnings
+          cargo +1.97.1 test --locked
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: exact-R-adapter-receipt
+          path: evidence/
+  paired:
+    needs: adapter-correctness
+    strategy:
+      fail-fast: false
+      matrix:
+        tier: [rich, 25000]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install 1.97.1 --profile minimal && rustup default 1.97.1
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends cmake tcl-dev python3-venv zstd time
+      - run: bash scripts/scid5/baseline/hosted.sh ${{ matrix.tier }} balanced-public-api 48
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: cleared-chessdb-four-arm-${{ matrix.tier }}
+          path: evidence/
+          retention-days: 30
