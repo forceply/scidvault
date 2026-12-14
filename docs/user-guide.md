@@ -1,6 +1,6 @@
 # ScidVault 0.2.0 user guide
 
-ScidVault is a native Rust driver for the ChessDB 0.4 experimental read contract.
+ScidVault is a native Rust driver implementing the ChessDB 0.4 read contract and explicit fresh SI4 export.
 The release targets Rust 1.88 or newer and GigaChess 0.5.1. Install the matching
 published versions once the coordinated release is available.
 
