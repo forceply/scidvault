@@ -29,3 +29,17 @@ The absolute differences are approximately 1–17 microseconds, not upper bounds
 ## Release qualification
 
 The exact original archive passed all seven installed archive/consumer environments, native parser and lint, historical SCID3, coverage fuzz, metadata, independent reader/writer conformance, storage fault/recovery and three explorer tiers. The README revision changes documentation only and requires a refreshed package checksum. Registry availability is separate from engineering qualification.
+
+
+## Final comparative diagnostics (partial results)
+
+Run [49191343159](https://github.com/forceply/scidvault/actions/runs/49191343159), source 6d6284085dff7ca8c13cc57f1e5ea35839d8394f, official SCID revision 4a0d935680980ef135db089d7292bac18f76b1ca. Only the rich SI5 job has completed at this checkpoint. Thirty samples per measured arm, identical result digests. Median open/scan/total in milliseconds, RSS in KiB:
+
+| Workload | ScidVault open / scan / total | SCID open / scan / total | ScidVault / SCID RSS |
+|---|---:|---:|---:|
+| Header | 0.0672 / 0.3476 / 0.4165 | 0.3026 / 0.2800 / 0.5864 | 2296 / 5218 |
+| Owned mainline | 0.0752 / 40.3705 / 40.4488 | 0.3328 / 19.4702 / 19.8077 | 4386 / 12456 |
+| Fast mainline | 0.0721 / 15.3882 / 15.4668 | 0.3225 / 1.3664 / 1.6937 | 4226 / 12456 |
+| Tree | 0.0764 / 56.6132 / 56.6889 | 0.3316 / 28.6690 / 29.0040 | 4388 / 12502 |
+
+Native header projection covers 32 scalar fields and five raw names; owned tree covers branch moves, nonempty comments and ordered NAGs. Fast mainline is validated borrowed traversal versus official GameView, not identical validation. Totals are medians of individual sums, not sums of medians. The first rich corpus results do not establish full comparative ranking. The other SI5 tiers and [legacy comparator run 49191346140](https://github.com/forceply/scidvault/actions/runs/49191346140) are in progress.

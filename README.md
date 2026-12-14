@@ -83,6 +83,19 @@ The same million-game qualification verified normalized physical and owned reads
 
 [Final hosted evidence](https://github.com/forceply/scidvault/actions/runs/49174263127) · [Performance and limitations](docs/performance-0.2.md)
 
+### Native comparison with official SCID (C++)
+
+On the completed rich SI5 corpus (1,000 annotation-heavy games), the final production implementation and official SCID produced matching output digests. Thirty measured samples, warm filesystem, median times including open and scan:
+
+| Operation | ScidVault | Official SCID |
+|---|---:|---:|
+| Open + native header scan | **0.417 ms** | 0.586 ms |
+| Open + owned mainline | 40.45 ms | **19.81 ms** |
+| Open + full tree projection | 56.69 ms | **29.00 ms** |
+| Open + fast mainline projection | 15.47 ms | **1.69 ms** |
+
+ScidVault's peak process RSS was approximately 2.3–4.4 MiB, compared with 5.1–12.2 MiB for official SCID. The optimized mainline paths have different validation scopes. The remaining larger SI5 and legacy/Rust comparator results are not yet complete. [Comparative SI5 workflow](https://github.com/forceply/scidvault/actions/runs/49191343159) · [Legacy comparative workflow](https://github.com/forceply/scidvault/actions/runs/49191346140).
+
 Earlier independent SCID and other implementation comparisons are documented in the [benchmark history](https://github.com/forceply/scidvault/blob/1a9c56a0a83e55e1c4927086676c5d547eaebb41/docs/benchmarks/README.md). Comparisons with different materialization or validation scopes are diagnostics, not a competitive ranking.
 
 ## Architecture
