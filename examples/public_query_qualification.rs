@@ -56,6 +56,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         ..Default::default()
     };
     let mut mirror = material.clone();
+    mirror.black.queens = Some(Count::exactly(1));
     mirror.ignore_colours = true;
     let mat = exists(BoardAtom::Material(material))?;
     let position = exists(BoardAtom::Exact(e4.clone()))?;

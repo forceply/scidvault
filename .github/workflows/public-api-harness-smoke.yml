@@ -1,0 +1,30 @@
+name: Public API qualification harness smoke
+on:
+  push:
+    branches: [research/chessdb-balanced-public-api]
+    paths: ['.github/workflows/public-api-harness-smoke.yml','examples/public_query_qualification.rs','scripts/qualification/balanced_public_query.py']
+permissions:
+  contents: read
+env:
+  CARGO_INCREMENTAL: 0
+  CARGO_BUILD_JOBS: 2
+jobs:
+  smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install 1.97.1 --profile minimal
+      - run: cargo +1.97.1 build --locked --release --example public_query_qualification
+      - name: Smoke runner on admitted geometry fixture only (not performance evidence)
+        run: |
+          set -euo pipefail
+          binary="$PWD/target/release/examples/public_query_qualification"
+          python3 scripts/qualification/balanced_public_query.py --database scripts/scid5/fixtures/geometry-48130628491/geometry.si5 --arm A="$binary" --arm A2="$binary" --arm B="$binary" --blocks 1 --output evidence
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: geometry-harness-smoke-not-performance
+          path: evidence/
