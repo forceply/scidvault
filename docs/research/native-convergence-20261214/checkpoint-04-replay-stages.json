@@ -1,0 +1,208 @@
+{
+  "run": 49379559871,
+  "source": "03e8582c44a6f266718da2199319fe808913d609",
+  "tiers": {
+    "rich": {
+      "identities": {
+        "read": [
+          1000,
+          7627273
+        ],
+        "checked": [
+          1000,
+          7627273,
+          241427,
+          17957,
+          51882,
+          "8c054bcf2d3549d0"
+        ],
+        "query": [
+          "3dbf325850023f8f",
+          [
+            1000,
+            43,
+            66
+          ]
+        ]
+      },
+      "summary": {
+        "read": {
+          "open_ns": 82686.5,
+          "scan_ns": 1080538.5,
+          "peak_rss_kib": 3312.0,
+          "staged_capacity": 0.0,
+          "staged_growths": 0.0,
+          "p95_scan_ns": 1148378
+        },
+        "checked": {
+          "open_ns": 83072.5,
+          "scan_ns": 14268124.5,
+          "peak_rss_kib": 4118.0,
+          "staged_capacity": 0.0,
+          "staged_growths": 0.0,
+          "p95_scan_ns": 15194326
+        },
+        "direct": {
+          "open_ns": 82646.5,
+          "scan_ns": 14382502.5,
+          "peak_rss_kib": 4106.0,
+          "staged_capacity": 0.0,
+          "staged_growths": 0.0,
+          "p95_scan_ns": 14999910
+        },
+        "direct2": {
+          "open_ns": 82441.0,
+          "scan_ns": 14396753.0,
+          "peak_rss_kib": 4138.0,
+          "staged_capacity": 0.0,
+          "staged_growths": 0.0,
+          "p95_scan_ns": 15019830,
+          "ratio_vs_direct": {
+            "median": 1.0022157787152413,
+            "ci95": [
+              0.9967179674376836,
+              1.0057035511733514
+            ]
+          }
+        },
+        "stage": {
+          "open_ns": 82967.0,
+          "scan_ns": 14369082.5,
+          "peak_rss_kib": 4134.0,
+          "staged_capacity": 64.0,
+          "staged_growths": 4.0,
+          "p95_scan_ns": 15089632
+        },
+        "staged": {
+          "open_ns": 81274.5,
+          "scan_ns": 14992634.0,
+          "peak_rss_kib": 4078.0,
+          "staged_capacity": 64.0,
+          "staged_growths": 4.0,
+          "p95_scan_ns": 15340461,
+          "ratio_vs_direct": {
+            "median": 1.0446527547306617,
+            "ci95": [
+              1.040646784683378,
+              1.048067563082712
+            ]
+          }
+        }
+      },
+      "manifest": {
+        "environment.txt": "55485265536c8337ebd2e4a7bcf6b3da058395e00c73deae9fa59fece4077477",
+        "import.txt": "83c02ac2d48c863dab2ccf6870455aadfc2cec073b8db269b517c879d76aa6d9",
+        "input.sha256": "9973724c380a022bf9d58ef64033f22d2e411237c75128a8e043acd3a3e0152d",
+        "native-sizes.txt": "3744a04e9db1ece92e4ca71413b67aa1ef4de96a527698a3af63fdec342d845a",
+        "owned-parity.json": "263487f035c602dfe181b422ecb3b2aabfd16e04d6280cc3df60a902b34385e0",
+        "physical-parity.json": "4ddc04c80a383286c3c59a630eb272981ef2c31fd530da0d047d6e2b83eb850e",
+        "reference-revisions.txt": "765342d3c5fbc91b36919b0d77555ed3c2171340d2be6d18ea83fef3b241d954",
+        "replay-stages-binary.sha256": "c38134b95134fb79640a8a6536d0202ad873de0a0e72d0e15189e3203d50884f",
+        "replay-stages.json": "f717836bf45a87c58ee53e3571a3bc9a6dd51f31c3556e82d2b8e277ea8eb55e",
+        "scidvault-revision.txt": "500f57579f0fe7b3b3c1b44bea79a6abf5e1233364833d52a821085a7848cd01",
+        "source.sha256": "7c4d42059d35c24ebb7e45e253540b669412fb8188f08bc32f35d0854283954e"
+      }
+    },
+    "25000": {
+      "identities": {
+        "read": [
+          25000,
+          9883937
+        ],
+        "checked": [
+          25000,
+          9883937,
+          1648722,
+          1648722,
+          0,
+          "7dc4681aeb958010"
+        ],
+        "query": [
+          "c29027a1c14e53ff",
+          [
+            25000,
+            14219,
+            6102
+          ]
+        ]
+      },
+      "summary": {
+        "read": {
+          "open_ns": 1981618.0,
+          "scan_ns": 2221424.0,
+          "peak_rss_kib": 5870.0,
+          "staged_capacity": 0.0,
+          "staged_growths": 0.0,
+          "p95_scan_ns": 2297889
+        },
+        "checked": {
+          "open_ns": 1975939.5,
+          "scan_ns": 78568791.0,
+          "peak_rss_kib": 6760.0,
+          "staged_capacity": 0.0,
+          "staged_growths": 0.0,
+          "p95_scan_ns": 80106555
+        },
+        "direct": {
+          "open_ns": 1971467.5,
+          "scan_ns": 89436272.0,
+          "peak_rss_kib": 6740.0,
+          "staged_capacity": 0.0,
+          "staged_growths": 0.0,
+          "p95_scan_ns": 91705335
+        },
+        "direct2": {
+          "open_ns": 1971427.5,
+          "scan_ns": 89367025.0,
+          "peak_rss_kib": 6740.0,
+          "staged_capacity": 0.0,
+          "staged_growths": 0.0,
+          "p95_scan_ns": 90537818,
+          "ratio_vs_direct": {
+            "median": 0.9999443045413418,
+            "ci95": [
+              0.9966478686106907,
+              1.0017601063926833
+            ]
+          }
+        },
+        "stage": {
+          "open_ns": 1972899.0,
+          "scan_ns": 80323804.0,
+          "peak_rss_kib": 6740.0,
+          "staged_capacity": 512.0,
+          "staged_growths": 7.0,
+          "p95_scan_ns": 81338901
+        },
+        "staged": {
+          "open_ns": 1982434.0,
+          "scan_ns": 137552728.0,
+          "peak_rss_kib": 6740.0,
+          "staged_capacity": 512.0,
+          "staged_growths": 7.0,
+          "p95_scan_ns": 139219370,
+          "ratio_vs_direct": {
+            "median": 1.5374801177090371,
+            "ci95": [
+              1.5342295599775375,
+              1.543503740738285
+            ]
+          }
+        }
+      },
+      "manifest": {
+        "environment.txt": "a9b41962a1fbeb9667bc044d0ccfbd36768ec606ac3b270f99cdc8b6df701cfe",
+        "import.txt": "c9bff8071ee3a81fecc04f87b20aa2d35646d178a4c3a27d1a8e3353087a1ccf",
+        "input-projection.json": "f068a6d78f71f83d441ce1c657bb9d7bc6e0c553318400ddf1f56c26035b1c26",
+        "native-sizes.txt": "0c1e99f108e327cade731cd78b50f36a468006f43da8cce19cfbc711597ae234",
+        "owned-parity.json": "bb28042af0c0034919371b263b973ce329eac535c0a517feee482861c596fbcd",
+        "physical-parity.json": "b2bd153cf0ef81a2c8614a2614751a45c8c74f7e26fb54276c12649ff76140eb",
+        "reference-revisions.txt": "765342d3c5fbc91b36919b0d77555ed3c2171340d2be6d18ea83fef3b241d954",
+        "replay-stages-binary.sha256": "c38134b95134fb79640a8a6536d0202ad873de0a0e72d0e15189e3203d50884f",
+        "replay-stages.json": "6754f7e61459f5820709ba5c5d3b45fae395e730816b1b39e1bbe6586b8f04be",
+        "scidvault-revision.txt": "500f57579f0fe7b3b3c1b44bea79a6abf5e1233364833d52a821085a7848cd01",
+        "source.sha256": "428e898341f29bcb81a153627d62c95da1f3fedb8af96093c0743e9a1ed910dc"
+      }
+    }
+  }
+}
