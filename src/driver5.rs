@@ -824,8 +824,20 @@ impl Session5<'_> {
     // Intentionally omits the E15 one-entry memo so alternating and diverse
     // real-world date distributions gain the same direct-scan speedup without
     // branch-misprediction regressions. Deleted rows never evaluate date bits.
-    #[inline(never)]
     fn direct_date_count(&self, date: search::DateSelection) -> Result<u64> {
+        // Choose the native field once, not on every row. Both arms keep
+        // the same canonical date validation, missing and negation logic.
+        if date.is_event() {
+            self.direct_date_field_count::<true>(date)
+        } else {
+            self.direct_date_field_count::<false>(date)
+        }
+    }
+    #[inline(never)]
+    fn direct_date_field_count<const EVENT: bool>(
+        &self,
+        date: search::DateSelection,
+    ) -> Result<u64> {
         self.cancel.check()?;
         let mut total = 0u64;
         for i in 0..self.source.len() {
@@ -836,7 +848,7 @@ impl Session5<'_> {
             if row.flags() & 8 != 0 {
                 continue;
             }
-            total += u64::from(date.evaluate_packed(date.packed_date(row))?);
+            total += u64::from(date.evaluate_packed(row.packed_date::<EVENT>())?);
         }
         self.cancel.check()?;
         Ok(total)
@@ -2727,6 +2739,75 @@ mod tests {
             Ok(())
         })
         .unwrap();
+    }
+    #[test]
+    fn direct_date_field_counts_match_pages_including_invalid_dates() {
+        use chessdb::{
+            metadata::{DateRange, PartialDate},
+            query::{Expr, MetadataAtom, RecordAtom},
+        };
+        let (_temp, path) = Temp::fixture();
+        let original = fs::read(&path).unwrap();
+        let index = codec::si5::Index::parse(&original).unwrap();
+        let mut rows = Vec::new();
+        let pack = |y: u32, m: u32, d: u32| (y << 9) | (m << 5) | d;
+        for (i, (game, event, deleted)) in [
+            (pack(2000, 2, 29), pack(1999, 0, 0), false),
+            (0, pack(2020, 1, 1), false),
+            (pack(2001, 13, 1), pack(2020, 2, 30), true),
+            (pack(2010, 0, 0), 0, false),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let mut row = index.view(i % 3).unwrap().decode().encode().unwrap();
+            // Change only the two date fields, preserving rating bits.
+            for (offset, date) in [(20, game), (24, event)] {
+                let raw = u32::from_le_bytes(row[offset..offset + 4].try_into().unwrap());
+                row[offset..offset + 4].copy_from_slice(&((raw & !0xfffff) | date).to_le_bytes());
+            }
+            let flags = u32::from_le_bytes(row[28..32].try_into().unwrap());
+            row[28..32]
+                .copy_from_slice(&((flags & !8) | if deleted { 8 } else { 0 }).to_le_bytes());
+            rows.extend_from_slice(&row);
+        }
+        let verify = |bytes: &[u8]| {
+            fs::write(&path, bytes).unwrap();
+            let cancel = Cancel::default();
+            let db = open(&path, &cancel).unwrap();
+            db.read(&cancel, |s| {
+                for (from, to) in [
+                    (None, None),
+                    (Some(1999), Some(2005)),
+                    (Some(2020), Some(2020)),
+                ] {
+                    let date = |year| PartialDate {
+                        year,
+                        month: None,
+                        day: None,
+                    };
+                    let range = DateRange {
+                        from: from.map(date),
+                        to: to.map(date),
+                    };
+                    for atom in [MetadataAtom::Date(range), MetadataAtom::EventDate(range)] {
+                        let expr = Expr::atom(RecordAtom::Metadata(atom));
+                        for q in [Query::new(expr.clone()), Query::new(expr.negate())] {
+                            let expected = s
+                                .page(&q, &PageRequest::count_only(), Cancellation::default())
+                                .map(|p| p.exact_total.unwrap());
+                            assert_eq!(s.query_count(&q), expected, "{q:?}");
+                        }
+                    }
+                }
+                Ok(())
+            })
+            .unwrap();
+        };
+        verify(&rows);
+        // Undelete the invalid date row: errors must match the old path.
+        rows[2 * 56 + 28] &= !8;
+        verify(&rows);
     }
     #[test]
     fn direct_metadata_counts_match_ordered_pages() {
