@@ -1062,7 +1062,7 @@ impl OpeningStatistics for Session5<'_> {
 }
 impl Session5<'_> {
     #[inline(never)]
-    fn membership_opening_count(
+    fn membership_opening_count<const CONTINUATION_POLL: bool>(
         &self,
         target: &query::ExactPosition,
         mut selected: impl FnMut(codec::si5::RowView<'_>) -> Result<bool>,
@@ -1087,14 +1087,26 @@ impl Session5<'_> {
                 continue;
             }
             let body = reader.record_bytes(i).map_err(source_error)?;
-            let found = crate::opening::contains5(
-                body,
-                row.chess960(),
-                target,
-                &mut scratch,
-                cancel,
-                certified.is_some_and(|(bits, _)| bits.contains(i)),
-            )?;
+            let certified = certified.is_some_and(|(bits, _)| bits.contains(i));
+            let found = if CONTINUATION_POLL {
+                crate::opening::contains_with_continuation_poll5(
+                    body,
+                    row.chess960(),
+                    target,
+                    &mut scratch,
+                    cancel,
+                    certified,
+                )?
+            } else {
+                crate::opening::contains5(
+                    body,
+                    row.chess960(),
+                    target,
+                    &mut scratch,
+                    cancel,
+                    certified,
+                )?
+            };
             if found {
                 total = total.checked_add(1).ok_or(Error::ResourceLimit)?;
             }
@@ -1110,7 +1122,7 @@ impl OpeningCount for Session5<'_> {
         // name/metadata view; matching rows keep the existing checked replay.
         if let Some(date) = search::DateSelection::compile_validated(&selection)? {
             query::validate_capabilities(&selection, &search::MainlineCaps)?;
-            return self.membership_opening_count(target, |row| Ok(date.evaluate(row)?));
+            return self.membership_opening_count::<false>(target, |row| Ok(date.evaluate(row)?));
         }
         // A total does not consume the first continuation or ExplorerRow.
         // Only the unrestricted IDs selection uses this new lane; all other
@@ -1120,7 +1132,7 @@ impl OpeningCount for Session5<'_> {
         {
             self.cancel.check()?;
             crate::opening::Selection::new5(&selection)?;
-            return self.membership_opening_count(target, |row| Ok(row.flags() & 8 == 0));
+            return self.membership_opening_count::<true>(target, |row| Ok(row.flags() & 8 == 0));
         }
         let mut total = 0u64;
         self.visit_opening(&selection, target, 0, |_, _| {
