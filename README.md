@@ -83,7 +83,7 @@ The same million-game qualification verified normalized physical and owned reads
 
 [Final hosted evidence](https://github.com/forceply/scidvault/actions/runs/49174263127) · [Performance and limitations](docs/performance-0.2.md)
 
-Earlier independent SCID and other implementation comparisons are documented in the [benchmark history](docs/benchmarks/README.md). Comparisons with different materialization or validation scopes are diagnostics, not a competitive ranking.
+Earlier independent SCID and other implementation comparisons are documented in the [benchmark history](https://github.com/forceply/scidvault/blob/1a9c56a0a83e55e1c4927086676c5d547eaebb41/docs/benchmarks/README.md). Comparisons with different materialization or validation scopes are diagnostics, not a competitive ranking.
 
 ## Architecture
 

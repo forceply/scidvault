@@ -18,6 +18,7 @@ include = [
     "/docs/provenance.md",
     "/docs/provenance/**",
     "/docs/user-guide.md",
+    "/docs/performance-0.2.md",
     "/docs/benchmarks/upstream/plybyte/LICENSE",
     "/docs/benchmarks/upstream/plybyte/README.md",
     "/scripts/scid5/fixtures/geometry-48130628491/README.md",

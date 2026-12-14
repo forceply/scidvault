@@ -24,7 +24,7 @@ Earlier integration source 6062f17 versus final registry candidate 1a9c56a0, wit
 | Rich Elo count | 11.38 | 12.40 | +9.63% |
 | Rich date + opening count | 11.33 | 12.50 | +10.65% |
 
-The absolute differences are approximately 1–17 microseconds, not upper bounds for other datasets. Causes are not conclusively isolated; no statistical noise waiver is claimed. Independent review and explicit release disposition remain outstanding. Earlier [benchmark history](benchmarks/README.md) and [Phase 2 evidence](qualification/phase2/README.md) retain their own source identities and limitations. No universal competitor speed ranking or zero-regression claim.
+The absolute differences are approximately 1–17 microseconds, not upper bounds for other datasets. Causes are not conclusively isolated; no statistical noise waiver is claimed. Independent review and explicit release disposition remain outstanding. Earlier [benchmark history](https://github.com/forceply/scidvault/blob/1a9c56a0a83e55e1c4927086676c5d547eaebb41/docs/benchmarks/README.md) and [Phase 2 evidence](https://github.com/forceply/scidvault/blob/1a9c56a0a83e55e1c4927086676c5d547eaebb41/docs/qualification/phase2/README.md) retain their own source identities and limitations. No universal competitor speed ranking or zero-regression claim.
 
 ## Release qualification
 
