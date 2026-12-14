@@ -842,6 +842,25 @@ impl Session5<'_> {
         Ok(total)
     }
 }
+impl Session5<'_> {
+    // Count-only execution needs neither page keys nor page construction.
+    // Retain the same ordered row evaluation and per-row cancellation as
+    // ordered_page; the caller has already validated the query/boundary.
+    #[inline(never)]
+    fn direct_metadata_count(
+        &self,
+        mut selected: impl FnMut(codec::si5::RowView<'_>) -> Result<bool>,
+    ) -> Result<u64> {
+        let mut total = 0u64;
+        for i in 0..self.source.len() {
+            self.cancel.check()?;
+            let row = self.source.row(i).ok_or(Error::NotFound)?;
+            total += u64::from(selected(row)?);
+        }
+        self.cancel.check()?;
+        Ok(total)
+    }
+}
 impl SearchCount for Session5<'_> {
     fn query_count(&self, query: &Query) -> Result<u64> {
         let selection = query.clone().with_sort(Sort::Id);
@@ -863,6 +882,34 @@ impl SearchCount for Session5<'_> {
                 .ok_or_else(|| Error::Internal("SCID date count plan".into()))?;
             PageRequest::count_only().validated_boundary(self.snapshot, &selection, None)?;
             return self.direct_date_count(date);
+        }
+        if let Some(elo) = search::EloSelection::compile_validated(&selection) {
+            self.cancel.check()?;
+            query::validate_capabilities(&selection, &self.capabilities())?;
+            PageRequest::count_only().validated_boundary(self.snapshot, &selection, None)?;
+            return self.direct_metadata_count(|row| Ok(elo.evaluate(row)?));
+        }
+        if selection.projection() == query::Projection::Ids
+            && matches!(
+                expression,
+                query::Expr::Atom(query::RecordAtom::Metadata(query::MetadataAtom::Text {
+                    field: TextField::White
+                        | TextField::Black
+                        | TextField::Event
+                        | TextField::Site
+                        | TextField::Round,
+                    ..
+                }))
+            )
+        {
+            self.cancel.check()?;
+            query::validate_capabilities(&selection, &self.capabilities())?;
+            if let Some(mut names) = NameSelection::compile(&selection, self.source.names())? {
+                PageRequest::count_only().validated_boundary(self.snapshot, &selection, None)?;
+                return self.direct_metadata_count(|row| {
+                    names.matches(row, self.source.names(), self.source.encoding())
+                });
+            }
         }
         self.page(
             &selection,
@@ -2580,6 +2627,74 @@ mod tests {
             Ok(())
         })
         .unwrap();
+    }
+    #[test]
+    fn direct_metadata_counts_match_ordered_pages() {
+        use chessdb::{
+            metadata::{PlayerSide, RatingKind},
+            query::{Expr, MetadataAtom, RecordAtom},
+            text::TextMatch,
+        };
+        let (_temp, deleted) = Temp::fixture();
+        let geometry = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("scripts/scid5/fixtures/geometry-48130628491/geometry.si5");
+        for path in [geometry, deleted] {
+            let cancel = Cancel::default();
+            let db = open(&path, &cancel).unwrap();
+            db.read(&cancel, |s| {
+                let compare = |q: Query| {
+                    let expected = s
+                        .page(&q, &PageRequest::count_only(), Cancellation::default())
+                        .map(|p| p.exact_total.unwrap());
+                    assert_eq!(s.query_count(&q), expected, "{q:?}");
+                };
+                for (min, max) in [(None, None), (Some(0), Some(0)), (Some(1800), Some(2400))] {
+                    let atom = |side| {
+                        Expr::atom(RecordAtom::Metadata(MetadataAtom::Rating {
+                            side,
+                            kind: RatingKind::ELO,
+                            min,
+                            max,
+                        }))
+                    };
+                    compare(Query::new(atom(PlayerSide::White)));
+                    compare(Query::new(atom(PlayerSide::Black)));
+                    compare(Query::new(Expr::All(vec![
+                        atom(PlayerSide::White),
+                        atom(PlayerSide::Black),
+                    ])));
+                }
+                for field in [
+                    TextField::White,
+                    TextField::Black,
+                    TextField::Event,
+                    TextField::Site,
+                    TextField::Round,
+                ] {
+                    for mode in [TextMatch::Exact, TextMatch::Prefix, TextMatch::Contains] {
+                        for value in ["geometry", "?", "é", "a", ""] {
+                            let e = Expr::atom(RecordAtom::Metadata(MetadataAtom::Text {
+                                field,
+                                value: value.into(),
+                                mode,
+                            }));
+                            compare(Query::new(e.clone()));
+                            compare(Query::new(e.negate()));
+                        }
+                    }
+                }
+                cancel.cancel();
+                let q = Query::new(Expr::atom(RecordAtom::Metadata(MetadataAtom::Rating {
+                    side: PlayerSide::White,
+                    kind: RatingKind::ELO,
+                    min: Some(1),
+                    max: None,
+                })));
+                assert_eq!(s.query_count(&q), Err(Error::Cancelled));
+                Ok(())
+            })
+            .unwrap();
+        }
     }
     #[test]
     fn canonical_session_profiles_and_lifecycle() {
