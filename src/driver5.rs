@@ -863,6 +863,7 @@ impl Session5<'_> {
 }
 impl SearchCount for Session5<'_> {
     fn query_count(&self, query: &Query) -> Result<u64> {
+        use chessdb::metadata::TextField;
         let selection = query.clone().with_sort(Sort::Id);
         let expression = match selection.expression() {
             query::Expr::Not(inner) => inner.as_ref(),
