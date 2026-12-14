@@ -1,0 +1,54 @@
+name: Cleared ChessDB runtime dependency qualification
+on:
+  push:
+    branches: [research/chessdb-runtime-only]
+    paths: ['.github/workflows/chessdb-runtime-isolation.yml']
+permissions:
+  contents: read
+env:
+  CARGO_INCREMENTAL: 0
+  CARGO_BUILD_JOBS: 2
+jobs:
+  runtime-only:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 3346e7afbc1e7369ef2beaa5da2308627ffa0ab8
+          persist-credentials: false
+      - run: rustup toolchain install 1.97.1 --profile minimal --component clippy
+      - name: Verify dependency identities and custody
+        run: |
+          set -euo pipefail
+          mkdir evidence
+          git rev-parse HEAD > evidence/source.txt
+          sha256sum Cargo.lock docs/research/chessdb-isolation-20261214/runtime-export.json > evidence/sha256.txt
+          cargo +1.97.1 metadata --locked --format-version 1 > evidence/cargo-metadata.json
+          cargo +1.97.1 tree --locked -e all > evidence/cargo-tree.txt
+          python3 - <<'PY'
+          import hashlib,json,pathlib
+          d=json.load(open('evidence/cargo-metadata.json'))
+          root=pathlib.Path('research-deps/chessdb').resolve()
+          receipt=json.load(open('docs/research/chessdb-isolation-20261214/runtime-export.json'))
+          for name,expected in [('chessdb','0.4.0'),('chessdb-exec','0.4.0'),('chessdb-conformance','0.4.0'),('gigachess','0.5.1')]:
+              found=[p for p in d['packages'] if p['name']==name]
+              assert len(found)==1 and found[0]['version']==expected,found
+              p=found[0]
+              if name in ('chessdb','chessdb-exec'):
+                  assert p['source'] is None and pathlib.Path(p['manifest_path']).is_relative_to(root),p
+              else:
+                  assert p['source'].startswith('registry+'),p
+          for path,ident in receipt['files'].items():
+              expected=receipt['manifest_adjustment']['sha256'] if path=='Cargo.toml' else ident['sha256']
+              assert hashlib.sha256((root/path).read_bytes()).hexdigest()==expected,path
+          assert {p.relative_to(root).as_posix() for p in root.rglob('*') if p.is_file()}==set(receipt['files'])
+          PY
+      - run: cargo +1.97.1 clippy --locked --all-targets -- -D warnings
+      - run: cargo +1.97.1 test --locked
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: chessdb-runtime-only-receipt
+          path: evidence/
+          retention-days: 30
