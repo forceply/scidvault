@@ -139,7 +139,15 @@ fi
 
 if [[ "$mode" == moves2 ]]; then
     sha256sum "$root/target/release/examples/$bench" > evidence/moves2-binary.sha256
-    /usr/bin/time -v "$root/target/release/examples/$bench" "$db" "$samples" > evidence/moves2.json 2> evidence/moves2-resources.txt
+    if [[ -n "${SCID5_BASELINE_REVISION:-}" ]]; then
+        "$py" scripts/scale/paired_moves2.py --database "$db" \
+            --baseline "$work/A-target/release/examples/$bench" \
+            --baseline-control "$work/A2-target/release/examples/$bench" \
+            --candidate "$root/target/release/examples/$bench" \
+            --output evidence/moves2-paired.json --pairs "$samples"
+    else
+        /usr/bin/time -v "$root/target/release/examples/$bench" "$db" "$samples" > evidence/moves2.json 2> evidence/moves2-resources.txt
+    fi
     sha256sum -c "$work/before.sha256"
     exit 0
 fi
