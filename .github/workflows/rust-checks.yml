@@ -22,3 +22,40 @@ jobs:
       - run: cargo +1.97.1 fmt --all --check
       - run: cargo +1.97.1 clippy --locked --all-targets -- -D warnings
       - run: cargo +1.97.1 test --locked
+
+  release-archive:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install 1.97.1 --profile minimal
+      - name: Package against published registry dependencies
+        run: |
+          set -euo pipefail
+          cargo +1.97.1 package --locked
+          mkdir evidence
+          cp target/package/scidvault-0.2.0.crate evidence/
+          python3 - <<'PY'
+          import hashlib,json,pathlib,subprocess,tarfile,tomllib
+          p=pathlib.Path("evidence/scidvault-0.2.0.crate")
+          source=subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip()
+          expected={"gigachess":("0.5.1","22c969da2e614fc4d78290ac210ccd406aa9c7d739896bdca9e9d16819118c5c"),"chessdb":("0.4.0","414dad2a1bce899dd3c95665aa1a43255601736b22d05b665ea32795d511f119"),"chessdb-exec":("0.4.0","f5621c91bc37b9afe07a6db670b26c59b5fae70af28036591ce9cf7d5c356d3a"),"chessdb-conformance":("0.4.0","4f18927bac090b9e799236d9689ad2971c7871d55e55cf2ab738d54f5c44d5f0")}
+          with tarfile.open(p) as t:
+              prefix="scidvault-0.2.0/"
+              info=json.load(t.extractfile(prefix+".cargo_vcs_info.json"))
+              assert info["git"]["sha1"]==source and not info["git"].get("dirty")
+              lock=tomllib.loads(t.extractfile(prefix+"Cargo.lock").read().decode())
+              for name,(v,h) in expected.items():
+                  rows=[r for r in lock["package"] if r["name"]==name]
+                  assert len(rows)==1 and rows[0]["version"]==v and rows[0]["checksum"]==h and rows[0]["source"].startswith("registry+")
+              assert prefix+"docs/performance-0.2.md" in t.getnames()
+              hashes={m.name:hashlib.sha256(t.extractfile(m).read()).hexdigest() for m in t.getmembers() if m.isfile()}
+          pathlib.Path("evidence/receipt.json").write_text(json.dumps({"source":source,"sha256":hashlib.sha256(p.read_bytes()).hexdigest(),"size":p.stat().st_size,"dependencies":expected,"members":hashes,"passed":True},indent=2)+"\n")
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: live-registry-release-archive
+          path: evidence/
