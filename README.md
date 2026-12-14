@@ -17,7 +17,7 @@ Read classic SCID v3/v4 and modern SCID v5 databases directly, without convertin
 
 ## Version 0.2.0
 
-The first coordinated package release is **0.2.0**, using [ChessDB 0.4.0](https://crates.io/crates/chessdb), [ChessDB Exec 0.4.0](https://crates.io/crates/chessdb-exec) and [GigaChess 0.5.1](https://crates.io/crates/gigachess). The implemented driver has passed the [19-job exact-source registry qualification](https://github.com/forceply/scidvault/actions/runs/49174263127), including six operating system/architecture combinations and Rust 1.88. Publication is pending final release disposition; see [releases](https://github.com/forceply/scidvault/releases).
+The first coordinated package release is **0.2.0**, using [ChessDB 0.4.0](https://crates.io/crates/chessdb), [ChessDB Exec 0.4.0](https://crates.io/crates/chessdb-exec) and [GigaChess 0.5.1](https://crates.io/crates/gigachess). The implemented driver has passed the [19-job exact-source registry qualification](https://github.com/forceply/scidvault/actions/runs/49174263127), including six operating system/architecture combinations and Rust 1.88. See [crates.io](https://crates.io/crates/scidvault) for registry availability and [GitHub Releases](https://github.com/forceply/scidvault/releases) for release notes.
 
 ## Supported formats and operations
 
@@ -35,15 +35,15 @@ Keep all companion files together. Access is read-only; creating a new SI4 famil
 
 ## Get started
 
-Requires Rust 1.88+. For the qualified source before registry publication:
+Requires Rust 1.88+. Install version 0.2.0 once available on crates.io:
 
 ```toml
 [dependencies]
-scidvault = { git = "https://github.com/forceply/scidvault", rev = "1a9c56a0a83e55e1c4927086676c5d547eaebb41" }
+scidvault = "0.2.0"
 chessdb = "=0.4.0"
 ```
 
-After publication, replace the Git dependency with `scidvault = "0.2.0"`.
+
 
 Open and count games directly:
 
@@ -94,7 +94,32 @@ On the completed rich SI5 corpus (1,000 annotation-heavy games), the final produ
 | Open + full tree projection | 56.69 ms | **29.00 ms** |
 | Open + fast mainline projection | 15.47 ms | **1.69 ms** |
 
-ScidVault's peak process RSS was approximately 2.3–4.4 MiB, compared with 5.1–12.2 MiB for official SCID. The optimized mainline paths have different validation scopes. The remaining larger SI5 and legacy/Rust comparator results are not yet complete. [Comparative SI5 workflow](https://github.com/forceply/scidvault/actions/runs/49191343159) · [Legacy comparative workflow](https://github.com/forceply/scidvault/actions/runs/49191346140).
+ScidVault's peak process RSS was approximately 2.2–4.3 MiB, compared with 5.1–12.2 MiB for official SCID. The optimized mainline paths have different validation scopes.  [Comparative SI5 workflow](https://github.com/forceply/scidvault/actions/runs/49191343159) · [Legacy comparative workflow](https://github.com/forceply/scidvault/actions/runs/49191346140).
+
+### Independent native reader comparisons
+
+**SI4, 25,000 games:** median mainline scan latency (seven samples), with identical ordered mainline digests:
+
+| Implementation | Open | Scan |
+|---|---:|---:|
+| ScidVault | 3.27 ms | **75.45 ms** |
+| scidtopgn | 11.40 ms | 708.80 ms |
+| chess-scid-rw | 5.92 ms | 20,768.81 ms |
+
+ScidVault's scan was 9.4× and 275× faster than the respective measured adapters. Their internal materialization and validation scopes differ; this is not full logical-record equivalence.
+
+**SI5, 1,000 ordinary games:** median open + mainline projection latency (30 samples, matching output digests):
+
+| Implementation | Open + scan |
+|---|---:|
+| Official SCID (C++) | 5.80 ms |
+| ScidVault | 16.12 ms |
+| libscid (C API) | 19.49 ms |
+| QtScid (C++) | 27.44 ms |
+| JfxChess (Java) | 399.31 ms |
+| chess-scid-rw (Rust) | 985.41 ms |
+
+ScidVault also opened and scanned native headers in 0.665 ms versus official SCID's 1.308 ms and QtScid's 1.425 ms. See [detailed performance results](docs/performance-0.2.md) for operation boundaries and the remaining optional diagnostics.
 
 Earlier independent SCID and other implementation comparisons are documented in the [benchmark history](https://github.com/forceply/scidvault/blob/1a9c56a0a83e55e1c4927086676c5d547eaebb41/docs/benchmarks/README.md). Comparisons with different materialization or validation scopes are diagnostics, not a competitive ranking.
 
