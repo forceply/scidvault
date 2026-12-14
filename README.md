@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="./assets/logo.png" width="220" alt="ScidVault logo — archival chess folders and a metallic vault" />
+</p>
+
 # ScidVault
 
 **Native SCID chess database driver for Rust.**
