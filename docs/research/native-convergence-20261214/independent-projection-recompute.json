@@ -1,0 +1,822 @@
+{
+  "run": 49371961960,
+  "method": "raw sanitized projection rows; per-arm median and nearest-rank p95; descriptive median of within-round medians, no inferential CI because only five round clusters; no comparator code accessed",
+  "cells": [
+    {
+      "file": "scid5-native-baseline-25000-cpp/fast-mainline.json",
+      "sha256": "f43c50d891c6396496fc5c96e21e22e2263afd8481d86cde55fd8621945e00f1",
+      "scope": "fast-mainline",
+      "cache": "fresh processes; warmed filesystem; includes runtime initialization within open; excludes process launch",
+      "rounds": 5,
+      "counts": {
+        "official": 30,
+        "A": 30,
+        "A2": 30
+      },
+      "metrics": {
+        "open_ns": {
+          "A": {
+            "median": 2156193.5,
+            "p95": 2240634
+          },
+          "A2": {
+            "median": 2156503.0,
+            "p95": 2268692
+          },
+          "official": {
+            "median": 17491594.0,
+            "p95": 18553474
+          },
+          "round_A_over_official": [
+            0.11934148100663623,
+            0.12242887945834476,
+            0.1182702595445946,
+            0.12302595361462272,
+            0.1259166334384289
+          ],
+          "median_round_ratio": 0.12242887945834476
+        },
+        "scan_ns": {
+          "A": {
+            "median": 144118767.5,
+            "p95": 146027577
+          },
+          "A2": {
+            "median": 144349361.0,
+            "p95": 147837884
+          },
+          "official": {
+            "median": 43613321.0,
+            "p95": 44477783
+          },
+          "round_A_over_official": [
+            3.288036563000036,
+            3.300928331471188,
+            3.3255897136200243,
+            3.3003061930182143,
+            3.299973084717793
+          ],
+          "median_round_ratio": 3.3003061930182143
+        },
+        "total_ns": {
+          "A": {
+            "median": 146236746.5,
+            "p95": 148199024
+          },
+          "A2": {
+            "median": 146517231.0,
+            "p95": 150010691
+          },
+          "official": {
+            "median": 61106139.5,
+            "p95": 63397794
+          },
+          "round_A_over_official": [
+            2.384906826761631,
+            2.3855739626108328,
+            2.4057221287000723,
+            2.382888563876157,
+            2.4073501311892214
+          ],
+          "median_round_ratio": 2.3855739626108328
+        },
+        "peak_rss_kib": {
+          "A": {
+            "median": 6812.0,
+            "p95": 6880
+          },
+          "A2": {
+            "median": 6804.0,
+            "p95": 6872
+          },
+          "official": {
+            "median": 19366.0,
+            "p95": 19448
+          },
+          "round_A_over_official": [
+            0.35219995868622184,
+            0.35113718225789853,
+            0.35250981202230947,
+            0.3521811039900765,
+            0.3506091265744373
+          ],
+          "median_round_ratio": 0.3521811039900765
+        }
+      }
+    },
+    {
+      "file": "scid5-native-baseline-25000-cpp/header.json",
+      "sha256": "0e92c35282bfe2378ab312d2dd5c1b29e2feb9510b83cabd576f1b5e9d6f8c82",
+      "scope": "header",
+      "cache": "fresh processes; warmed filesystem; includes runtime initialization within open; excludes process launch",
+      "rounds": 5,
+      "counts": {
+        "official": 30,
+        "A": 30,
+        "A2": 30
+      },
+      "metrics": {
+        "open_ns": {
+          "A": {
+            "median": 1854926.5,
+            "p95": 2077750
+          },
+          "A2": {
+            "median": 1816921.0,
+            "p95": 2050805
+          },
+          "official": {
+            "median": 17229777.0,
+            "p95": 17704430
+          },
+          "round_A_over_official": [
+            0.1008922314415373,
+            0.10982021010130873,
+            0.10711522978716048,
+            0.11177554418101222,
+            0.11137637960455614
+          ],
+          "median_round_ratio": 0.10982021010130873
+        },
+        "scan_ns": {
+          "A": {
+            "median": 12859552.5,
+            "p95": 12955198
+          },
+          "A2": {
+            "median": 12869282.0,
+            "p95": 12932700
+          },
+          "official": {
+            "median": 10573445.0,
+            "p95": 10632994
+          },
+          "round_A_over_official": [
+            1.2109909937504049,
+            1.2217345180117714,
+            1.2066689303169331,
+            1.218391713397389,
+            1.2303918313907913
+          ],
+          "median_round_ratio": 1.218391713397389
+        },
+        "total_ns": {
+          "A": {
+            "median": 14687173.0,
+            "p95": 15008736
+          },
+          "A2": {
+            "median": 14694138.5,
+            "p95": 14973656
+          },
+          "official": {
+            "median": 27724639.0,
+            "p95": 28240855
+          },
+          "round_A_over_official": [
+            0.5235950524431061,
+            0.5310677299999568,
+            0.5294701155338557,
+            0.5334527453824931,
+            0.5315221281342115
+          ],
+          "median_round_ratio": 0.5310677299999568
+        },
+        "peak_rss_kib": {
+          "A": {
+            "median": 4812.0,
+            "p95": 4892
+          },
+          "A2": {
+            "median": 4818.0,
+            "p95": 4892
+          },
+          "official": {
+            "median": 9716.0,
+            "p95": 9768
+          },
+          "round_A_over_official": [
+            0.49548254620123205,
+            0.4948559670781893,
+            0.49494741183749225,
+            0.4987557030277893,
+            0.49362402303578773
+          ],
+          "median_round_ratio": 0.49494741183749225
+        }
+      }
+    },
+    {
+      "file": "scid5-native-baseline-25000-cpp/mainline.json",
+      "sha256": "e9f81e90138c5f2ef99edfe9d985eed566144809114203efe055da77e58a8eb8",
+      "scope": "mainline",
+      "cache": "fresh processes; warmed filesystem; includes runtime initialization within open; excludes process launch",
+      "rounds": 5,
+      "counts": {
+        "official": 30,
+        "A": 30,
+        "A2": 30
+      },
+      "metrics": {
+        "open_ns": {
+          "A": {
+            "median": 2180955.0,
+            "p95": 2263644
+          },
+          "A2": {
+            "median": 2171583.0,
+            "p95": 2233471
+          },
+          "official": {
+            "median": 17521930.5,
+            "p95": 18005937
+          },
+          "round_A_over_official": [
+            0.12339402127610626,
+            0.1237441262085516,
+            0.12839115842003243,
+            0.12455477089551402,
+            0.12585112920895763
+          ],
+          "median_round_ratio": 0.12455477089551402
+        },
+        "scan_ns": {
+          "A": {
+            "median": 375916501.0,
+            "p95": 382264862
+          },
+          "A2": {
+            "median": 376380786.0,
+            "p95": 382751587
+          },
+          "official": {
+            "median": 106299465.0,
+            "p95": 107726395
+          },
+          "round_A_over_official": [
+            3.519293300453776,
+            3.5768469536609304,
+            3.508251083448945,
+            3.5311488248617486,
+            3.519127136134151
+          ],
+          "median_round_ratio": 3.519293300453776
+        },
+        "total_ns": {
+          "A": {
+            "median": 378106449.5,
+            "p95": 384470596
+          },
+          "A2": {
+            "median": 378508880.0,
+            "p95": 384931957
+          },
+          "official": {
+            "median": 124025970.0,
+            "p95": 126125342
+          },
+          "round_A_over_official": [
+            3.042035077977886,
+            3.0877844351322827,
+            3.0453705784779816,
+            3.046029840367859,
+            3.029957171563899
+          ],
+          "median_round_ratio": 3.0453705784779816
+        },
+        "peak_rss_kib": {
+          "A": {
+            "median": 6814.0,
+            "p95": 6880
+          },
+          "A2": {
+            "median": 6814.0,
+            "p95": 6880
+          },
+          "official": {
+            "median": 19354.0,
+            "p95": 19408
+          },
+          "round_A_over_official": [
+            0.3515245478036176,
+            0.353537443111295,
+            0.3516335814722911,
+            0.3515608848459789,
+            0.3527223886765162
+          ],
+          "median_round_ratio": 0.3516335814722911
+        }
+      }
+    },
+    {
+      "file": "scid5-native-baseline-25000-cpp/tree.json",
+      "sha256": "eb0a11e53400ce8ba74994cd85b4f2af2aa043346757126befa6edaad2312cec",
+      "scope": "tree",
+      "cache": "fresh processes; warmed filesystem; includes runtime initialization within open; excludes process launch",
+      "rounds": 5,
+      "counts": {
+        "official": 30,
+        "A": 30,
+        "A2": 30
+      },
+      "metrics": {
+        "open_ns": {
+          "A": {
+            "median": 2185128.5,
+            "p95": 2246087
+          },
+          "A2": {
+            "median": 2201677.5,
+            "p95": 2314302
+          },
+          "official": {
+            "median": 17426225.0,
+            "p95": 17849719
+          },
+          "round_A_over_official": [
+            0.12444383519296977,
+            0.12456473602907873,
+            0.12474633403334474,
+            0.12512843222260192,
+            0.125208110645759
+          ],
+          "median_round_ratio": 0.12474633403334474
+        },
+        "scan_ns": {
+          "A": {
+            "median": 387330124.0,
+            "p95": 391935629
+          },
+          "A2": {
+            "median": 388124166.5,
+            "p95": 394318973
+          },
+          "official": {
+            "median": 115235177.0,
+            "p95": 123169422
+          },
+          "round_A_over_official": [
+            3.382316289100655,
+            3.37174977588042,
+            3.378637252558605,
+            3.360362806852845,
+            3.3394643937402564
+          ],
+          "median_round_ratio": 3.37174977588042
+        },
+        "total_ns": {
+          "A": {
+            "median": 389553130.0,
+            "p95": 394146461
+          },
+          "A2": {
+            "median": 390364575.5,
+            "p95": 396557565
+          },
+          "official": {
+            "median": 132779896.5,
+            "p95": 141326703
+          },
+          "round_A_over_official": [
+            2.9513595060660553,
+            2.942123355918636,
+            2.9510905426428424,
+            2.938749481981366,
+            2.9229695906673063
+          ],
+          "median_round_ratio": 2.942123355918636
+        },
+        "peak_rss_kib": {
+          "A": {
+            "median": 6832.0,
+            "p95": 6876
+          },
+          "A2": {
+            "median": 6836.0,
+            "p95": 6880
+          },
+          "official": {
+            "median": 19392.0,
+            "p95": 19448
+          },
+          "round_A_over_official": [
+            0.35118434603501547,
+            0.3520603118868119,
+            0.3529897758959,
+            0.35260115606936415,
+            0.35280783101494073
+          ],
+          "median_round_ratio": 0.35260115606936415
+        }
+      }
+    },
+    {
+      "file": "scid5-native-baseline-rich-cpp/fast-mainline.json",
+      "sha256": "39c067d410590db9fe19e57130ebe3b193dfb1dea3cabe17fc18ff84dfc20929",
+      "scope": "fast-mainline",
+      "cache": "fresh processes; warmed filesystem; includes runtime initialization within open; excludes process launch",
+      "rounds": 5,
+      "counts": {
+        "official": 30,
+        "A": 30,
+        "A2": 30
+      },
+      "metrics": {
+        "open_ns": {
+          "A": {
+            "median": 78373.5,
+            "p95": 98820
+          },
+          "A2": {
+            "median": 77482.0,
+            "p95": 86130
+          },
+          "official": {
+            "median": 339503.5,
+            "p95": 365022
+          },
+          "round_A_over_official": [
+            0.23317799662259195,
+            0.22486114057444032,
+            0.22998037895407517,
+            0.2277798206658558,
+            0.2472935400347024
+          ],
+          "median_round_ratio": 0.22998037895407517
+        },
+        "scan_ns": {
+          "A": {
+            "median": 16234009.5,
+            "p95": 16667017
+          },
+          "A2": {
+            "median": 16102345.5,
+            "p95": 16666180
+          },
+          "official": {
+            "median": 1616631.0,
+            "p95": 1723457
+          },
+          "round_A_over_official": [
+            9.934234754095167,
+            10.082395836530214,
+            10.075560237293471,
+            9.708847271543569,
+            10.305725702367948
+          ],
+          "median_round_ratio": 10.075560237293471
+        },
+        "total_ns": {
+          "A": {
+            "median": 16324457.0,
+            "p95": 16743082
+          },
+          "A2": {
+            "median": 16183343.0,
+            "p95": 16745901
+          },
+          "official": {
+            "median": 1956741.0,
+            "p95": 2088290
+          },
+          "round_A_over_official": [
+            8.258840387213704,
+            8.359502769571398,
+            8.332152172073235,
+            8.087742210600226,
+            8.568384559975916
+          ],
+          "median_round_ratio": 8.332152172073235
+        },
+        "peak_rss_kib": {
+          "A": {
+            "median": 4218.0,
+            "p95": 4272
+          },
+          "A2": {
+            "median": 4206.0,
+            "p95": 4308
+          },
+          "official": {
+            "median": 12450.0,
+            "p95": 12564
+          },
+          "round_A_over_official": [
+            0.34133845661223183,
+            0.3392914653784219,
+            0.33923683786829817,
+            0.33733781835655935,
+            0.3383132530120482
+          ],
+          "median_round_ratio": 0.33923683786829817
+        }
+      }
+    },
+    {
+      "file": "scid5-native-baseline-rich-cpp/header.json",
+      "sha256": "9936fb5dd80c661b92570d748928fd9716f1b7910b4f52ba74ff58e85e21574b",
+      "scope": "header",
+      "cache": "fresh processes; warmed filesystem; includes runtime initialization within open; excludes process launch",
+      "rounds": 5,
+      "counts": {
+        "official": 30,
+        "A": 30,
+        "A2": 30
+      },
+      "metrics": {
+        "open_ns": {
+          "A": {
+            "median": 77191.5,
+            "p95": 92039
+          },
+          "A2": {
+            "median": 75474.5,
+            "p95": 92300
+          },
+          "official": {
+            "median": 333619.5,
+            "p95": 371849
+          },
+          "round_A_over_official": [
+            0.2150161249411168,
+            0.2405745225801474,
+            0.23170185498068746,
+            0.22881583034392872,
+            0.24254081087031737
+          ],
+          "median_round_ratio": 0.23170185498068746
+        },
+        "scan_ns": {
+          "A": {
+            "median": 359279.0,
+            "p95": 387766
+          },
+          "A2": {
+            "median": 356549.5,
+            "p95": 379374
+          },
+          "official": {
+            "median": 288597.0,
+            "p95": 319384
+          },
+          "round_A_over_official": [
+            1.2257480373857788,
+            1.2607153530230453,
+            1.2216133999841525,
+            1.2417890073386582,
+            1.2723581203756125
+          ],
+          "median_round_ratio": 1.2417890073386582
+        },
+        "total_ns": {
+          "A": {
+            "median": 437296.5,
+            "p95": 465094
+          },
+          "A2": {
+            "median": 431933.0,
+            "p95": 456812
+          },
+          "official": {
+            "median": 623023.5,
+            "p95": 670711
+          },
+          "round_A_over_official": [
+            0.6883782023863484,
+            0.704286586676454,
+            0.6999159652443124,
+            0.704563860272661,
+            0.7194170394343551
+          ],
+          "median_round_ratio": 0.704286586676454
+        },
+        "peak_rss_kib": {
+          "A": {
+            "median": 2382.0,
+            "p95": 2416
+          },
+          "A2": {
+            "median": 2382.0,
+            "p95": 2412
+          },
+          "official": {
+            "median": 5206.0,
+            "p95": 5288
+          },
+          "round_A_over_official": [
+            0.4543000385653683,
+            0.4587014982712255,
+            0.4576790501723478,
+            0.44482758620689655,
+            0.448727833461835
+          ],
+          "median_round_ratio": 0.4543000385653683
+        }
+      }
+    },
+    {
+      "file": "scid5-native-baseline-rich-cpp/mainline.json",
+      "sha256": "b4a455f42fb6ffda3e07f2c11e45ca545caa200b6c7616739894b582cc87e61e",
+      "scope": "mainline",
+      "cache": "fresh processes; warmed filesystem; includes runtime initialization within open; excludes process launch",
+      "rounds": 5,
+      "counts": {
+        "official": 30,
+        "A": 30,
+        "A2": 30
+      },
+      "metrics": {
+        "open_ns": {
+          "A": {
+            "median": 82920.5,
+            "p95": 95594
+          },
+          "A2": {
+            "median": 82990.5,
+            "p95": 103847
+          },
+          "official": {
+            "median": 351697.0,
+            "p95": 378122
+          },
+          "round_A_over_official": [
+            0.2412878669703304,
+            0.23691783679566208,
+            0.2315468675046938,
+            0.2311277811163838,
+            0.23070145046559476
+          ],
+          "median_round_ratio": 0.2315468675046938
+        },
+        "scan_ns": {
+          "A": {
+            "median": 42296135.0,
+            "p95": 43928097
+          },
+          "A2": {
+            "median": 42566000.0,
+            "p95": 44850530
+          },
+          "official": {
+            "median": 20350002.5,
+            "p95": 21034300
+          },
+          "round_A_over_official": [
+            2.1002191703196256,
+            2.0756436882074523,
+            2.066706289403949,
+            2.09483172204895,
+            2.066421082119267
+          ],
+          "median_round_ratio": 2.0756436882074523
+        },
+        "total_ns": {
+          "A": {
+            "median": 42376261.0,
+            "p95": 44016691
+          },
+          "A2": {
+            "median": 42649170.5,
+            "p95": 44932955
+          },
+          "official": {
+            "median": 20700553.0,
+            "p95": 21397029
+          },
+          "round_A_over_official": [
+            2.0682418128515065,
+            2.0441154063748144,
+            2.0346218749945013,
+            2.06295253418669,
+            2.034758510343514
+          ],
+          "median_round_ratio": 2.0441154063748144
+        },
+        "peak_rss_kib": {
+          "A": {
+            "median": 4382.0,
+            "p95": 4448
+          },
+          "A2": {
+            "median": 4392.0,
+            "p95": 4440
+          },
+          "official": {
+            "median": 12430.0,
+            "p95": 12552
+          },
+          "round_A_over_official": [
+            0.3559865363038949,
+            0.35293170103092786,
+            0.3494477349127581,
+            0.3520900321543408,
+            0.35280862707226784
+          ],
+          "median_round_ratio": 0.35280862707226784
+        }
+      }
+    },
+    {
+      "file": "scid5-native-baseline-rich-cpp/tree.json",
+      "sha256": "dc7e91855f6f6ab155819e6a518c809e4c7bbc94f6d23f45f8bdde39a36baa03",
+      "scope": "tree",
+      "cache": "fresh processes; warmed filesystem; includes runtime initialization within open; excludes process launch",
+      "rounds": 5,
+      "counts": {
+        "official": 30,
+        "A": 30,
+        "A2": 30
+      },
+      "metrics": {
+        "open_ns": {
+          "A": {
+            "median": 81548.5,
+            "p95": 91268
+          },
+          "A2": {
+            "median": 80737.0,
+            "p95": 88033
+          },
+          "official": {
+            "median": 345548.0,
+            "p95": 372674
+          },
+          "round_A_over_official": [
+            0.2348248120835468,
+            0.22837859918585404,
+            0.23016105164113596,
+            0.2344395731278616,
+            0.2534147176886282
+          ],
+          "median_round_ratio": 0.2344395731278616
+        },
+        "scan_ns": {
+          "A": {
+            "median": 57301298.5,
+            "p95": 60315639
+          },
+          "A2": {
+            "median": 57166740.5,
+            "p95": 63629483
+          },
+          "official": {
+            "median": 28756021.5,
+            "p95": 31606611
+          },
+          "round_A_over_official": [
+            1.9955967038005409,
+            1.937116182914008,
+            2.0009295031808896,
+            1.9862607868214484,
+            1.9575461324279702
+          ],
+          "median_round_ratio": 1.9862607868214484
+        },
+        "total_ns": {
+          "A": {
+            "median": 57381845.5,
+            "p95": 60399606
+          },
+          "A2": {
+            "median": 57248484.0,
+            "p95": 63709014
+          },
+          "official": {
+            "median": 29092095.5,
+            "p95": 31951323
+          },
+          "round_A_over_official": [
+            1.9748139790185375,
+            1.9165141966288541,
+            1.9800118158821909,
+            1.9661877701928485,
+            1.9378701789018355
+          ],
+          "median_round_ratio": 1.9661877701928485
+        },
+        "peak_rss_kib": {
+          "A": {
+            "median": 4392.0,
+            "p95": 4448
+          },
+          "A2": {
+            "median": 4384.0,
+            "p95": 4448
+          },
+          "official": {
+            "median": 12456.0,
+            "p95": 12564
+          },
+          "round_A_over_official": [
+            0.3519858498150828,
+            0.3548490687219011,
+            0.3529787573869989,
+            0.35179833012202955,
+            0.35265778063272846
+          ],
+          "median_round_ratio": 0.35265778063272846
+        }
+      }
+    }
+  ]
+}
