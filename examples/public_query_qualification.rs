@@ -1,4 +1,5 @@
 //! Public exported API only. One workload per process; independent membership audit.
+use chessdb::query::QueryPages;
 use chessdb::{
     MoveNumbering,
     material::{Count, MaterialCondition, SideMaterial},
