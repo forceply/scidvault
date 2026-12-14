@@ -1,0 +1,46 @@
+{
+  "run": 49400016882,
+  "workflow": "940a29878d057c332c99522af86575757bb64a14",
+  "arms": {
+    "A": {
+      "revision": "689aedfc2c05d72fe569c0195e309b586d9c8fd4",
+      "artifact": 16812718077,
+      "test_source_sha256": "8ba1441e2082baddeb11c5f223048943d7bec60cc390708d27b6e63fe4470883",
+      "manifest": {
+        "golden-sha256.txt": "42569a768013cd0b690a18490c40e59b01dffb1ce3ab9ae74714ddc2b94e03f8",
+        "golden.log": "68f13bb71cab0170f3e409c9cf25a8212010da173885441c2c954ef0a108284b",
+        "source.txt": "72ffb92edb83df61495b7208675f9ff4aa15b33c4992a4777473e39e3cbf7315"
+      }
+    },
+    "B": {
+      "revision": "3346e7afbc1e7369ef2beaa5da2308627ffa0ab8",
+      "artifact": 16810649654,
+      "test_source_sha256": "8ba1441e2082baddeb11c5f223048943d7bec60cc390708d27b6e63fe4470883",
+      "manifest": {
+        "golden-sha256.txt": "42569a768013cd0b690a18490c40e59b01dffb1ce3ab9ae74714ddc2b94e03f8",
+        "golden.log": "95bb113455922845127c209ff35b38d1f3a9b634267f2fcb8925d6379a9733b3",
+        "source.txt": "246b22fff7eca830d5900c37f73a224de62a53b51288bd73e631fc5b4f152209"
+      }
+    },
+    "R": {
+      "revision": "60d933c213d32ebaeffce1fe021cba44fdc03821",
+      "artifact": 16812173732,
+      "test_source_sha256": "8ba1441e2082baddeb11c5f223048943d7bec60cc390708d27b6e63fe4470883",
+      "manifest": {
+        "golden-sha256.txt": "42569a768013cd0b690a18490c40e59b01dffb1ce3ab9ae74714ddc2b94e03f8",
+        "golden.log": "d07414e4096a78c884dd06305ed18ec47dc148c0d93ee9d5650ed360b503c16f",
+        "source.txt": "c97c0bf004112073952b8930752296c4116ae8ea118825cef1fbdf151fa11530"
+      }
+    },
+    "native": {
+      "revision": "8ca6d9f38fe402e15467945db319c7e6095d5059",
+      "artifact": 16812973166,
+      "test_source_sha256": "8ba1441e2082baddeb11c5f223048943d7bec60cc390708d27b6e63fe4470883",
+      "manifest": {
+        "golden-sha256.txt": "42569a768013cd0b690a18490c40e59b01dffb1ce3ab9ae74714ddc2b94e03f8",
+        "golden.log": "b94025d77ed715b0b2c1329d692f09809b6fdc3135e3db4bdba344ed53d0f388",
+        "source.txt": "188a56468f63b8a694990acd2bd71a594bb0091702cd19546c50a15e1540ccd4"
+      }
+    }
+  }
+}
