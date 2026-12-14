@@ -149,34 +149,65 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             println!("COUNT\t{count}");
             Ok(())
         })?;
+        let stopped = Cancel::default();
+        stopped.cancel();
+        assert_eq!(
+            db.read(&stopped, |s| {
+                if opening {
+                    s.opening_count(&q, &e4)
+                } else {
+                    s.query_count(&q)
+                }
+            }),
+            Err(Error::Cancelled)
+        );
         return Ok(());
     }
     assert_eq!(mode, "time");
-    let run = || -> Result<String, Error> {
+    // Keep witness formatting and equality checks outside the timed API call.
+    #[derive(PartialEq, Eq)]
+    enum Output {
+        Count(u64),
+        Statistics(
+            u64,
+            std::collections::BTreeMap<Option<u16>, chessdb::query::ExplorerStats>,
+        ),
+        Rows(Vec<chessdb::query::ExplorerRow>),
+    }
+    impl Output {
+        fn signature(&self) -> String {
+            match self {
+                Self::Count(n) => n.to_string(),
+                Self::Statistics(n, stats) => format!("{n}|{stats:?}"),
+                Self::Rows(rows) => format!("{rows:?}"),
+            }
+        }
+    }
+    let run = || -> Result<Output, Error> {
         db.read(&cancel, |s| {
             Ok(match name.as_str() {
                 "opening-stats" => {
                     let r = s.opening_statistics(&q, &e4)?;
-                    format!("{}|{:?}", r.total, r.continuations)
+                    Output::Statistics(r.total, r.continuations)
                 }
-                "opening-first" => format!(
-                    "{:?}",
-                    s.opening_rows(&q, &e4, &PageRequest::new(25)?)?.rows
-                ),
-                _ if opening => s.opening_count(&q, &e4)?.to_string(),
-                _ => s.query_count(&q)?.to_string(),
+                "opening-first" => {
+                    Output::Rows(s.opening_rows(&q, &e4, &PageRequest::new(25)?)?.rows)
+                }
+                _ if opening => Output::Count(s.opening_count(&q, &e4)?),
+                _ => Output::Count(s.query_count(&q)?),
             })
         })
     };
     let t = Instant::now();
     let first = black_box(run()?);
     let first_ns = t.elapsed().as_nanos();
+    let signature = first.signature();
     for _ in 0..3 {
         let t = Instant::now();
         let value = black_box(run()?);
         let ns = t.elapsed().as_nanos();
-        assert_eq!(first, value);
-        println!("{open_ns}\t{first_ns}\t{ns}\t{value}");
+        assert!(first == value);
+        println!("{open_ns}\t{first_ns}\t{ns}\t{signature}");
     }
     Ok(())
 }

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Independent processes per timed workload, complete output audit outside timing."""
-import argparse, hashlib, itertools, json, pathlib, random, statistics, subprocess
+import argparse, hashlib, itertools, json, pathlib, random, statistics, subprocess, tempfile
 p=argparse.ArgumentParser()
 p.add_argument("--database",required=True); p.add_argument("--arm",action="append",required=True)
 p.add_argument("--blocks",type=int,default=30); p.add_argument("--output",required=True)
@@ -17,7 +17,7 @@ binaries={k:sha(pathlib.Path(v).read_bytes()) for k,v in arms.items()}
 rng=random.Random(20261214)
 results={}
 perms=list(itertools.permutations(arms))
-assert a.blocks>=len(perms) or a.blocks==1
+assert a.blocks % len(perms)==0 or a.blocks==1, "use complete permutation cycles: 30 for 3 arms, 48 for 4"
 for workload in a.workloads.split(","):
     audit={}
     for arm,binary in arms.items():
@@ -32,23 +32,25 @@ for workload in a.workloads.split(","):
     signature=None
     for block,order in enumerate(orders[:a.blocks]):
         for arm in order:
-            raw=subprocess.check_output([arms[arm],a.database,workload,"time"],text=True)
+            with tempfile.NamedTemporaryFile() as rss:
+                raw=subprocess.check_output(["/usr/bin/time","-f","%M","-o",rss.name,arms[arm],a.database,workload,"time"],text=True)
+                rss.seek(0); peak=int(rss.read().decode().strip())
             parsed=[line.split("\t",3) for line in raw.splitlines()]
             assert len(parsed)==3 and all(len(x)==4 for x in parsed)
             values={x[3] for x in parsed};assert len(values)==1
             sig=sha(values.pop().encode())
             if signature is None:signature=sig
             assert signature==sig
-            rows.append(dict(block=block,order=list(order),arm=arm,open_ns=int(parsed[0][0]),first_ns=int(parsed[0][1]),warm_ns=[int(x[2]) for x in parsed],signature=sig))
+            rows.append(dict(block=block,order=list(order),arm=arm,open_ns=int(parsed[0][0]),first_ns=int(parsed[0][1]),warm_ns=[int(x[2]) for x in parsed],signature=sig,peak_rss_kib=peak))
         (out/f"{workload}-raw.json").write_text(json.dumps(rows,indent=2)+"\n")
     summaries={}
-    for metric in ("open_ns","first_ns","warm_ns"):
+    for metric in ("open_ns","first_ns","warm_ns","peak_rss_kib"):
         med=lambda r: statistics.median(r[metric]) if isinstance(r[metric],list) else r[metric]
         by={arm:[med(r) for r in rows if r["arm"]==arm] for arm in arms}
         for arm,vals in by.items():
             ratio=[b/x for x,b in zip(by["A"],vals)]
             boot=sorted(statistics.median(rng.choices(ratio,k=len(ratio))) for _ in range(10000))
-            summaries[f"{metric}:{arm}"]=dict(median_ns=statistics.median(vals),p95_ns=sorted(vals)[max(0,int(.95*len(vals)+.999)-1)],paired_ratio=statistics.median(ratio),ci95=[boot[250],boot[9749]])
+            summaries[f"{metric}:{arm}"]=dict(unit="KiB" if metric=="peak_rss_kib" else "ns",median=statistics.median(vals),p95=sorted(vals)[max(0,int(.95*len(vals)+.999)-1)],paired_ratio=statistics.median(ratio),ci95=[boot[250],boot[9749]])
     results[workload]=dict(audit=audit,signature=signature,summary=summaries)
-    (out/"summary.json").write_text(json.dumps(dict(corpus=identity,binaries=binaries,results=results),indent=2)+"\n")
+    (out/"summary.json").write_text(json.dumps(dict(corpus=identity,binaries=binaries,blocks=a.blocks,cache_scope="fresh process; OS cache not flushed; first call separate from three repeated same-workload calls",results=results),indent=2)+"\n")
 assert identity==corpus()
