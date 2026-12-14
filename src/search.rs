@@ -245,6 +245,9 @@ impl DateSelection {
         }
         self.evaluate_packed(self.packed_date(header))
     }
+    pub(crate) fn is_event(self) -> bool {
+        self.event
+    }
     #[inline]
     pub(crate) fn packed_date(self, header: impl RowFacts) -> u32 {
         if self.event {
