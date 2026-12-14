@@ -1,0 +1,76 @@
+name: Publish qualified ScidVault release
+on:
+  workflow_dispatch:
+    inputs:
+      qualification_run:
+        description: Successful live registry qualification run of this exact tag
+        required: true
+        type: string
+      archive_sha256:
+        description: Qualified scidvault-0.2.0.crate SHA-256
+        required: true
+        type: string
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: scidvault-registry-release
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.repository == 'forceply/scidvault' && github.ref == 'refs/tags/v0.2.0'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      actions: read
+    env:
+      QUALIFICATION_RUN: ${{ inputs.qualification_run }}
+      ARCHIVE_SHA256: ${{ inputs.archive_sha256 }}
+      CARGO_INCREMENTAL: 0
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify exact release identity
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = refs/tags/v0.2.0
+          git merge-base --is-ancestor HEAD origin/main
+          [[ "$QUALIFICATION_RUN" =~ ^[0-9]+$ ]]
+          [[ "$ARCHIVE_SHA256" =~ ^[0-9a-f]{64}$ ]]
+          gh run view "$QUALIFICATION_RUN" --json headSha,conclusion,workflowName | jq -e --arg source "$(git rev-parse HEAD)" '.headSha==$source and .conclusion=="success" and .workflowName=="Rust correctness and lint"'
+          gh run download "$QUALIFICATION_RUN" -n live-registry-release-archive -D "$RUNNER_TEMP/qualified"
+          jq -e --arg source "$(git rev-parse HEAD)" --arg hash "$ARCHIVE_SHA256" '.source==$source and .sha256==$hash and .passed==true' "$RUNNER_TEMP/qualified/receipt.json"
+          echo "$ARCHIVE_SHA256  $RUNNER_TEMP/qualified/scidvault-0.2.0.crate" | sha256sum -c
+      - run: rustup toolchain install 1.97.1 --profile minimal
+      - name: Reproduce qualified archive
+        run: |
+          set -euo pipefail
+          cargo +1.97.1 package --locked
+          cmp target/package/scidvault-0.2.0.crate "$RUNNER_TEMP/qualified/scidvault-0.2.0.crate"
+      - name: Publish new crate
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+        run: |
+          set -euo pipefail
+          if test -z "$CARGO_REGISTRY_TOKEN"; then echo "First publication requires a configured crates.io publishing token."; exit 1; fi
+          cargo +1.97.1 publish --locked
+      - name: Verify registry archive and create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for attempt in {1..30}; do
+            if curl -fsSL https://index.crates.io/sc/id/scidvault | jq -e --arg h "$ARCHIVE_SHA256" 'select(.vers=="0.2.0" and .cksum==$h and .yanked==false)' >/dev/null &&
+               curl -fsSL https://static.crates.io/crates/scidvault/scidvault-0.2.0.crate -o "$RUNNER_TEMP/published.crate"; then
+              cmp "$RUNNER_TEMP/published.crate" "$RUNNER_TEMP/qualified/scidvault-0.2.0.crate"
+              gh release create v0.2.0 --verify-tag --title "ScidVault 0.2.0" --notes-file CHANGELOG.md
+              exit 0
+            fi
+            sleep 5
+          done
+          exit 1
