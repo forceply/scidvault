@@ -1,0 +1,50 @@
+name: Independent public query golden correctness
+on:
+  push:
+    branches: [research/chessdb-public-golden]
+    paths: ['.github/workflows/public-query-golden.yml','tests/public_query_golden.rs']
+permissions:
+  contents: read
+env:
+  CARGO_INCREMENTAL: 0
+  CARGO_BUILD_JOBS: 2
+jobs:
+  golden:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arm: A
+            revision: 689aedfc2c05d72fe569c0195e309b586d9c8fd4
+          - arm: B
+            revision: 3346e7afbc1e7369ef2beaa5da2308627ffa0ab8
+          - arm: R
+            revision: 60d933c213d32ebaeffce1fe021cba44fdc03821
+          - arm: native
+            revision: 8ca6d9f38fe402e15467945db319c7e6095d5059
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ matrix.revision }}
+          path: arm
+          persist-credentials: false
+      - run: rustup toolchain install 1.97.1 --profile minimal
+      - run: |
+          set -euo pipefail
+          mkdir evidence
+          cp tests/public_query_golden.rs arm/tests/
+          sha256sum tests/public_query_golden.rs arm/tests/public_query_golden.rs > evidence/golden-sha256.txt
+          cd arm
+          git rev-parse HEAD > ../evidence/source.txt
+          test "$(git rev-parse HEAD)" = "${{ matrix.revision }}"
+          cargo +1.97.1 test --locked --test public_query_golden 2>&1 | tee ../evidence/golden.log
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: public-golden-${{ matrix.arm }}
+          path: evidence/
