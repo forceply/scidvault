@@ -17,7 +17,7 @@ Read classic SCID v3/v4 and modern SCID v5 databases directly, without convertin
 
 ## Version 0.2.0
 
-The first coordinated package release is **0.2.0**, using [ChessDB 0.4.0](https://crates.io/crates/chessdb), [ChessDB Exec 0.4.0](https://crates.io/crates/chessdb-exec) and [GigaChess 0.5.1](https://crates.io/crates/gigachess). The implemented driver has passed the [19-job exact-source registry qualification](https://github.com/forceply/scidvault/actions/runs/49174263127), including six operating system/architecture combinations and Rust 1.88. Publication is pending final release disposition. The [complete native driver source](https://github.com/forceply/scidvault/tree/b09935d091bb13d583846db130ce2346327a90da) is available now; the default branch currently hosts the public overview.
+The first coordinated package release is **0.2.0**, using [ChessDB 0.4.0](https://crates.io/crates/chessdb), [ChessDB Exec 0.4.0](https://crates.io/crates/chessdb-exec) and [GigaChess 0.5.1](https://crates.io/crates/gigachess). The implemented driver has passed the [19-job exact-source registry qualification](https://github.com/forceply/scidvault/actions/runs/49174263127), including six operating system/architecture combinations and Rust 1.88. Publication is pending final release disposition. The [complete native driver source](https://github.com/forceply/scidvault/tree/cd6f64cfcc3464c2f917b309cc894935169629ee) is available now; the default branch currently hosts the public overview.
 
 ## Supported formats and operations
 
@@ -31,7 +31,7 @@ The first coordinated package release is **0.2.0**, using [ChessDB 0.4.0](https:
 | Create new native database | No | Yes, staged export | No |
 | Modify existing database or compact | No | No | No |
 
-Keep all companion files together. Access is read-only; creating a new SI4 family is a separate operation. Full arbitrary-format round-trip fidelity is not promised. Use the [user guide](https://github.com/forceply/scidvault/blob/b09935d091bb13d583846db130ce2346327a90da/docs/user-guide.md) for capability and encoding details.
+Keep all companion files together. Access is read-only; creating a new SI4 family is a separate operation. Full arbitrary-format round-trip fidelity is not promised. Use the [user guide](https://github.com/forceply/scidvault/blob/cd6f64cfcc3464c2f917b309cc894935169629ee/docs/user-guide.md) for capability and encoding details.
 
 ## Get started
 
@@ -81,7 +81,20 @@ Prepared rows retain about 16 MiB for the dense scenario and 2 MiB for each sele
 
 The same million-game qualification verified normalized physical and owned reads against the independent oracle: **66,636,922 moves, 11,676,264 comments and 3,003,555 NAGs**. Missing-name normalization is accounted for. Explorer totals, statistics and sampled pages were checked; this is not an exhaustive million-ID comparison of all predicates.
 
-[Final hosted evidence](https://github.com/forceply/scidvault/actions/runs/49174263127) · [Performance and limitations](https://github.com/forceply/scidvault/blob/b09935d091bb13d583846db130ce2346327a90da/docs/performance-0.2.md)
+[Final hosted evidence](https://github.com/forceply/scidvault/actions/runs/49174263127) · [Performance and limitations](https://github.com/forceply/scidvault/blob/cd6f64cfcc3464c2f917b309cc894935169629ee/docs/performance-0.2.md)
+
+### Native comparison with official SCID (C++)
+
+On the completed rich SI5 corpus (1,000 annotation-heavy games), the final production implementation and official SCID produced matching output digests. Thirty measured samples, warm filesystem, median times including open and scan:
+
+| Operation | ScidVault | Official SCID |
+|---|---:|---:|
+| Open + native header scan | **0.417 ms** | 0.586 ms |
+| Open + owned mainline | 40.45 ms | **19.81 ms** |
+| Open + full tree projection | 56.69 ms | **29.00 ms** |
+| Open + fast mainline projection | 15.47 ms | **1.69 ms** |
+
+ScidVault's peak process RSS was approximately 2.3–4.4 MiB, compared with 5.1–12.2 MiB for official SCID. The optimized mainline paths have different validation scopes. The remaining larger SI5 and legacy/Rust comparator results are not yet complete. [Comparative SI5 workflow](https://github.com/forceply/scidvault/actions/runs/49191343159) · [Legacy comparative workflow](https://github.com/forceply/scidvault/actions/runs/49191346140).
 
 Earlier independent SCID and other implementation comparisons are documented in the [benchmark history](https://github.com/forceply/scidvault/blob/1a9c56a0a83e55e1c4927086676c5d547eaebb41/docs/benchmarks/README.md). Comparisons with different materialization or validation scopes are diagnostics, not a competitive ranking.
 
@@ -102,10 +115,10 @@ Applications can use the same logical contracts across native drivers while each
 
 The 0.2 implementation is qualified through native reader/writer conformance, historical SCID3 tests, malformed-input and fuzz checks, storage-exhaustion recovery, platform consumers and paired native queries. External mutation is not transactionally isolated: prevent concurrent writers and reopen after source changes. SI5 writing, existing-database mutation and compaction are not supported. Use the explicit limits, typed errors and coverage reports.
 
-- [User guide and API examples](https://github.com/forceply/scidvault/blob/b09935d091bb13d583846db130ce2346327a90da/docs/user-guide.md)
-- [Performance evidence](https://github.com/forceply/scidvault/blob/b09935d091bb13d583846db130ce2346327a90da/docs/performance-0.2.md)
-- [Changelog](https://github.com/forceply/scidvault/blob/b09935d091bb13d583846db130ce2346327a90da/CHANGELOG.md)
-- [Provenance](https://github.com/forceply/scidvault/blob/b09935d091bb13d583846db130ce2346327a90da/docs/provenance.md) and [third-party notices](https://github.com/forceply/scidvault/blob/b09935d091bb13d583846db130ce2346327a90da/THIRD_PARTY_NOTICES.md)
+- [User guide and API examples](https://github.com/forceply/scidvault/blob/cd6f64cfcc3464c2f917b309cc894935169629ee/docs/user-guide.md)
+- [Performance evidence](https://github.com/forceply/scidvault/blob/cd6f64cfcc3464c2f917b309cc894935169629ee/docs/performance-0.2.md)
+- [Changelog](https://github.com/forceply/scidvault/blob/cd6f64cfcc3464c2f917b309cc894935169629ee/CHANGELOG.md)
+- [Provenance](https://github.com/forceply/scidvault/blob/cd6f64cfcc3464c2f917b309cc894935169629ee/docs/provenance.md) and [third-party notices](https://github.com/forceply/scidvault/blob/cd6f64cfcc3464c2f917b309cc894935169629ee/THIRD_PARTY_NOTICES.md)
 
 ## Acknowledgments and license
 
