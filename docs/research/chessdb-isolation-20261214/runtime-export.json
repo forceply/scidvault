@@ -1,0 +1,158 @@
+{
+  "upstream": "0c993c1b63f74113b42f4362b8f23f91163e34bc",
+  "tree": "c09c95436054a6d6ad9d4690232df76882f3aa5a",
+  "files": {
+    "Cargo.toml": {
+      "sha256": "e2c3b67fd7603ebf7946d0b68e297cb9786e7adf3cbe93da5256955ed371ccf7",
+      "git_blob": "3e70a6b28aa0f9c00ea0ccb4277b5648aded68c4"
+    },
+    "LICENSE": {
+      "sha256": "7769ee8acbc6c2e4ba104ad1cf7ddadde5d606324395f28d1ad4430bcd88383f",
+      "git_blob": "8336a20ecbc80c5fc8b89a14af5121b85f32d9f3"
+    },
+    "NOTICE": {
+      "sha256": "15d2a5c39c4158c1c602cba67e18f382831ae896473f2364c9054f9f6689fd31",
+      "git_blob": "d6173542c66157626f36b28a2d9b408722ce3aab"
+    },
+    "crates/chessdb-exec/Cargo.toml": {
+      "sha256": "43b850facb3d05a6100420400fc4b32cb94a2629afee1670fdb41b66565fec0b",
+      "git_blob": "01caeb5b5984ab4b895f32d877a227f9ec7bd8a7"
+    },
+    "crates/chessdb-exec/LICENSE": {
+      "sha256": "7769ee8acbc6c2e4ba104ad1cf7ddadde5d606324395f28d1ad4430bcd88383f",
+      "git_blob": "8336a20ecbc80c5fc8b89a14af5121b85f32d9f3"
+    },
+    "crates/chessdb-exec/NOTICE": {
+      "sha256": "15d2a5c39c4158c1c602cba67e18f382831ae896473f2364c9054f9f6689fd31",
+      "git_blob": "d6173542c66157626f36b28a2d9b408722ce3aab"
+    },
+    "crates/chessdb-exec/src/annotation.rs": {
+      "sha256": "f6d55e8d0020832f44867d92793653491a23ab8fb5b7c78954d28d39c85bad46",
+      "git_blob": "c2c8bf4870134021d36df58263a1ec69b7d64599"
+    },
+    "crates/chessdb-exec/src/lib.rs": {
+      "sha256": "52723a948b9c5c976cebad1c0ca88dbca7ad636601691fc1dd1ff5f64055ac08",
+      "git_blob": "e2d696ef5ed77e640f1cd3713a62cb9706b3af10"
+    },
+    "crates/chessdb-exec/src/matcher.rs": {
+      "sha256": "5ba0decd12e929fe895c4c2581509e7342994b2b686b7a792cf6dbd0511ce0d2",
+      "git_blob": "4929c2dc1c4054869b25311d12ab8c57147f2798"
+    },
+    "crates/chessdb-exec/src/matcher_tests.rs": {
+      "sha256": "b57716a1b963378246c3e33a5e931c9f2b1b7172e0b80a8d27c1b4a653c6295a",
+      "git_blob": "5f613dc65a3e4640d70feebfb42860f005aa4e36"
+    },
+    "crates/chessdb-exec/src/material.rs": {
+      "sha256": "4a47c3de952976b08b1e4365539d6b272407be69904ffb151ce22f16dd14ac0a",
+      "git_blob": "984a2a378f0818bf49e0170c8df427c1ab32b473"
+    },
+    "crates/chessdb-exec/src/query.rs": {
+      "sha256": "98e7374179d898293af92670723684424d305aa717f75eef8b270e6d58950847",
+      "git_blob": "4a8ca51736f332424ad7b9958a7f41f03411ae76"
+    },
+    "src/annotation.rs": {
+      "sha256": "409a68051a0c17aea289372e2b25a300c7e0bb30d188a9f3286601777ec99a0a",
+      "git_blob": "04a4d83881d163e86e471364910b07bedbfc085b"
+    },
+    "src/events.rs": {
+      "sha256": "e7ae2f68c7065bc2a704b759470169ae041bdef6dc19c53bcae447fbdb46c3ba",
+      "git_blob": "8b3faa5d29a8c24d8f836eb4cd9291c2ca3b8d4a"
+    },
+    "src/extension.rs": {
+      "sha256": "89fe9ec480eaf411ea3c8b3dc79d2f7cd7f7a455c4612007dc3c4315470c0c4b",
+      "git_blob": "afc3f285b503d951d4c7de3cbd5492d7ab7450e6"
+    },
+    "src/header.rs": {
+      "sha256": "e7d1fae2b11258c9bcd5cc8822cf2c94f867b2689e54e582fb108c9d4547fe02",
+      "git_blob": "b14c98804999a529bcf84304e403e34bd2417200"
+    },
+    "src/lib.rs": {
+      "sha256": "f967339d8adf43a92d7006a19eeaa1f06656531d68e2f190efaceb6253cf6a2e",
+      "git_blob": "9fafe9a623dcabd4643e6d06605d3a2a7753ab30"
+    },
+    "src/lifecycle.rs": {
+      "sha256": "4b21d4ea7e8035244b0f1c14561285e392e212485aae018f246c8680cf3281f5",
+      "git_blob": "f2b2672cd376cbd6f1f3944c18f7df1e5897cbfc"
+    },
+    "src/matcher.rs": {
+      "sha256": "e2de6fa7e618304a4bb3411930384877c12ef0f60980e84c3accc6f1c85be8d2",
+      "git_blob": "75ff305685589f26b532dd0e9e1ae709d718f19d"
+    },
+    "src/material.rs": {
+      "sha256": "3faed5916b9a63990cccae49ee4f130782868ca5c042f99b46852b6fba02c4f9",
+      "git_blob": "8def9c29e4e8d2f08d0b90c27ed331842589599f"
+    },
+    "src/metadata/calendar.rs": {
+      "sha256": "c1b6a3cdc320aa5f6365522860a4557f0208a53527c0725ed539683e60020577",
+      "git_blob": "d617ba2b8028a270e15df9628b68151689886b8c"
+    },
+    "src/metadata/outcome.rs": {
+      "sha256": "e1a371e3969511df1176732307552a3de059bbd82e0c0a866ca16dc1e2e84040",
+      "git_blob": "ea07d62edc4791a3658297bf862c62a335ecc63d"
+    },
+    "src/metadata/owned.rs": {
+      "sha256": "b6e6724f3529f984193d4ef53086cfcb593639fb12968215014451efc4d47d6c",
+      "git_blob": "2507f484bc09b96f026ebdc6c0d98aca233d6fcc"
+    },
+    "src/metadata/provenance.rs": {
+      "sha256": "7f23377efac797df42576286769e2160cbd5fac3ecb723bc0c2e00498ed68547",
+      "git_blob": "e73165418d1806061df77f1184b47c1ec9f84df1"
+    },
+    "src/metadata/scalars.rs": {
+      "sha256": "b5526b769baa0b18c2c52ad3367347d341559563fa54dff1ffed76f4c0b26e7f",
+      "git_blob": "de342af437ce6ada2075e54907d353092dfba308"
+    },
+    "src/metadata.rs": {
+      "sha256": "627418c988a37710114ac2dbf2c28b92368863766936572b5d2f55d3b6c8da1f",
+      "git_blob": "839a0aecc181b0f0fff60416b992528aec3f2419"
+    },
+    "src/parse.rs": {
+      "sha256": "2bc0b3e4a10b05891b31a76af67d5b7c5b6f1a47c21779690dcbb5904f591c45",
+      "git_blob": "73dfcce704cf225e59e28956f2eb165abca4ed26"
+    },
+    "src/profile.rs": {
+      "sha256": "c025ea206319270fc47409988cd4c006d270ec5a350ee37e340e3fe3d38c6cc0",
+      "git_blob": "5bff853172b3124bb6308aa50206696e06e78914"
+    },
+    "src/query.rs": {
+      "sha256": "9add8f7e14f0f72136a7599e98a85e3fd569f70558351cc7c93228cece3bc5fa",
+      "git_blob": "f6f6c803be7470196217533029d9d30e6c398eb3"
+    },
+    "src/query_cursor.rs": {
+      "sha256": "17a532947a70643de37183c095fb3b8f511463ece2df079c7535a37aba079c95",
+      "git_blob": "7aaaf3d7c4a892363ac473fcf723be97edad40d7"
+    },
+    "src/read.rs": {
+      "sha256": "7f7fb8f4df81731854885a696929513694e2b144e6db65fbff02542b62a4db51",
+      "git_blob": "c6410c7d91a74a78c1b405b0f410f016418d3c5d"
+    },
+    "src/record/mod.rs": {
+      "sha256": "fc1d7548f55276cdb9b8117ca948d32f50c0b13ded9ec00280208caebc0e9464",
+      "git_blob": "1cd7100e23270c77fc98e8194ed0d0f33532db6a"
+    },
+    "src/record/projection.rs": {
+      "sha256": "0213ec24fab375faecbd95581495751b37cd45c6083aca4e0719d2fe8594712e",
+      "git_blob": "84cdc0505b6729a2172345268c399a2040bc52a6"
+    },
+    "src/record/records.rs": {
+      "sha256": "13691f859a95b9e061cfb1177bff61dd0b78183afa1e8b2b8d70c9f72267acf9",
+      "git_blob": "0491895ce659567000c5f7fedef68dd2893a770f"
+    },
+    "src/text.rs": {
+      "sha256": "8e9478fc83e33ec1d513e9b2388c9190735ec5cdc57031afc05f9c1782c960e8",
+      "git_blob": "b6bab296bc73988485044567df39937aa4513710"
+    },
+    "src/write.rs": {
+      "sha256": "fea59108482cc8f98f3ab424eec386d2e753920747617c15b4317af4a2d6e7a8",
+      "git_blob": "c011d7d0a2625c0f994fe0aaf7de6687d4f3efab"
+    }
+  },
+  "manifest_adjustment": {
+    "path": "Cargo.toml",
+    "reason": "exclude nonimported workspace member; conformance stays published registry",
+    "sha256": "ec97c137c5d52e8fe4609fabf0f6cc6d8e9bf2e9631c02fb24d20b9426f4f09f"
+  },
+  "driver_baseline": "689aedfc2c05d72fe569c0195e309b586d9c8fd4",
+  "lock_sha256": "a3fa41c36901556abf61e449f196384c4c07ca6c01c2846d026bf6e285cd19a5",
+  "normalized_lock_identity": "only ChessDB and ChessDB Exec source/checksum removed; all other records identical"
+}

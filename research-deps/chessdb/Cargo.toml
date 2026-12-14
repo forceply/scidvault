@@ -1,0 +1,32 @@
+[package]
+name = "chessdb"
+version = "0.4.0"
+edition = "2024"
+rust-version = "1.88"
+license = "MIT"
+authors = ["ChessDB Contributors"]
+description = "Storage-independent chess database query semantics, native execution primitives and interoperable Rust APIs."
+repository = "https://github.com/forceply/chessdb"
+homepage = "https://github.com/forceply/chessdb"
+documentation = "https://docs.rs/chessdb"
+readme = "README.md"
+keywords = ["chess", "database", "search", "query", "chess960"]
+categories = ["games", "algorithms", "data-structures"]
+include = ["/src/**", "/examples/**", "/tests/**", "/docs/**", "/Cargo.toml", "/Cargo.lock", "/LICENSE", "/NOTICE", "/README.md", "/CHANGELOG.md"]
+
+[dependencies]
+gigachess = { version = "0.5.1", default-features = false }
+unicode-normalization = "0.1.26"
+serde = { version = "1", features = ["derive"], optional = true }
+
+[dev-dependencies]
+serde_json = "1"
+bincode = "1.3.3"
+
+[features]
+default = []
+serde = ["dep:serde"]
+
+[workspace]
+resolver = "3"
+members = ["crates/chessdb-exec"]
