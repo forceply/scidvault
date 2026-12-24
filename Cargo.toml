@@ -29,12 +29,12 @@ include = [
 ]
 
 [dependencies]
-gigachess = { version = "=0.5.1", default-features = false }
-chessdb = { version = "=0.4.0", default-features = false }
-chessdb-exec = { version = "=0.4.0", default-features = false }
+gigachess = { version = "=0.6.0", default-features = false }
+chessdb = { version = "=0.5.0", default-features = false }
+chessdb-exec = { version = "=0.5.0", default-features = false }
 
 [dev-dependencies]
-chessdb-conformance = { version = "=0.4.0", default-features = false }
+chessdb-conformance = { version = "=0.5.0", default-features = false }
 
 # Match CBVault's cross-crate release optimization. Preserve panic semantics.
 # This affects binaries/examples built at this workspace root; downstream

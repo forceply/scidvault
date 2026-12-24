@@ -740,11 +740,10 @@ impl QueryPages for Session<'_> {
         let plan = search::compile(query)?;
         let mut executor = search::Executor::new(&plan);
         // Do not construct an exact-position probe on an unprepared handle.
-        #[allow(clippy::manual_option_zip)]
-        let certified = self
-            .reachability
-            .get()
-            .and_then(|bits| plan.exact_probe().map(|probe| (bits, probe)));
+        let certified = match self.reachability.get() {
+            Some(bits) => plan.exact_probe().map(|probe| (bits, probe)),
+            None => None,
+        };
         // Small ID pages share the bounded first-page I/O policy with
         // opening rows. Full scans, ranked and counted queries keep 1MiB.
         let window_bytes =

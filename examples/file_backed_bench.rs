@@ -80,8 +80,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let elapsed = start.elapsed().as_nanos();
     if !verify {
         println!(
-            "{{\"games\":{},\"mainline\":{},\"all_moves\":{},\"open_ns\":{},\"scan_ns\":{}}}",
-            games, mainline, all, opened, elapsed
+            "{{\"games\":{games},\"mainline\":{mainline},\"all_moves\":{all},\"open_ns\":{opened},\"scan_ns\":{elapsed}}}"
         );
     }
     Ok(())

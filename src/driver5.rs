@@ -763,11 +763,10 @@ impl QueryPages for Session5<'_> {
         let mut reader = self.source.sequential(1 << 20).map_err(source_error)?;
         // Like the legacy family, do not construct a probe on an
         // unprepared handle. Option::zip would evaluate it eagerly.
-        #[allow(clippy::manual_option_zip)]
-        let certified = self
-            .reachability
-            .get()
-            .and_then(|bits| plan.exact_probe().map(|probe| (bits, probe)));
+        let certified = match self.reachability.get() {
+            Some(bits) => plan.exact_probe().map(|probe| (bits, probe)),
+            None => None,
+        };
         let material = if let Some(bits) = self.material.get()
             && query.projection() == query::Projection::Ids
             && let query::Expr::Atom(query::RecordAtom::Exists(p)) = query.expression()
