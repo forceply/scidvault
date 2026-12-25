@@ -69,7 +69,11 @@ impl<'a> RowView<'a> {
         checked_body_range(offset, length, size)
     }
     pub fn dates(self) -> [u32; 2] {
-        [self.word(5) & 0xfffff, self.word(6) & 0xfffff]
+        [self.packed_date::<false>(), self.packed_date::<true>()]
+    }
+    #[inline]
+    pub fn packed_date<const EVENT: bool>(self) -> u32 {
+        self.word(if EVENT { 6 } else { 5 }) & 0xfffff
     }
     pub fn counts(self) -> [u8; 3] {
         [
