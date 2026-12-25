@@ -1,6 +1,6 @@
 //! Shared ChessDB query execution over native Board96/moves2 replay.
 //! This is internal until the complete capability matrix is qualified.
-use chessdb_exec::query::ReplayPlan;
+use chessdb_exec::query::{MainlineKernel, MainlineKernelState, ReplayPlan, ReplayState};
 
 use crate::{
     codec::{self, Event, IndexRecord, Names},
@@ -17,7 +17,6 @@ use chessdb::{
         MoveLabels, Projection, Query, QueryError, RecordAtom, Sort, Truth, VariationScope,
     },
 };
-use chessdb_exec::query::ReplayState;
 #[cfg(test)]
 use gigachess::Board;
 
@@ -475,85 +474,21 @@ impl<'a> Executor<'a> {
                 }
                 Some(Specialization::Date(_)) | None => {}
             }
-            if let Some(chessdb_exec::query::MainlineKernel::Material(kernel)) =
-                self.plan.shared.mainline_kernel()
-            {
-                let mut state = None;
-                codec::scan_query_boards_variant::<false>(
-                    body()?,
-                    &mut self.codec,
-                    false,
-                    false,
-                    cancel.0.map(|f| f as &dyn Fn() -> bool),
-                    |event| match event {
-                        Event::Start { board, .. } => {
-                            let mut st = kernel.state(board);
-                            st.observe_board(board, 0);
-                            state = Some(st);
-                        }
-                        Event::Move {
-                            word,
-                            ply,
-                            depth: 0,
-                            board,
-                            before,
-                            ..
-                        } => {
-                            if let Some(st) = &mut state
-                                && !st.done()
-                            {
-                                st.advance_move(before, word.word());
-                                st.observe_board(board, ply);
-                            }
-                        }
-                        _ => {}
-                    },
-                )
-                .map_err(decode_error)?;
-                cancel.check()?;
-                return Ok((
-                    state.ok_or(QueryError::Undecodable("SCID start"))?.found(),
-                    &[],
-                ));
-            }
             if let Some(kernel) = self.plan.shared.mainline_kernel() {
-                let mut state = None;
-                codec::scan_query_boards_variant::<false>(
-                    body()?,
-                    &mut self.codec,
-                    false,
-                    false,
-                    cancel.0.map(|f| f as &dyn Fn() -> bool),
-                    |event| match event {
-                        Event::Start { board, .. } => {
-                            let mut st = kernel.state(board);
-                            st.observe_board(board, 0);
-                            state = Some(st);
-                        }
-                        Event::Move {
-                            word,
-                            ply,
-                            depth: 0,
-                            board,
-                            before,
-                            ..
-                        } => {
-                            if let Some(st) = &mut state
-                                && !st.done()
-                            {
-                                st.advance_move(before, word.word());
-                                st.observe_board(board, ply);
-                            }
-                        }
-                        _ => {}
-                    },
-                )
-                .map_err(decode_error)?;
-                cancel.check()?;
-                return Ok((
-                    state.ok_or(QueryError::Undecodable("SCID start"))?.found(),
-                    &[],
-                ));
+                return self.run_mainline_kernel::<false>(kernel, body()?, false, cancel);
+            }
+            if let Some(kernel) = self.plan.shared.residual_mainline_kernel() {
+                match self
+                    .plan
+                    .shared
+                    .evaluate_metadata_prefix(&view, &mut self.text)?
+                {
+                    Truth::No => return Ok((false, &[])),
+                    Truth::Yes => {
+                        return self.run_mainline_kernel::<false>(kernel, body()?, false, cancel);
+                    }
+                    Truth::Unknown => {}
+                }
             }
         }
         self.evaluate_shared::<false, _>(id, &view, names.encoding(), false, body, cancel)
@@ -593,88 +528,113 @@ impl<'a> Executor<'a> {
                 }
                 None => {}
             }
-            if let Some(chessdb_exec::query::MainlineKernel::Material(kernel)) =
-                self.plan.shared.mainline_kernel()
-            {
-                let mut state = None;
-                codec::scan_query_boards_variant::<true>(
-                    body()?,
-                    &mut self.codec,
-                    view.row().chess960(),
-                    false,
-                    cancel.0.map(|f| f as &dyn Fn() -> bool),
-                    |event| match event {
-                        Event::Start { board, .. } => {
-                            let mut st = kernel.state(board);
-                            st.observe_board(board, 0);
-                            state = Some(st);
-                        }
-                        Event::Move {
-                            word,
-                            ply,
-                            depth: 0,
-                            board,
-                            before,
-                            ..
-                        } => {
-                            if let Some(st) = &mut state
-                                && !st.done()
-                            {
-                                st.advance_move(before, word.word());
-                                st.observe_board(board, ply);
-                            }
-                        }
-                        _ => {}
-                    },
-                )
-                .map_err(decode_error)?;
-                cancel.check()?;
-                return Ok((
-                    state.ok_or(QueryError::Undecodable("SCID start"))?.found(),
-                    &[],
-                ));
-            }
             if let Some(kernel) = self.plan.shared.mainline_kernel() {
-                let mut state = None;
-                codec::scan_query_boards_variant::<true>(
+                return self.run_mainline_kernel::<true>(
+                    kernel,
                     body()?,
-                    &mut self.codec,
                     view.row().chess960(),
-                    false,
-                    cancel.0.map(|f| f as &dyn Fn() -> bool),
-                    |event| match event {
-                        Event::Start { board, .. } => {
-                            let mut st = kernel.state(board);
-                            st.observe_board(board, 0);
-                            state = Some(st);
-                        }
-                        Event::Move {
-                            word,
-                            ply,
-                            depth: 0,
-                            board,
-                            before,
-                            ..
-                        } => {
-                            if let Some(st) = &mut state
-                                && !st.done()
-                            {
-                                st.advance_move(before, word.word());
-                                st.observe_board(board, ply);
-                            }
-                        }
-                        _ => {}
-                    },
-                )
-                .map_err(decode_error)?;
-                cancel.check()?;
-                return Ok((
-                    state.ok_or(QueryError::Undecodable("SCID start"))?.found(),
-                    &[],
-                ));
+                    cancel,
+                );
+            }
+            if let Some(kernel) = self.plan.shared.residual_mainline_kernel() {
+                match self
+                    .plan
+                    .shared
+                    .evaluate_metadata_prefix(view, &mut self.text)?
+                {
+                    Truth::No => return Ok((false, &[])),
+                    Truth::Yes => {
+                        return self.run_mainline_kernel::<true>(
+                            kernel,
+                            body()?,
+                            view.row().chess960(),
+                            cancel,
+                        );
+                    }
+                    Truth::Unknown => {}
+                }
             }
         }
         self.evaluate_shared::<true, _>(id, view, encoding, view.row().chess960(), body, cancel)
+    }
+
+    fn run_mainline_kernel<const SI5: bool>(
+        &mut self,
+        kernel: MainlineKernel<'_>,
+        body: &[u8],
+        chess960: bool,
+        cancel: Cancellation<'_>,
+    ) -> chessdb::query::Result<(bool, &[chessdb::query::Witness])> {
+        let mut state = None;
+        match kernel {
+            MainlineKernel::Material(material) => {
+                codec::scan_post_boards_events_variant::<SI5>(
+                    body,
+                    &mut self.codec,
+                    chess960,
+                    cancel.0.map(|f| f as &dyn Fn() -> bool),
+                    |event| match event {
+                        Event::Start { board, .. } => {
+                            let mut st = MainlineKernelState::Material(material.state(board));
+                            st.observe_board(board, 0);
+                            state = Some(st);
+                        }
+                        Event::Move {
+                            ply,
+                            depth: 0,
+                            board,
+                            facts,
+                            ..
+                        } => {
+                            if let Some(st) = &mut state
+                                && !st.done()
+                            {
+                                st.advance_event(facts);
+                                st.observe_board(board, ply);
+                            }
+                        }
+                        _ => {}
+                    },
+                )
+                .map_err(decode_error)?;
+            }
+            other => {
+                codec::scan_post_boards_events_variant::<SI5>(
+                    body,
+                    &mut self.codec,
+                    chess960,
+                    cancel.0.map(|f| f as &dyn Fn() -> bool),
+                    |event| match event {
+                        Event::Start { board, .. } => {
+                            let mut st = other.state(board);
+                            st.observe_board(board, 0);
+                            state = Some(st);
+                        }
+                        Event::Move {
+                            ply,
+                            depth: 0,
+                            board,
+                            facts,
+                            ..
+                        } => {
+                            if let Some(st) = &mut state
+                                && !st.done()
+                            {
+                                st.advance_event(facts);
+                                st.observe_board(board, ply);
+                            }
+                        }
+                        _ => {}
+                    },
+                )
+                .map_err(decode_error)?;
+            }
+        }
+        cancel.check()?;
+        Ok((
+            state.ok_or(QueryError::Undecodable("SCID start"))?.found(),
+            &[],
+        ))
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -827,64 +787,113 @@ impl<'a> Executor<'a> {
             let mut failure = None;
             let mut done = false;
             let needs_checkers = self.plan.shared.needs_checkers();
-            codec::scan_query_boards_variant::<SI5>(
-                bytes,
-                &mut self.codec,
-                chess960,
-                needs_checkers,
-                cancel.0.map(|f| f as &dyn Fn() -> bool),
-                |event| {
-                    if failure.is_some() || done {
-                        return;
-                    }
-                    let res = (|| -> chessdb::query::Result<()> {
-                        cancel.check()?;
-                        match event {
-                            Event::Start { board, .. } => {
-                                labels = Some(MoveLabels::new(board));
-                            }
-                            Event::Move {
-                                word,
-                                ply,
-                                depth: 0,
-                                before,
-                                ..
-                            } => {
-                                let labels = labels.ok_or(QueryError::Undecodable("SCID start"))?;
-                                self.state.observe_native(
-                                    before,
-                                    labels,
-                                    OccurrenceRef {
-                                        game: id,
-                                        variation: &[],
-                                        ply: ply - 1,
-                                        next: Some(word.word()),
-                                    },
-                                )?;
-                                done = self.state.line_exhausted(labels, ply, false);
-                            }
-                            Event::CommentBytes { board, ply, .. } => {
-                                self.state.observe_native(
-                                    board,
-                                    labels.ok_or(QueryError::Undecodable("SCID start"))?,
-                                    OccurrenceRef {
-                                        game: id,
-                                        variation: &[],
-                                        ply,
-                                        next: None,
-                                    },
-                                )?;
-                            }
-                            _ => {}
+            if self.plan.projection == Projection::Ids
+                && !self.plan.shared.is_terminal()
+                && !needs_checkers
+            {
+                codec::scan_post_boards_events_variant::<SI5>(
+                    bytes,
+                    &mut self.codec,
+                    chess960,
+                    cancel.0.map(|f| f as &dyn Fn() -> bool),
+                    |event| {
+                        if failure.is_some() || done {
+                            return;
                         }
-                        Ok(())
-                    })();
-                    if let Err(e) = res {
-                        failure = Some(e);
-                    }
-                },
-            )
-            .map_err(decode_error)?;
+                        let res = (|| -> chessdb::query::Result<()> {
+                            cancel.check()?;
+                            match event {
+                                Event::Start { board, .. } => {
+                                    let l = MoveLabels::new(board);
+                                    labels = Some(l);
+                                    done = self
+                                        .state
+                                        .observe_mainline_id_board_and_stop(board, l, id, 0)?;
+                                }
+                                Event::Move {
+                                    ply,
+                                    depth: 0,
+                                    board,
+                                    facts,
+                                    ..
+                                } => {
+                                    let l = labels.ok_or(QueryError::Undecodable("SCID start"))?;
+                                    self.state.advance_event(facts);
+                                    done = self
+                                        .state
+                                        .observe_mainline_id_board_and_stop(board, l, id, ply)?;
+                                }
+                                _ => {}
+                            }
+                            Ok(())
+                        })();
+                        if let Err(e) = res {
+                            failure = Some(e);
+                        }
+                    },
+                )
+                .map_err(decode_error)?;
+            } else {
+                codec::scan_query_boards_variant::<SI5>(
+                    bytes,
+                    &mut self.codec,
+                    chess960,
+                    needs_checkers,
+                    cancel.0.map(|f| f as &dyn Fn() -> bool),
+                    |event| {
+                        if failure.is_some() || done {
+                            return;
+                        }
+                        let res = (|| -> chessdb::query::Result<()> {
+                            cancel.check()?;
+                            match event {
+                                Event::Start { board, .. } => {
+                                    labels = Some(MoveLabels::new(board));
+                                }
+                                Event::Move {
+                                    word,
+                                    ply,
+                                    depth: 0,
+                                    before,
+                                    ..
+                                } => {
+                                    let labels =
+                                        labels.ok_or(QueryError::Undecodable("SCID start"))?;
+                                    self.state.observe_native(
+                                        before,
+                                        labels,
+                                        OccurrenceRef {
+                                            game: id,
+                                            variation: &[],
+                                            ply: ply - 1,
+                                            next: Some(word.word()),
+                                        },
+                                    )?;
+                                    done = self.state.line_exhausted(labels, ply, false);
+                                }
+                                Event::CommentBytes { board, ply, .. } => {
+                                    self.state.observe_native(
+                                        board,
+                                        labels.ok_or(QueryError::Undecodable("SCID start"))?,
+                                        OccurrenceRef {
+                                            game: id,
+                                            variation: &[],
+                                            ply,
+                                            next: None,
+                                        },
+                                    )?;
+                                }
+                                _ => {}
+                            }
+                            Ok(())
+                        })();
+                        if let Err(e) = res {
+                            failure = Some(e);
+                        }
+                    },
+                )
+                .map_err(decode_error)?;
+            }
             cancel.check()?;
             if let Some(e) = failure {
                 return Err(e);

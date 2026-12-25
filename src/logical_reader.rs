@@ -3,15 +3,13 @@
 //! silently replaced by guessed text or a fabricated record.
 use crate::{
     codec::{self, IndexRecord, Names},
-    metadata_projection::{
-        HeaderView, HeaderView5, NameFacts, NativeHeaderView, RowFacts, supports_rating,
-    },
+    metadata_projection::{HeaderView, HeaderView5, NameFacts, NativeHeaderView, RowFacts},
 };
 use chessdb::{
     GameId,
     metadata::{
         AdditionalMetadata, CountUnit, Fact, MetadataView, PlayerSide, ProvenanceSchema,
-        RatingKind, SourceProvenance, TextField,
+        RatingCategory, RatingKind, RatingSystem, SourceProvenance, TextField,
     },
     query::Snapshot,
     read::{CoverageSummary, ProjectionCoverage},
@@ -73,11 +71,38 @@ impl ProjectionCoverage for Coverage {
         }
     }
 }
+const EXTRA_RATINGS: [RatingKind; 6] = [
+    RatingKind {
+        system: RatingSystem::Generic,
+        category: RatingCategory::Unspecified,
+    },
+    RatingKind {
+        system: RatingSystem::Generic,
+        category: RatingCategory::Rapid,
+    },
+    RatingKind {
+        system: RatingSystem::Iccf,
+        category: RatingCategory::Unspecified,
+    },
+    RatingKind {
+        system: RatingSystem::Uscf,
+        category: RatingCategory::Unspecified,
+    },
+    RatingKind {
+        system: RatingSystem::Dwz,
+        category: RatingCategory::Unspecified,
+    },
+    RatingKind {
+        system: RatingSystem::Ecf,
+        category: RatingCategory::Unspecified,
+    },
+];
 #[derive(Default)]
 pub(crate) struct Scratch {
     decoder: codec::AnnotationScratch,
     comments: Vec<CommentSpan>,
     initials: Vec<bool>,
+    lines: Vec<Line>,
 }
 #[derive(Clone, Copy)]
 struct CommentSpan {
@@ -271,7 +296,9 @@ fn project_native<const SI5: bool, R: RowFacts, N: NameFacts>(
         tags: BTreeMap::new(),
         mainline_plies: 0,
     };
-    let mut lines = vec![Line::default()];
+    scratch.lines.clear();
+    scratch.lines.push(Line::default());
+    let lines = &mut scratch.lines;
     // The native modulo count is a bounded allocation hint, never an
     // authority for traversal or output. Actual length comes from decoding.
     let hint = usize::from(h.reported_plies()).min(body.len());
@@ -291,6 +318,7 @@ fn project_native<const SI5: bool, R: RowFacts, N: NameFacts>(
     let mut start = None;
     let mut failure = None;
     let mut initial = true;
+    let mut has_variations = false;
     codec::scan_owned_projection::<SI5>(
         body,
         &mut scratch.decoder,
@@ -301,7 +329,6 @@ fn project_native<const SI5: bool, R: RowFacts, N: NameFacts>(
                 return;
             }
             let result = (|| -> Result<()> {
-                cancel.check()?;
                 match item {
                     codec::AnnotatedProjection::Physical { target, event } => {
                         match event {
@@ -377,6 +404,7 @@ fn project_native<const SI5: bool, R: RowFacts, N: NameFacts>(
                                 if lines.len() > 128 {
                                     return Err(Error::ResourceLimit);
                                 }
+                                has_variations = true;
                                 initials.push(initial);
                                 lines.push(Line::default());
                                 if target.0 != targets {
@@ -456,48 +484,54 @@ fn project_native<const SI5: bool, R: RowFacts, N: NameFacts>(
         return Err(corrupt("SCID branch stack"));
     }
     let mut line = lines.pop().unwrap();
-    let mut next = 0;
-    let mut spans = comments.iter().peekable();
-    attach(
-        &mut line,
-        body,
-        &mut spans,
-        &mut next,
-        &mut coverage,
-        encoding,
-    )?;
-    if next != targets || spans.next().is_some() {
-        return Err(corrupt("SCID annotation inventory"));
+    if !comments.is_empty() {
+        let mut next = 0;
+        let mut spans = comments.iter().peekable();
+        attach(
+            &mut line,
+            body,
+            &mut spans,
+            &mut next,
+            &mut coverage,
+            encoding,
+        )?;
+        if next != targets || spans.next().is_some() {
+            return Err(corrupt("SCID annotation inventory"));
+        }
     }
-    normalize(&mut line);
+    if has_variations {
+        normalize(&mut line);
+    }
     header.mainline_plies = u32::try_from(line.moves.len()).map_err(|_| Error::ResourceLimit)?;
     let start = start.ok_or_else(|| corrupt("SCID start"))?;
     // Preserve original extra tags as tags, not guessed supplemental types.
     // Start tags must not contradict the authoritative Board96.
-    if let Some(fen) = header.tags.remove("FEN") {
-        let expected = start.board()?;
-        let b = if SI5 {
-            gigachess::fen::parse_fen_with_variant(
-                &fen,
-                if expected.is_chess960() {
-                    gigachess::Variant::Chess960
-                } else {
-                    gigachess::Variant::Standard
-                },
-            )
-        } else {
-            gigachess::fen::parse_fen(&fen)
+    if !header.tags.is_empty() {
+        if let Some(fen) = header.tags.remove("FEN") {
+            let expected = start.board()?;
+            let b = if SI5 {
+                gigachess::fen::parse_fen_with_variant(
+                    &fen,
+                    if expected.is_chess960() {
+                        gigachess::Variant::Chess960
+                    } else {
+                        gigachess::Variant::Standard
+                    },
+                )
+            } else {
+                gigachess::fen::parse_fen(&fen)
+            }
+            .map_err(|_| corrupt("SCID FEN tag"))?;
+            if b != expected {
+                return Err(corrupt("conflicting SCID FEN tag"));
+            }
         }
-        .map_err(|_| corrupt("SCID FEN tag"))?;
-        if b != expected {
-            return Err(corrupt("conflicting SCID FEN tag"));
-        }
-    }
-    for key in ["SetUp", "Setup"] {
-        if let Some(v) = header.tags.remove(key)
-            && (v != "1" || matches!(start, Start::Standard))
-        {
-            return Err(corrupt("conflicting SCID setup tag"));
+        for key in ["SetUp", "Setup"] {
+            if let Some(v) = header.tags.remove(key)
+                && (v != "1" || matches!(start, Start::Standard))
+            {
+                return Err(corrupt("conflicting SCID setup tag"));
+            }
         }
     }
     let game = Game {
@@ -513,25 +547,28 @@ fn project_native<const SI5: bool, R: RowFacts, N: NameFacts>(
         ..Default::default()
     };
     // Preserve supported missing and undecodable facts, not just values.
-    for (slot, side) in [PlayerSide::White, PlayerSide::Black]
-        .into_iter()
-        .enumerate()
     {
-        for kind in RatingKind::all().filter(|k| *k != RatingKind::ELO && supports_rating(*k)) {
-            extra.details_mut().ratings[slot].set(kind, view.rating(side, kind))?;
+        let details = extra.details_mut();
+        for (slot, side) in [PlayerSide::White, PlayerSide::Black]
+            .into_iter()
+            .enumerate()
+        {
+            for kind in EXTRA_RATINGS {
+                details.ratings[slot].set(kind, view.rating(side, kind))?;
+            }
+        }
+        if encoding != codec::TextEncoding::Utf8 {
+            static ENCODING: ProvenanceSchema =
+                ProvenanceSchema::new("forceply.scidvault", "text-encoding", 1);
+            details.provenance.push(
+                SourceProvenance::from_static(&ENCODING, Some(id), encoding.label().as_bytes())?
+                    .with_origin(snapshot),
+            );
         }
     }
     attributes.provenance = Some(
         SourceProvenance::from_static(view.schema(), Some(id), h.raw())?.with_origin(snapshot),
     );
-    if encoding != codec::TextEncoding::Utf8 {
-        static ENCODING: ProvenanceSchema =
-            ProvenanceSchema::new("forceply.scidvault", "text-encoding", 1);
-        extra.details_mut().provenance.push(
-            SourceProvenance::from_static(&ENCODING, Some(id), encoding.label().as_bytes())?
-                .with_origin(snapshot),
-        );
-    }
     attributes.additional = Some(Box::new(extra));
     attributes.validate_playable(&game)?;
     cancel.check()?;

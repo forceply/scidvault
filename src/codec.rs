@@ -511,15 +511,32 @@ impl<'a> Cursor<'a> {
         self.pos = end;
         Ok(s)
     }
+    #[inline(always)]
     fn byte(&mut self) -> Result<u8> {
-        Ok(self.take(1)?[0])
+        let b = *self.bytes.get(self.pos).ok_or(Error::Truncated)?;
+        self.pos += 1;
+        Ok(b)
     }
     /// Look ahead only across the physical suffix attached to the current
     /// move. A NAG owns its following byte, even when that byte is 13.
     /// This is a state-retention hint, never a substitute for decoding:
     /// malformed/truncated suffixes are still rejected by the real parser.
-    #[inline]
+    #[inline(always)]
     fn followed_by_variation(&self) -> bool {
+        let Some(&first) = self.bytes.get(self.pos) else {
+            return false;
+        };
+        if first == 13 {
+            return true;
+        }
+        if first != 11 && first != 12 {
+            return false;
+        }
+        self.followed_by_variation_slow()
+    }
+    #[cold]
+    #[inline(never)]
+    fn followed_by_variation_slow(&self) -> bool {
         let mut rest = &self.bytes[self.pos..];
         while let Some(&byte) = rest.first() {
             match byte {
@@ -764,6 +781,55 @@ impl PieceLists {
                         (to.index() as u8) + 8
                     });
                     self.remove(1 - c, ep_sq)?;
+                }
+                self.squares[c][slot] = to.index() as u8;
+                if let Some(promo) = promotion {
+                    self.roles[c][slot] = promo;
+                }
+                self.slots[from.index()] = 255;
+                self.slots[to.index()] = slot as u8;
+                Ok(())
+            }
+        }
+    }
+    #[inline]
+    fn apply_decoded_sq(
+        &mut self,
+        c: usize,
+        decoded: &DecodedMove,
+        captured_sq: Option<Square>,
+    ) -> Result<()> {
+        match *decoded {
+            DecodedMove::Null => Ok(()),
+            DecodedMove::Castle {
+                slot: king_slot,
+                from,
+                rook_from,
+                king_to,
+                rook_to,
+                ..
+            } => {
+                let rook_slot = self.slot(c, rook_from)?;
+                if king_slot == rook_slot || king_to == rook_to {
+                    return Err(Error::InvalidMove);
+                }
+                self.slots[from.index()] = 255;
+                self.slots[rook_from.index()] = 255;
+                self.squares[c][king_slot] = king_to.index() as u8;
+                self.squares[c][rook_slot] = rook_to.index() as u8;
+                self.slots[king_to.index()] = king_slot as u8;
+                self.slots[rook_to.index()] = rook_slot as u8;
+                Ok(())
+            }
+            DecodedMove::Normal {
+                slot,
+                from,
+                to,
+                promotion,
+                ..
+            } => {
+                if let Some(sq) = captured_sq {
+                    self.remove(1 - c, sq)?;
                 }
                 self.squares[c][slot] = to.index() as u8;
                 if let Some(promo) = promotion {
@@ -1476,6 +1542,38 @@ pub(crate) fn scan_post_boards_prefix_variant<'a, const SI5: bool>(
         ),
     }
 }
+/// Demand-specialized traversal delivering post-move boards and validated
+/// `MoveEvent` facts without `before` 96-byte copies, Zobrist hash or checkers.
+pub(crate) fn scan_post_boards_events_variant<'a, const SI5: bool>(
+    bytes: &'a [u8],
+    scratch: &mut Scratch,
+    chess960: bool,
+    stop: Option<&dyn Fn() -> bool>,
+    mut visit: impl for<'b> FnMut(Event<'a, 'b>),
+) -> Result<()> {
+    match stop {
+        Some(stop) => scan_control::<SI5, true, false, false, false, true>(
+            bytes,
+            scratch,
+            chess960,
+            stop,
+            |event| {
+                visit(event);
+                false
+            },
+        ),
+        None => scan_control::<SI5, false, false, false, false, true>(
+            bytes,
+            scratch,
+            chess960,
+            &|| false,
+            |event| {
+                visit(event);
+                false
+            },
+        ),
+    }
+}
 /// Demand-specialized traversal for board queries that read `before` and `board`
 /// without needing `MoveEvent` facts, Zobrist hash or `checkers`.
 pub(crate) fn scan_query_boards_variant<'a, const SI5: bool>(
@@ -1690,7 +1788,8 @@ fn scan_control<
         lists,
         ply: 0,
     };
-    let mut parent = None;
+    let mut parent_state = current;
+    let mut parent_valid = false;
     emit!(Event::Start {
         flags,
         board: &current.board,
@@ -1707,7 +1806,10 @@ fn scan_control<
             11 => emit!(Event::Nag(c.byte()?)),
             12 => emit!(Event::CommentMark),
             13 => {
-                let p = parent.ok_or(Error::InvalidVariation)?;
+                if !parent_valid {
+                    return Err(Error::InvalidVariation);
+                }
+                let p = parent_state;
                 if scratch.stack.len() >= 1024 {
                     return Err(Error::ResourceLimit);
                 }
@@ -1715,10 +1817,13 @@ fn scan_control<
                     .stack
                     .try_reserve(1)
                     .map_err(|_| Error::ResourceLimit)?;
-                scratch.stack.push(Frame { current, parent });
+                scratch.stack.push(Frame {
+                    current,
+                    parent: Some(p),
+                });
                 current = p;
                 // No alternative of a nonexistent first move in this line.
-                parent = None;
+                parent_valid = false;
                 emit!(Event::VariationStart {
                     board: &current.board,
                     ply: current.ply,
@@ -1731,7 +1836,12 @@ fn scan_control<
                     ply: current.ply,
                 });
                 current = frame.current;
-                parent = frame.parent;
+                if let Some(p) = frame.parent {
+                    parent_state = p;
+                    parent_valid = true;
+                } else {
+                    parent_valid = false;
+                }
             }
             15 => {
                 if !scratch.stack.is_empty() {
@@ -1752,51 +1862,66 @@ fn scan_control<
                 let ci = color_index(side);
                 let decoded = decode_move(&current.board, &current.lists, byte, &mut c)?;
                 let word = decoded.word();
-                let (direct_capture, direct_cap_piece) = match decoded {
-                    DecodedMove::Normal { to, .. } => {
-                        let them = side.other();
-                        let mask = 1u64 << to.index();
-                        if (current.board.occ_color(them) & mask) != 0 {
-                            if (current.board.piece_bb(them, Role::King) & mask) != 0 {
-                                return Err(Error::InvalidMove);
-                            }
-                            let cap = if FACTS {
-                                Some(current.board.piece_at(to).ok_or(Error::InvalidMove)?)
-                            } else {
-                                None
-                            };
-                            (true, cap)
-                        } else {
-                            (false, None)
-                        }
-                    }
-                    _ => (false, None),
-                };
                 let before_snapshot = if BEFORE { Some(current.board) } else { None };
                 // Retain the parent state only when the move's annotation
                 // suffix actually leads to a variation token (`13`).
-                parent = if c.followed_by_variation() {
-                    Some(current)
+                if c.followed_by_variation() {
+                    parent_state = current;
+                    parent_valid = true;
                 } else {
-                    None
-                };
-                if CACHES {
-                    current.board.play_checkered(word)
-                } else {
-                    current.board.play_fast(word)
+                    parent_valid = false;
                 }
-                .map_err(|_| Error::InvalidMove)?;
-                current.lists.apply_decoded(ci, &decoded, direct_capture)?;
-                current.ply = current.ply.checked_add(1).ok_or(Error::ResourceLimit)?;
-                let event = if FACTS {
-                    decoded.to_event(side, direct_cap_piece)
-                } else {
-                    MoveEvent {
-                        side,
-                        encoded: word,
-                        action: MoveAction::Null,
+                let event = if CACHES {
+                    let (direct_capture, direct_cap_piece) = match decoded {
+                        DecodedMove::Normal { to, .. } => {
+                            let them = side.other();
+                            let mask = 1u64 << to.index();
+                            if (current.board.occ_color(them) & mask) != 0 {
+                                if (current.board.piece_bb(them, Role::King) & mask) != 0 {
+                                    return Err(Error::InvalidMove);
+                                }
+                                let cap = if FACTS {
+                                    Some(current.board.piece_at(to).ok_or(Error::InvalidMove)?)
+                                } else {
+                                    None
+                                };
+                                (true, cap)
+                            } else {
+                                (false, None)
+                            }
+                        }
+                        _ => (false, None),
+                    };
+                    current
+                        .board
+                        .play_checkered(word)
+                        .map_err(|_| Error::InvalidMove)?;
+                    current.lists.apply_decoded(ci, &decoded, direct_capture)?;
+                    if FACTS {
+                        decoded.to_event(side, direct_cap_piece)
+                    } else {
+                        MoveEvent {
+                            side,
+                            encoded: word,
+                            action: MoveAction::Null,
+                        }
                     }
+                } else {
+                    let event = current
+                        .board
+                        .play_fast_event_independent(word)
+                        .map_err(|_| Error::InvalidMove)?;
+                    let captured_sq = match event.action {
+                        MoveAction::Piece {
+                            captured: Some(cap),
+                            ..
+                        } => Some(cap.square),
+                        _ => None,
+                    };
+                    current.lists.apply_decoded_sq(ci, &decoded, captured_sq)?;
+                    event
                 };
+                current.ply = current.ply.checked_add(1).ok_or(Error::ResourceLimit)?;
                 let before_ref = before_snapshot.as_ref().unwrap_or(&current.board);
                 emit!(Event::Move {
                     word,
