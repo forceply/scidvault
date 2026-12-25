@@ -8,7 +8,8 @@
 ## 2. Dependency-only ForcePly foundation upgrade
 - [x] Pin exact crates.io `gigachess =0.6.0`, `chessdb =0.5.0`, `chessdb-exec =0.5.0`, `chessdb-conformance =0.5.0` and verify archive SHA-256 checksums, VCS provenance, single nominal type identity, and pure-Rust MIT tree.
 - [x] Pass Rust 1.88 MSRV and stable `fmt`, strict `clippy --locked --all-targets -- -D warnings`, `test --locked`, and `cargo doc` on the dependency-only candidate.
-- [ ] Run hosted CI and paired benchmarks comparing the dependency-only candidate against published `v0.2.0` (`689aedfc`).
+- [x] Run hosted Stage A correctness, native codec, conformance/robustness, historical SI3, metadata, OpenSpec and small-corpus paired comparison. Independently inspected runs 51609414503 and 51609418848 (25K + rich), exact baseline `689aedfc` vs `7b76f81`; see `docs/qualification/scidvault-030-stage-a-20261225.md`.
+- [ ] Complete targeted 100K/1M paired dependency-only baseline on exact Stage A code before attributing native changes; reuse the verified 25K/rich artifacts. Do not promote the small-corpus checkpoint to the final release gate.
 
 ## 3. Selective research recovery and native SI5 optimization
 - [ ] Recover public golden test suite (`c8b421cc`) and expand semantic parity/cancellation/corruption assertions as needed.
@@ -25,5 +26,5 @@
 - [ ] Qualify PlyBridge and BlindBase against ScidVault 0.3.0 + ChessDB 0.5.0 + GigaChess 0.6.0 in isolated temporary test copies without modifying their production branches.
 - [ ] Reconcile stale historical OpenSpec checkboxes against actual accepted evidence while preserving deferred items.
 - [ ] Update `Cargo.toml` (0.3.0), `Cargo.lock`, `docs/provenance/locked-dependencies.json`, `README.md`, `docs/user-guide.md`, `docs/performance-0.3.md`, `CHANGELOG.md`, and canonical ForcePly URLs.
-- [ ] Rewrite `.github/workflows/registry-release.yml` into a reusable version-validated tag-triggered publishing workflow (no publish on push/PR) and verify `cargo package --locked` archive + SHA-256.
+- [ ] Generalize or replace the hardcoded 0.2.0 registry qualification and release workflows with reusable version-validated, exact-SHA nonpublishing package rehearsal and tag-triggered publication (no publish on ordinary push/PR). Verify `cargo +1.97.1 package --locked` archive + SHA-256, keep Rust 1.88 MSRV tests separate, preflight token/oidc metadata without exposing credentials, and require checksum-identical idempotent retries.
 - [ ] Deliver consolidated candidate SHA, full evidence tables, deferred scope, and independent reviewer handoff without merging, tagging, or publishing.

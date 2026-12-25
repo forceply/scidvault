@@ -25,3 +25,6 @@
 
 ## 3. Residual Gap Policy
 If official SCID parity is not reached on every diagnostic or equivalent cell within a bounded optimization pass, retain exact measurements, explain verified root causes, record rejected alternatives, and propose concrete 0.4.0 follow-ups without weakening validation contracts.
+
+## 4. Execution checkpoint and bounded completion
+Stage A small-corpus paired data and exact historical anchors are recorded in `docs/qualification/scidvault-030-stage-a-20261225.md`. Do not rerun those cells just to obtain a new timestamp. Complete missing targeted 100K/1M foundation attribution, prioritize selective recovery in isolated candidates, and perform one bounded profiling-led pass at SI5 traversal. If the measured diagnostic gap persists, record root causes and a 0.4.0 follow-up under the residual-gap policy. Retain the final paired and capacity gates; if a capacity run is genuinely infeasible, capture the exact resource limit and seek explicit owner disposition rather than silently marking it complete.
