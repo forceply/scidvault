@@ -6,42 +6,50 @@
 
 **Native SCID chess database driver for Rust.**
 
-Read classic SCID v3/v4 and modern SCID v5 databases directly, without converting them to PGN or importing them into a different storage engine. Search games, browse records, explore openings, and transfer structured game data using a common Rust database API.
+Read classic SCID v3/v4 and modern SCID v5 databases directly — without converting them to PGN or importing them into a separate storage engine. Search games, browse records, explore openings with optional prepared acceleration, and export canonical games to fresh SI4 archives through the shared [ChessDB](https://github.com/forceply/chessdb) Rust API.
 
 [![crates.io](https://img.shields.io/crates/v/scidvault)](https://crates.io/crates/scidvault) [![docs.rs](https://docs.rs/scidvault/badge.svg)](https://docs.rs/scidvault) [![MIT license](https://img.shields.io/badge/license-MIT-blue)](LICENSE) [![Rust 1.88+](https://img.shields.io/badge/Rust-1.88%2B-orange)](https://www.rust-lang.org/) [![Qualification](https://github.com/forceply/scidvault/actions/workflows/scidvault-020-registry-qualification.yml/badge.svg)](https://github.com/forceply/scidvault/actions/workflows/scidvault-020-registry-qualification.yml)
 
+**Project page:** [forceply.com/libraries/scidvault](https://forceply.com/libraries/scidvault)
+
 ## Why ScidVault?
 
-- **Native access:** read existing SCID v3, v4 and v5 file families in place. No SCID executable or intermediate PGN is required.
-- **Interactive search:** typed queries, counts, ordered pages, witnesses, opening statistics and reusable prepared opening exploration. Discover exact predicate support through capabilities.
-- **Portable game records:** moves, variations, supported comments, NAGs and metadata through ChessDB logical records with explicit coverage and error handling.
-- **Direct export:** create a fresh SI4 database from canonical playable records, with strict default loss policy and explicit loss reporting.
-- **Designed for large collections:** bounded source reads and reusable scratch; optional resource-limited preparation for repeated queries.
-- **Pure Rust, MIT:** a native driver with a single GigaChess chess-rules foundation and no unsafe code in ScidVault.
+- **Native in-place reads:** Open existing SCID v3 (`.si3`), v4 (`.si4`), and v5 (`.si5`) file families directly with no SCID executable or intermediate PGN.
+- **Typed interactive search:** Metadata, position, material, and annotation queries, exact counts, ordered pages, witnesses, opening statistics, and explicit snapshot-bound prepared opening exploration.
+- **Full checked legality:** Every decoded move is validated fail-closed against [GigaChess](https://github.com/forceply/gigachess-rs) rules (`Board96`, standard chess, and Chess960), preserving moves, nested variations, comments, NAGs, and metadata coverage.
+- **Direct staged SI4 export:** Create fresh SI4 databases from canonical playable records via `si4_export`, with strict default loss policy and explicit per-category loss receipts.
+- **Bounded memory at multi-million scale:** Verified exact canonical stream parity against official SCID up to **10,000,000 SI5 games** (`902 MiB` peak RSS across `666.6M` moves).
+- **Pure Rust, MIT:** Zero `unsafe` code in ScidVault, single nominal `Board96` / `ChessDB` type identity, and Rust `1.88` MSRV.
 
-## Version 0.3.0 (release candidate)
+## Version 0.3.0
 
-ScidVault **0.3.0** upgrades to the published ForcePly foundation — [ChessDB 0.5.0](https://crates.io/crates/chessdb), [ChessDB Exec 0.5.0](https://crates.io/crates/chessdb-exec), and [GigaChess 0.6.0](https://crates.io/crates/gigachess) — and integrates verified native SI5 replay, zero-copy event advancement, owned projection, metadata/date count, and cancellation-preserving opening-count optimizations while preserving Rust 1.88 MSRV, pure-Rust MIT dependencies, and full checked legality. See [0.3.0 performance and qualification](docs/performance-0.3.md) and the [changelog](CHANGELOG.md).
+ScidVault **0.3.0** converges onto the current published ForcePly foundation — [ChessDB 0.5.0](https://crates.io/crates/chessdb), [ChessDB Exec 0.5.0](https://crates.io/crates/chessdb-exec), and [GigaChess 0.6.0](https://crates.io/crates/gigachess) (`replay-foundation`) — and delivers verified native traversal, query, and export speedups across all tiers while keeping Rust 1.88 MSRV and full checked legality:
 
-Published **0.2.0** remains available on [crates.io](https://crates.io/crates/scidvault/0.2.0) ([release notes](https://github.com/forceply/scidvault/releases/tag/v0.2.0), [0.2.0 performance ledger](docs/performance-0.2.md)).
+- **15–22% faster unprepared position & opening queries** at 25K SI5 (30 paired blocks vs. `0.2.0`; 10/10 workloads improved at 25K; 9–15% faster on position/opening workloads on annotation-heavy Rich 1K).
+- **8.5–18.5% faster checked SI5 body traversal** across 25K, 100K, and 1M games (measured directly at 1M: −8.8% owned mainline, −14.7% fast mainline, −8.5% full tree vs. `0.2.0`) and **11–18.5% faster SI4 export** (`392 ms` vs. `481 ms` on 25K).
+- **5.7×–5.9× faster interactive 1M opening exploration** when using explicit `PreparedOpeningExplorer` (`2.93 s` prepared sequence including preparation vs. `16.81 s` ordinary sequence on 1M dense root).
+- **10M SI5 exhaustive parity:** Verified byte-exact canonical stream parity against official SCID across 5M (`333.5M` moves, `453 MiB` RSS) and 10M (`666.6M` moves, `902 MiB` RSS) games.
 
-## Supported formats and operations
+See [0.3.0 performance and qualification](docs/performance-0.3.md), [CHANGELOG.md](CHANGELOG.md), and the preserved [0.2.0 performance ledger](docs/performance-0.2.md).
 
-| Operation | SCID v3 | SCID v4 | SCID v5 |
+## Supported capabilities vs. deferred scope
+
+| Operation | SCID v3 (`.si3/.sn3/.sg3`) | SCID v4 (`.si4/.sn4/.sg4`) | SCID v5 (`.si5/.sn5/.sg5`) |
 |---|---|---|---|
-| Native family | .si3 / .sn3 / .sg3 | .si4 / .sn4 / .sg4 | .si5 / .sn5 / .sg5 |
-| Read existing databases | Yes | Yes | Yes |
-| Browse, headers, logical read and stream | Yes | Yes | Yes |
-| Native queries, count, pages, witnesses | Capability-dependent | Capability-dependent | Capability-dependent |
-| Ordinary and prepared opening exploration | Yes | Yes | Yes |
-| Create new native database | No | Yes, staged export | No |
-| Modify existing database or compact | No | No | No |
+| Read existing databases in place | Supported | Supported | Supported |
+| Browse, headers, owned logical read & stream | Supported | Supported | Supported |
+| Typed queries, counts, ordered pages, witnesses | Capability-dependent | Capability-dependent | Capability-dependent |
+| Ordinary & prepared opening exploration | Supported | Supported | Supported |
+| Create fresh native database (staged export) | Deferred | Supported (`si4_export`) | Deferred |
+| In-place mutation, deletion, or compaction | Deferred | Deferred | Deferred |
 
-Keep all companion files together. Access is read-only; creating a new SI4 family is a separate operation. Full arbitrary-format round-trip fidelity is not promised. Use the [user guide](docs/user-guide.md) for capability and encoding details.
+**Explicitly deferred (not in 0.3.0):** fresh SI5 database creation, existing-database editing/deletion/compaction, persistent sidecar indexes, a standalone CLI, and deeper [PgnVault](https://github.com/forceply/pgnvault) 0.2.0 shared PGN writer integration (deferred until PgnVault 0.2.0 native serialization API and performance are qualified).
+
+Keep all three companion files together. Read access is not transactionally isolated from external writers: prevent concurrent mutation and reopen after external changes. Use the [user guide](docs/user-guide.md) for capability discovery, encoding selection, and resource limits.
 
 ## Get started
 
-Requires Rust 1.88+. Add to `Cargo.toml`:
+Requires Rust **1.88+**. Add to `Cargo.toml`:
 
 ```toml
 [dependencies]
@@ -50,9 +58,7 @@ chessdb = "=0.5.0"
 gigachess = "=0.6.0"
 ```
 
-
-
-Open and count games directly:
+Open an existing database and count games directly:
 
 ```rust
 use chessdb::{
@@ -70,96 +76,66 @@ fn count(path: &Path) -> Result<u64, chessdb::record::Error> {
 }
 ```
 
-Pass the index path, for example `games.si5`, not a companion file. For new SI4 output use `scidvault::si4_export::create` or `create_with_policy` with a canonical playable-record stream and a destination directory that does not exist.
+Pass the index path (for example `games.si5`), not a companion file. For fresh SI4 export, use `scidvault::si4_export::create` or `create_with_policy` with canonical `PlayableRecord` values and a new destination directory.
 
-## Performance
+## Performance highlights (0.3.0)
 
-### Nearly 6× faster interactive opening exploration
+### Interactive opening exploration on 1,000,000 SI5 games
 
-One million independently generated SCID v5 records, exact release implementation, opened database. Ordinary query sequences are compared with prepared sequences including initial preparation; already-prepared interaction is measured separately.
+Measured on `1,000,000` independently imported Lichess SI5 games (`66,636,922` moves, `11,676,264` comments, `3,003,555` NAGs; 3 samples, peak process RSS `110.6 MiB`). Prepared sequences include one-time preparation cost; already-prepared queries are reported separately:
 
-| Workload | Ordinary sequence | Prepared sequence | Speedup | Already prepared |
+| Workload (1M SI5) | Matches | Ordinary sequence | Prepare | Prepared sequence | Speedup | Already prepared | Retained memory |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Dense root | 1,000,000 | 16.81 s | 2.85 s | **2.93 s** | **5.73×** | 89.88 ms | 16.0 MiB |
+| Sicilian (`e4 c5`) | 115,756 | 17.79 s | 3.00 s | **3.02 s** | **5.89×** | 17.90 ms | 2.0 MiB |
+| Selective player | 81,820 | 2.17 s | 354.9 ms | **367.0 ms** | **5.91×** | 12.24 ms | 2.0 MiB |
+
+Preparation is explicit, snapshot-bound, and bounded by `OpeningPreparationLimits`; it is not an automatic speedup for one-off queries.
+
+### Native SI5 comparison with official SCID (C++)
+
+Same-runner hosted comparison across 1K, 25K, 100K, 1M, and Rich 1K SI5 corpora with verified physical and owned oracle parity (`0.3.0` vs. `0.2.0` and official SCID `4a0d9356`; 5 samples/arm at 1M, 30 samples/arm on smaller tiers):
+
+| SI5 operation (1M games) | ScidVault `0.3.0` | vs. `0.2.0` (`B/A`) | Official SCID (C++) | Peak RSS (`0.3.0` / SCID) |
 |---|---:|---:|---:|---:|
-| Dense root | 21.19 s | 3.57 s | **5.93×** | 51.03 ms |
-| Sicilian (e4 c5) | 22.10 s | 3.69 s | **5.98×** | 22.91 ms |
-| Selective player | 2.46 s | 424 ms | **5.81×** | 16.27 ms |
+| Open + native headers | **466.8 ms** | 1.004× (neutral) | 1,640.9 ms | **92.8** / 177.0 MiB |
+| Open + owned mainline | 10.39 s | **0.912× (−8.8%)** | **4.48 s** | **94.8** / 552.6 MiB |
+| Open + fast mainline\* | 3.87 s | **0.854× (−14.7%)** | **2.54 s** | **93.9** / 552.4 MiB |
+| Open + full tree | 10.77 s | **0.915× (−8.5%)** | **4.90 s** | **94.8** / 552.6 MiB |
 
-Prepared rows retain about 16 MiB for the dense scenario and 2 MiB for each selective scenario. Preparation is explicit, snapshot-bound and resource-limited, not a universal speedup for one-off queries.
+At 1M games, ScidVault opens and scans headers **3.51× faster** (median open alone: `59.8 ms` vs. `1,304.5 ms`) while using **5.83× less peak process memory** on full-tree traversal (`94.8 MiB` vs. `552.6 MiB`).
 
-The same million-game qualification verified normalized physical and owned reads against the independent oracle: **66,636,922 moves, 11,676,264 comments and 3,003,555 NAGs**. Missing-name normalization is accounted for. Explorer totals, statistics and sampled pages were checked; this is not an exhaustive million-ID comparison of all predicates.
+*\*Workload distinction:* Official SCID's fast-mainline `GameView` trusts stored move bytes without full move-legality or king-safety checking, whereas ScidVault validates every move fail-closed through `GigaChess` (this difference is largest on annotation-heavy rich corpora: `16.10 ms` vs. `1.98 ms`). Narrowing the residual owned-tree and checked-replay gap is scoped for 0.4.0 via borrowed/streaming `ChessDB` projections and verified role-hinted replay.
 
-[Final hosted evidence](https://github.com/forceply/scidvault/actions/runs/49174263127) · [Performance and limitations](docs/performance-0.2.md)
-
-### Native comparison with official SCID (C++)
-
-The final hosted comparison covers 1K, 25K, 100K, 1M and annotation-heavy SI5 corpora. On the million-game tier, the native header projection is **3.35× faster**, while official SCID leads body traversal. Median time including opening and scan:
-
-| SI5 operation, 1M games | ScidVault | Official SCID |
-|---|---:|---:|
-| Open + native headers | **465 ms** | 1,560 ms |
-| Open + owned mainline | 11.48 s | **4.51 s** |
-| Open + fast mainline | 4.52 s | **2.77 s** |
-| Open + full tree | 11.87 s | **4.84 s** |
-| Full-tree peak RSS | **94.8 MiB** | 552.5 MiB |
-
-The full-tree measurement used about **5.8× less peak process memory** in ScidVault. Median opening alone in this arm was 62 ms versus 1,196 ms. Five samples per arm on the million-game tier; 30 samples on smaller tiers, matching projected output. Fast mainline validation differs. [Final SI5 evidence](https://github.com/forceply/scidvault/actions/runs/49191343159).
-
-### Independent native reader comparisons
-
-**SI4, 25,000 games:** median mainline scan latency, seven samples, identical ordered mainline hashes and counts (full comparator run):
-
-| Implementation | Open | Scan |
-|---|---:|---:|
-| ScidVault | **3.38 ms** | **75.33 ms** |
-| scidtopgn | 11.21 ms | 707.49 ms |
-| Brett | 44.95 ms | 2,149.23 ms |
-| chess-scid-rw | 5.87 ms | 20,750.35 ms |
-
-ScidVault's scan was approximately 9.4×, 28.5× and 275× faster, respectively, on the measured adapters. Brett loads complete game structures and its open can include accelerator work; equivalent mainline output is not equivalent internal materialization. This is not a comparison of indexed searches.
-
-**SI5, 25,000 games:** median open + mainline projection (30 samples):
-
-| Implementation | Open + scan |
-|---|---:|
-| Official SCID (C++) | **139.97 ms** |
-| ScidVault | 392.51 ms |
-| libscid | 453.34 ms |
-| QtScid | 680.55 ms |
-| JfxChess | 2,638.81 ms |
-| chess-scid-rw | 24,915.26 ms |
-
-ScidVault also opens and scans headers in 15.04 ms versus official SCID's 27.37 ms and QtScid's 27.57 ms. Both final comparative workflows passed; all listed arms were admitted after output checks. [Detailed results](docs/performance-0.2.md) · [SI4 comparator evidence](https://github.com/forceply/scidvault/actions/runs/49191346140).
-
-Earlier independent SCID and other implementation comparisons are documented in the [benchmark history](https://github.com/forceply/scidvault/blob/1a9c56a0a83e55e1c4927086676c5d547eaebb41/docs/benchmarks/README.md). Comparisons with different materialization or validation scopes are diagnostics, not a competitive ranking.
+Full 30-block paired query tables (including 95% confidence intervals, all preserved unfavorable cells, 5M/10M exhaustive capacity receipts, and parallel scaling) are documented in [docs/performance-0.3.md](docs/performance-0.3.md). Historical 0.2.0 SI4/SI5 comparator diagnostics remain in [docs/performance-0.2.md](docs/performance-0.2.md).
 
 ## Architecture
 
-ScidVault is a native storage driver, not a new database format.
+ScidVault is a native storage driver, not a proprietary database format.
 
 | Layer | Responsibility |
 |---|---|
-| ScidVault | Native SCID file access, decoding, metadata, search, opening exploration and staged SI4 output |
-| [ChessDB](https://github.com/forceply/chessdb) | Common typed query, record, capability, cancellation and pagination contracts |
-| ChessDB Exec | Reusable execution primitives without requiring a shared storage engine |
-| [GigaChess](https://github.com/itshak/gigachess-rs) | Chess rules, Board96 positions and compact 16-bit moves2 |
-
-Applications can use the same logical contracts across native drivers while each driver retains its own storage-specific execution. Prepared opening handles own their rows, can survive consecutive read scopes on the same database handle, and reject mismatched snapshots.
+| ScidVault | Native SCID file access, checked decoding, metadata, search, opening exploration, and staged SI4 export |
+| [ChessDB](https://github.com/forceply/chessdb) | Shared typed query, record, capability, cancellation, and pagination contracts |
+| [ChessDB Exec](https://crates.io/crates/chessdb-exec) | Reusable zero-copy move-event execution primitives without coupling storage engines |
+| [GigaChess](https://github.com/forceply/gigachess-rs) | Chess rules, `Board96` positions, checked `replay-foundation`, and compact 16-bit `moves2` |
 
 ## Verification and boundaries
 
-ScidVault is qualified through native reader/writer conformance, historical SCID3 tests, malformed-input and fuzz checks, storage-exhaustion recovery, six-platform consumer tests, and paired native queries. External mutation is not transactionally isolated: prevent concurrent writers and reopen after source changes. SI5 writing, existing-database mutation and compaction are not supported. Use the explicit limits, typed errors and coverage reports.
+ScidVault 0.3.0 is qualified through 19-job hosted archive qualification across six OS/architecture pairs (`linux`/`macos`/`windows` × `x64`/`arm64`) plus Rust 1.88 MSRV, six-platform native database interchange, independent SI3/SI4/SI5 & Scid vs. PC conformance, storage-exhaustion fault recovery, ASan coverage-guided fuzzing (200k runs), 5M/10M exhaustive capacity parity, and isolated non-migrating consumer probes. Public CI uses admitted public and synthetic corpora only (no private corpus on public runners).
 
+- [Project page on ForcePly](https://forceply.com/libraries/scidvault)
 - [User guide and API examples](docs/user-guide.md)
-- [0.3.0 performance and convergence](docs/performance-0.3.md) · [Historical 0.2.0 performance](docs/performance-0.2.md)
-- [Changelog](CHANGELOG.md)
+- [0.3.0 performance and qualification](docs/performance-0.3.md) · [Historical 0.2.0 performance](docs/performance-0.2.md)
+- [Changelog](CHANGELOG.md) · [Roadmap](docs/roadmap.md)
 - [Provenance](docs/provenance.md) and [third-party notices](THIRD_PARTY_NOTICES.md)
 
 ## Acknowledgments and license
 
-We gratefully acknowledge [Brett](https://github.com/Lakis01/Brett), by Markus Hinterreiter and contributors, for its independent MIT-licensed SCID implementation. ScidVault adapts selected permissively licensed native format code with original authorship and notices retained. See the provenance ledger and third-party notices. External SCID implementations serve as independent executable comparators; no endorsement is implied.
+We gratefully acknowledge [Brett](https://github.com/Lakis01/Brett), by Markus Hinterreiter and contributors, for its independent MIT-licensed SCID implementation. ScidVault adapts selected permissively licensed native format code with original authorship and notices retained; see [docs/provenance.md](docs/provenance.md) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). External SCID implementations serve as independent executable comparators; no endorsement is implied.
 
-ScidVault is independent of Brett, SCID, SCID vs. PC and BlindBase. [MIT license](LICENSE).
+ScidVault is independent of Brett, SCID, SCID vs. PC, and BlindBase. Licensed under the [MIT license](LICENSE).
 
 ## ForcePly ecosystem
 
-ScidVault is part of [ForcePly](https://github.com/forceply), alongside [ChessDB](https://github.com/forceply/chessdb), [CBVault](https://github.com/itshak/cbvault), [PlyByte](https://github.com/forceply/plybyte), [GigaChess](https://github.com/itshak/gigachess-rs) and the [PlyBridge](https://github.com/itshak/plybridge) conversion application. Each package is independently distributed and has its own release status.
+ScidVault is part of [ForcePly](https://forceply.com) ([github.com/forceply](https://github.com/forceply)), alongside [ChessDB](https://github.com/forceply/chessdb), [GigaChess](https://github.com/forceply/gigachess-rs), [PlyByte](https://github.com/forceply/plybyte), [PgnVault](https://github.com/forceply/pgnvault), [CBVault](https://github.com/itshak/cbvault), and [PlyBridge](https://github.com/forceply/plybridge). Each package is independently distributed with its own release status and qualification ledger.

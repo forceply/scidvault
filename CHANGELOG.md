@@ -1,22 +1,28 @@
 # Changelog
 
-## 0.3.0 (release candidate)
+## 0.3.0 — 2026-12-26 (release candidate)
 
 ### ForcePly Foundation Upgrade
 - Upgraded to published crates.io `gigachess =0.6.0` (with zero-dependency `replay-foundation` feature), `chessdb =0.5.0`, `chessdb-exec =0.5.0`, and `chessdb-conformance =0.5.0` across the main crate and all qualification sub-crates, preserving single nominal `Board96`/`ChessDB` type identity, pure-Rust MIT dependencies, and Rust 1.88 MSRV.
 - Verified exact crates.io archive SHA-256 checksums and VCS source revisions in `docs/provenance/locked-dependencies.json`.
 
-### Selective Native Research Recovery & SI5 Traversal Convergence
+### Native SI5 Traversal, Query & Export Convergence
 - Recovered and expanded the public query golden suite (`tests/public_query_golden.rs`) covering ordered IDs, paged resume, variation witnesses, annotations, Chess960 `geometry.si5`, reached corruption, and deterministic cancellation.
 - Adopted `gigachess 0.6.0` `Board::play_fast_event_independent` on non-cache replay paths in `src/codec.rs`, combined with direct single-byte `Cursor::byte`, guarded `followed_by_variation()` suffix lookahead, and `parent_valid` state tracking without unconditional 232-byte `Option<State>` writes.
 - Optimized owned logical record construction in `src/logical_reader.rs` by reusing the `lines` stack in `Scratch`, skipping `attach()` when comment spans are empty, skipping `normalize()` on variation-free games, guarding empty tag lookups, and using a fixed `EXTRA_RATINGS` constant array.
 - Adopted `chessdb-exec 0.5.0` zero-copy event advancement (`MainlineKernelState::advance_event`, `ReplayState::observe_mainline_id_board_and_stop` + `advance_event`, and `residual_mainline_kernel()` / `evaluate_metadata_prefix()` for `Metadata AND Board` conjunctions), eliminating per-ply 96-byte `before: Board` copies on mainline ID queries while preserving typed `MainlineKernel::Material` dispatch.
-- Integrated isolated metadata/date count specialization (`RowView::packed_date::<EVENT>()`, `direct_date_field_count::<EVENT>()`, `direct_metadata_count()`) and cancellation-preserving unrestricted opening count (`contains_with_continuation_poll5`).
-- Evaluated and withdrew `ExactPositionProbe` on shallow/uncertified exact and opening loops after paired profiling showed per-check popcount overhead outweighed pruning gains on uncertified scans.
+- Integrated metadata/date count specialization (`RowView::packed_date::<EVENT>()`, `direct_date_field_count::<EVENT>()`, `direct_metadata_count()`) and cancellation-preserving unrestricted opening count (`contains_with_continuation_poll5`).
+- Evaluated and withdrew `ExactPositionProbe` on shallow/uncertified exact and opening loops and an extra `!FACTS` branch in `scan_control` after paired profiling showed regressions.
 
-### Release Engineering
-- Generalized `scripts/release/staged_registry.py`, `.github/workflows/rust-checks.yml`, `.github/workflows/scidvault-020-qualification.yml`, `.github/workflows/scidvault-020-registry-qualification.yml`, and `.github/workflows/registry-release.yml` into version-agnostic workflows with `vX.Y.Z` tag validation, non-publishing rehearsal, Rust 1.88 MSRV checks, pinned Cargo 1.97.1 packaging, exact archive SHA-256 verification, optional crates.io Trusted Publishing (OIDC) support, and safe idempotent retries.
-- Deferred fresh SI5 creation, in-place database editing/deletion/compaction, persistent sidecar indexes, and standalone CLI expansion to separate owner-approved proposals.
+### Measured Improvements & Qualification Summary
+- **Unprepared version-to-version queries (30 paired blocks vs. `0.2.0`):** 10/10 workloads improved at 25K SI5 (`exact_count` −22.4%, `date_opening_count` −18.1%, `opening_count` −16.6%, `elo_count` −13.2%, `opening_statistics` −8.4%); 9–15% faster on position/opening workloads on Rich 1K (preserving a `+1.0 µs` / `1.053×` cell on 0-match Rich `date_opening_count`).
+- **Checked SI5 body traversal (vs. `0.2.0`, exact physical + owned oracle parity):** 8.5–18.5% faster across 25K, 100K, and 1M tiers (measured directly at 1M: −8.8% owned mainline, −14.7% fast mainline, −8.5% full tree; 3.51× faster open+headers and 5.83× lower full-tree peak RSS than official SCID).
+- **SI4 staged export (30 paired blocks):** −18.5% faster on 25K plain copy (`392.4 ms` vs. `481.0 ms`), −11.3% faster on Rich 1K copy (`126.3 ms` vs. `142.7 ms`).
+- **Prepared exploration & scale:** 5.73×–5.91× interactive speedup on 1M SI5 (`2.93 s` prepared sequence vs. `16.81 s` ordinary on dense root, `110.6 MiB` peak RSS); 5M (`333.5M` moves, `453 MiB` RSS) and 10M (`666.6M` moves, `902 MiB` RSS) exhaustive canonical stream parity against official SCID; 6-platform archive, consumer, and interchange verification plus Rust 1.88 MSRV.
+
+### Release Engineering & Deferred Scope
+- Generalized `scripts/release/staged_registry.py` and the release/qualification workflows into version-agnostic, tag-validated (`vX.Y.Z`) workflows with non-publishing rehearsal, Rust 1.88 MSRV checks, pinned Cargo 1.97.1 packaging, exact archive SHA-256 verification, optional crates.io Trusted Publishing (OIDC), and safe idempotent retries.
+- **Explicitly deferred:** fresh SI5 creation, existing-database mutation/deletion/compaction, persistent sidecar indexes, standalone CLI, further 0.4.0 borrowed-projection / role-hinted replay convergence, and deeper PgnVault 0.2.0 shared PGN writer integration.
 
 ## 0.2.0 — 2026-12-14 (published)
 
