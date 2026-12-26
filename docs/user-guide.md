@@ -1,14 +1,13 @@
-# ScidVault 0.2.0 user guide
+# ScidVault 0.3.0 user guide
 
-ScidVault is a native Rust driver implementing the ChessDB 0.4 read contract and explicit fresh SI4 export.
-The release targets Rust 1.88 or newer and GigaChess 0.5.1. Install the matching
-published versions once the coordinated release is available.
+ScidVault is a native Rust driver implementing the ChessDB 0.5 read contract and explicit fresh SI4 export.
+The release targets Rust 1.88 or newer, ChessDB 0.5.0, and GigaChess 0.6.0.
 
 ```toml
 [dependencies]
-scidvault = "0.2.0"
-chessdb = "=0.4.0"
-gigachess = "=0.5.1"
+scidvault = "0.3.0"
+chessdb = "=0.5.0"
+gigachess = "=0.6.0"
 ```
 
 ## Open and search
@@ -36,7 +35,10 @@ fn count(path: &Path) -> Result<u64, chessdb::record::Error> {
 Inspect `Session::profiles` (ChessDB's Session trait) and query capabilities
 before constructing queries. Do not infer universal support from a profile
 name alone. Use the typed errors and coverage information rather than treating
-unavailable metadata or undecodable records as absent matches.
+unavailable metadata or undecodable records as absent matches. When streaming
+records via `RecordStream::stream_records`, pass `Eligibility::Games` (SCID
+does not distinguish separate analysis-only records and fails closed on
+`Eligibility::GamesAndAnalysis`).
 
 ## Format and operation inventory
 
@@ -88,15 +90,17 @@ Inspect the report, preserve the original database, and do not treat export
 as an in-place rewrite, full fidelity to every possible source format, or
 a general transactional write API.
 
-## Migration
+## Migration from 0.2.0 to 0.3.0
 
-Use `scidvault::Driver` or `Database::open` and the ChessDB 0.4 trait
-interfaces instead of depending on internal physical codec modules. Rebuild
-against the coordinated GigaChess/ChessDB identities. Update trait imports,
-capability checks, cursor handling and explicit preparation limits when
-migrating an application from an earlier experimental driver integration.
-There is no need to migrate the native SCID storage format.
+1. Update dependencies together to `scidvault = "0.3.0"`, `chessdb = "=0.5.0"`,
+   and `gigachess = "=0.6.0"` so your dependency graph keeps a single nominal
+   `Board96` and `ChessDB` type identity (`cargo tree -d --locked`).
+2. Update any `chessdb::read::VisitError` match arms if you did not already
+   handle `VisitError::Request(_)`, and pass `Eligibility::Games` for SCID
+   record streams.
+3. No native SCID storage migration or on-disk format change is required.
 
-See the repository's public qualification workflows for exact scope and
-evidence. The benchmark reports distinguish ordinary and prepared queries,
-comparison against earlier ScidVault, and independent C++ traversal.
+See the repository's public qualification workflows and
+[0.3.0 performance report](performance-0.3.md) (alongside historical
+[0.2.0 evidence](performance-0.2.md)) for exact scope, comparative diagnostics,
+and residual limitations.

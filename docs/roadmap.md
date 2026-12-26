@@ -1,50 +1,51 @@
 # Roadmap
 
-## v0.1.0 — complete SCID3/4 foundation
+## v0.2.0 — published SI3/SI4/SI5 read & staged SI4 export (2026-12-14)
 
-Owner decision (2026-12-08): SCID5 read and write are deferred. The initial
-release must qualify SCID3 reading, SCID4 reading and SCID4 fresh creation,
-not partial support for additional generations. Existing-database mutation
-and compaction are out of scope.
+Published on crates.io (`v0.2.0`, SHA-256 `be894e383d541cd87c919df65ccaeeff4857ef8318941f9fee1d5807d0e5554c`)
+with `gigachess =0.5.1` and `chessdb`/`chessdb-exec`/`chessdb-conformance =0.4.0`.
+Qualified SCID3/SCID4/SCID5 read, staged SI4 export, native query/opening/prepared
+explorer profiles, six-platform runtime/interchange, 10M SI4/SI5 capacity parity,
+and permanent Brett/official SCID comparative baselines. See
+[docs/performance-0.2.md](performance-0.2.md).
 
-1. Finish native format fidelity, legacy encoding policy, actual historical
-   SCID3 fixtures, robust annotations, logical records and verified export.
-2. Complete common ChessDB profiles, native query execution, ranked paging,
-   occurrence and opening statistics, bounded resources and cancellation.
-3. Execute independent cross-reader/writer conformance, fault tests,
-   six-platform runtime/interchange, matched corpus performance and
-   paired regression gates. Maintain permanent Brett and ForcePly baselines.
-4. Complete package/CLI, downstream PlyBridge and BlindBase handoff,
-   independent review and explicit owner acceptance before publication.
+## v0.3.0 — ForcePly 0.5/0.6 foundation & native performance convergence (current RC)
 
-No partial release claims or regression waivers. Continue with the pinned
-ChessDB candidate until the owner announces the official new release.
+Tracked by OpenSpec change `qualify-current-foundation-and-native-convergence`:
 
-## v0.2.0 — complete SCID5 read (proposed, WIP)
+1. Adopt published `gigachess =0.6.0` (`replay-foundation`), `chessdb =0.5.0`,
+   `chessdb-exec =0.5.0`, and `chessdb-conformance =0.5.0` with exact checksums,
+   single nominal type identity, pure-Rust MIT tree, and Rust 1.88 MSRV.
+2. Recover admitted public golden tests, typed material dispatch, metadata/date
+   count specialization, and cancellation-preserving opening membership.
+3. Execute a bounded profiling-led SI5 traversal optimization pass (checked
+   replay via `play_fast_event_independent`, `codec.rs` hot-loop cleanup,
+   `logical_reader.rs` scratch/empty-pass reductions, and `chessdb-exec 0.5.0`
+   `advance_event` + `residual_mainline_kernel`), keeping only verified winners
+   and documenting residual gaps honestly.
+4. Requalify six-platform/MSRV/conformance/writer/interchange/fault/fuzz,
+   paired 25K/100K/1M benchmarks, targeted 5M/10M capacity gates, isolated
+   PlyBridge/BlindBase consumer probes, and generalized tag-triggered release
+   workflows before owner publication signoff.
 
-Owner direction 2026-12-08: permissive-first reuse and polish. See
-[the source audit](research/scid5-permissive-first.md) and OpenSpec
-change add-scid5-read-support on its isolated development branch.
-No partial read release, no new hard reverse engineering without
-approval. The accepted v0.1.0 release takes precedence.
+## Deferred scope (0.4.0+ — separate owner-approved proposals)
 
-## Subsequent versions (order, not promised version numbers)
-
-- SCID5 complete fresh creation: separate acceptance gate, all representable
-  logical records, native companion creation, explicit loss receipts, fault
-  recovery and independent reopen. No SI4 intermediary.
-- Existing-database mutation/deletion/compaction: separate crash-safe design.
-
-SCID5 research is retained at adeb387 and its
-[disposition](qualification/scid5-disposition.md); its workflow is manual
-only. Neither read nor write is a v0.1.0 capability. Prepare independent
-OpenSpec changes for each when the milestone is activated. No automatic
-publication.
+- **Further SI5 owned-tree and checked-replay convergence (0.4.0 follow-up):**
+  Evaluate arena/flat-node or borrowed-tree projection APIs in `ChessDB`,
+  optional verified opcode-to-board fused transitions without weakening full
+  legality validation, and dedicated matched-search C++ comparator harnesses.
+- **SCID5 fresh creation:** Separate acceptance gate, all representable logical
+  records, native companion creation, explicit loss receipts, fault recovery,
+  and independent reopen. No SI4 intermediary.
+- **Existing-database mutation, deletion, and compaction:** Separate crash-safe
+  transactional design.
+- **Persistent sidecar indexes / standalone CLI:** Out of scope for 0.3.0;
+  require explicit owner-approved proposals.
 
 ## Mandatory gates
 
-Use recovered ForcePly qualification infrastructure, strict OpenSpec,
-lawful versioned corpora, independent logical oracles, permanent equivalent
-Brett comparisons, cross-format workloads, paired regression gates and
-private local qualification. Every applicable gate must be executed and
-inspected before external review. No archive/publication before acceptance.
+Every release candidate requires strict OpenSpec validation, Rust 1.88 MSRV,
+`fmt`, strict Clippy, locked tests, lawful versioned corpora, independent
+logical oracles, permanent equivalent comparators, paired regression gates,
+downstream consumer smoke checks, independent engineering review, and explicit
+owner acceptance before merge, tag, or publication.

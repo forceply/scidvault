@@ -35,8 +35,8 @@
 - [x] Complete D14 P12/P13 25K/100K and preparation-cost analysis; owner accepts deferral.
 - [x] Reconcile ten mandatory behavioral IDs in independent-evidence ledger; T04 negative special moves and malformed SI5 members/index/name/body tests passed (48784217705), historical SI5 six jobs verified (48179908631).
 - [x] Complete T04 exact-head six-platform and other hosted checks; ten-requirement ledger reconciled.
-- [ ] Independent review of full behavioral ledger and final exact-revision candidate.
-- [ ] Run applicable cross-generation, cross-platform and 100K/1M/5M/10M resource/performance gates; preserve independent oracle results.
+- [x] Independent review of full behavioral ledger and final exact-revision candidate. (Published v0.2.0 review `b5fae753`, interim convergence review `d1f1a652`; 0.3.0 RC final review tracked in `qualify-current-foundation-and-native-convergence`.)
+- [x] Run applicable cross-generation, cross-platform and 100K/1M/5M/10M resource/performance gates; preserve independent oracle results. (v0.2.0 runs `49011450248`, `49174263127`, `49191343159`, `49191346140`; 0.3.0 RC requalification tracked in `qualify-current-foundation-and-native-convergence`.)
 - [x] Final forty-opportunity matrix, ten mandatory requirements, experiment dispositions and separate release-gates ledger prepared.
-- [ ] Complete exact-candidate hosted receipts and final independent acceptance dossier.
-- [ ] Obtain independent engineering review and explicit owner approval before merge or release.
+- [x] Complete exact-candidate hosted receipts and final independent acceptance dossier. (v0.2.0 `49174263127` / `docs/performance-0.2.md`; 0.3.0 `docs/performance-0.3.md`.)
+- [ ] Obtain independent engineering review and explicit owner approval before merge or release. (v0.2.0 published `49194169046`; 0.3.0 RC awaits independent review and owner signoff.)

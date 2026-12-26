@@ -1,6 +1,6 @@
 [package]
 name = "scidvault"
-version = "0.2.0"
+version = "0.3.0"
 edition = "2024"
 rust-version = "1.88"
 license = "MIT"
@@ -19,6 +19,7 @@ include = [
     "/docs/provenance/**",
     "/docs/user-guide.md",
     "/docs/performance-0.2.md",
+    "/docs/performance-0.3.md",
     "/docs/benchmarks/upstream/plybyte/LICENSE",
     "/docs/benchmarks/upstream/plybyte/README.md",
     "/scripts/scid5/fixtures/geometry-48130628491/README.md",

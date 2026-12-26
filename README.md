@@ -8,7 +8,7 @@
 
 Read classic SCID v3/v4 and modern SCID v5 databases directly, without converting them to PGN or importing them into a different storage engine. Search games, browse records, explore openings, and transfer structured game data using a common Rust database API.
 
-[![crates.io](https://img.shields.io/crates/v/scidvault)](https://crates.io/crates/scidvault) [![docs.rs](https://docs.rs/scidvault/badge.svg)](https://docs.rs/scidvault) [![MIT license](https://img.shields.io/badge/license-MIT-blue)](LICENSE) [![Rust 1.88+](https://img.shields.io/badge/Rust-1.88%2B-orange)](https://www.rust-lang.org/) [![Qualification](https://github.com/forceply/scidvault/actions/workflows/scidvault-020-registry-qualification.yml/badge.svg)](https://github.com/forceply/scidvault/actions/runs/49174263127)
+[![crates.io](https://img.shields.io/crates/v/scidvault)](https://crates.io/crates/scidvault) [![docs.rs](https://docs.rs/scidvault/badge.svg)](https://docs.rs/scidvault) [![MIT license](https://img.shields.io/badge/license-MIT-blue)](LICENSE) [![Rust 1.88+](https://img.shields.io/badge/Rust-1.88%2B-orange)](https://www.rust-lang.org/) [![Qualification](https://github.com/forceply/scidvault/actions/workflows/scidvault-020-registry-qualification.yml/badge.svg)](https://github.com/forceply/scidvault/actions/workflows/scidvault-020-registry-qualification.yml)
 
 ## Why ScidVault?
 
@@ -19,9 +19,11 @@ Read classic SCID v3/v4 and modern SCID v5 databases directly, without convertin
 - **Designed for large collections:** bounded source reads and reusable scratch; optional resource-limited preparation for repeated queries.
 - **Pure Rust, MIT:** a native driver with a single GigaChess chess-rules foundation and no unsafe code in ScidVault.
 
-## Version 0.2.0
+## Version 0.3.0 (release candidate)
 
-The first coordinated package release is **0.2.0**, using [ChessDB 0.4.0](https://crates.io/crates/chessdb), [ChessDB Exec 0.4.0](https://crates.io/crates/chessdb-exec) and [GigaChess 0.5.1](https://crates.io/crates/gigachess). The implemented driver has passed the [19-job exact-source registry qualification](https://github.com/forceply/scidvault/actions/runs/49174263127), including six operating system/architecture combinations and Rust 1.88. [Version 0.2.0 is published on crates.io](https://crates.io/crates/scidvault/0.2.0). See the [release notes](https://github.com/forceply/scidvault/releases/tag/v0.2.0).
+ScidVault **0.3.0** upgrades to the published ForcePly foundation — [ChessDB 0.5.0](https://crates.io/crates/chessdb), [ChessDB Exec 0.5.0](https://crates.io/crates/chessdb-exec), and [GigaChess 0.6.0](https://crates.io/crates/gigachess) — and integrates verified native SI5 replay, zero-copy event advancement, owned projection, metadata/date count, and cancellation-preserving opening-count optimizations while preserving Rust 1.88 MSRV, pure-Rust MIT dependencies, and full checked legality. See [0.3.0 performance and qualification](docs/performance-0.3.md) and the [changelog](CHANGELOG.md).
+
+Published **0.2.0** remains available on [crates.io](https://crates.io/crates/scidvault/0.2.0) ([release notes](https://github.com/forceply/scidvault/releases/tag/v0.2.0), [0.2.0 performance ledger](docs/performance-0.2.md)).
 
 ## Supported formats and operations
 
@@ -39,12 +41,13 @@ Keep all companion files together. Access is read-only; creating a new SI4 famil
 
 ## Get started
 
-Requires Rust 1.88+. Install from crates.io:
+Requires Rust 1.88+. Add to `Cargo.toml`:
 
 ```toml
 [dependencies]
-scidvault = "0.2.0"
-chessdb = "=0.4.0"
+scidvault = "0.3.0"
+chessdb = "=0.5.0"
+gigachess = "=0.6.0"
 ```
 
 
@@ -144,10 +147,10 @@ Applications can use the same logical contracts across native drivers while each
 
 ## Verification and boundaries
 
-The 0.2 implementation is qualified through native reader/writer conformance, historical SCID3 tests, malformed-input and fuzz checks, storage-exhaustion recovery, platform consumers and paired native queries. External mutation is not transactionally isolated: prevent concurrent writers and reopen after source changes. SI5 writing, existing-database mutation and compaction are not supported. Use the explicit limits, typed errors and coverage reports.
+ScidVault is qualified through native reader/writer conformance, historical SCID3 tests, malformed-input and fuzz checks, storage-exhaustion recovery, six-platform consumer tests, and paired native queries. External mutation is not transactionally isolated: prevent concurrent writers and reopen after source changes. SI5 writing, existing-database mutation and compaction are not supported. Use the explicit limits, typed errors and coverage reports.
 
 - [User guide and API examples](docs/user-guide.md)
-- [Performance evidence](docs/performance-0.2.md)
+- [0.3.0 performance and convergence](docs/performance-0.3.md) · [Historical 0.2.0 performance](docs/performance-0.2.md)
 - [Changelog](CHANGELOG.md)
 - [Provenance](docs/provenance.md) and [third-party notices](THIRD_PARTY_NOTICES.md)
 

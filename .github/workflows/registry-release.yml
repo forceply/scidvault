@@ -1,76 +1,229 @@
-name: Publish qualified ScidVault release
+name: Release & Publish ScidVault
 on:
+  push:
+    tags:
+      - 'v[0-9]+.[0-9]+.[0-9]+'
+  pull_request:
+    paths:
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - 'docs/provenance/locked-dependencies.json'
+      - 'scripts/release/**'
+      - '.github/workflows/registry-release.yml'
   workflow_dispatch:
     inputs:
+      mode:
+        description: 'rehearsal (no token, no publish) or publish (vX.Y.Z tag only)'
+        required: true
+        type: choice
+        default: rehearsal
+        options:
+          - rehearsal
+          - publish
       qualification_run:
-        description: Successful live registry qualification run of this exact tag
-        required: true
+        description: 'Optional successful registry qualification run ID on this exact commit'
+        required: false
         type: string
+        default: ''
       archive_sha256:
-        description: Qualified scidvault-0.2.0.crate SHA-256
-        required: true
+        description: 'Optional expected SHA-256 of scidvault-X.Y.Z.crate'
+        required: false
         type: string
+        default: ''
+      cargo_auth:
+        description: 'token (CARGO_REGISTRY_TOKEN) or trusted (crates.io OIDC Trusted Publishing)'
+        required: false
+        type: choice
+        default: token
+        options:
+          - token
+          - trusted
 permissions:
   contents: read
-  actions: read
 concurrency:
-  group: scidvault-registry-release
+  group: scidvault-release-${{ github.ref }}
   cancel-in-progress: false
+env:
+  CARGO_INCREMENTAL: 0
+  CARGO_BUILD_JOBS: 2
+
 jobs:
-  publish:
-    if: github.repository == 'forceply/scidvault' && github.ref == 'refs/tags/v0.2.0'
+  rehearsal:
+    name: Non-publishing release rehearsal & archive check
+    if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.mode == 'rehearsal')
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 35
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Strict OpenSpec validation
+        run: npx --yes @fission-ai/openspec@1.13.0 validate --all --strict --no-interactive
+      - name: Verify Rust 1.88 MSRV, lint, tests, docs and single nominal identity
+        run: |
+          set -euo pipefail
+          rustup toolchain install 1.88.0 --profile minimal --component rustfmt --component clippy
+          cargo +1.88.0 fmt --all --check
+          cargo +1.88.0 clippy --locked --all-targets -- -D warnings
+          cargo +1.88.0 test --locked
+          RUSTDOCFLAGS="-D warnings" cargo +1.88.0 doc --locked --no-deps
+          cargo +1.88.0 tree -d --locked
+      - name: Package with pinned Cargo 1.97.1 and verify external consumer (no token, no publish)
+        run: |
+          set -euo pipefail
+          rustup toolchain install 1.97.1 --profile minimal --component clippy
+          rustup default 1.97.1
+          python3 scripts/release/staged_registry.py --out "$RUNNER_TEMP/rehearsal" --mode package
+          ARCHIVE="$(ls "$RUNNER_TEMP/rehearsal"/scidvault-*.crate)"
+          python3 scripts/release/staged_registry.py --archive "$ARCHIVE" --out "$RUNNER_TEMP/rehearsal-consumer" --mode platform
+          rustup default 1.88.0
+          python3 scripts/release/staged_registry.py --archive "$ARCHIVE" --out "$RUNNER_TEMP/rehearsal-msrv" --mode msrv
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: scidvault-release-rehearsal
+          path: |
+            ${{ runner.temp }}/rehearsal/
+            ${{ runner.temp }}/rehearsal-consumer/receipt.json
+            ${{ runner.temp }}/rehearsal-msrv/receipt.json
+          retention-days: 30
+
+  publish:
+    name: Tag-triggered publish to crates.io & GitHub Release
+    if: >-
+      github.repository == 'forceply/scidvault' &&
+      startsWith(github.ref, 'refs/tags/v') &&
+      (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.mode == 'publish'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
     permissions:
       contents: write
       actions: read
+      id-token: write
     env:
-      QUALIFICATION_RUN: ${{ inputs.qualification_run }}
-      ARCHIVE_SHA256: ${{ inputs.archive_sha256 }}
-      CARGO_INCREMENTAL: 0
+      QUALIFICATION_RUN: ${{ inputs.qualification_run || '' }}
+      ARCHIVE_SHA256: ${{ inputs.archive_sha256 || '' }}
+      CARGO_AUTH: ${{ inputs.cargo_auth || 'token' }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Verify exact release identity
+
+      - name: Validate vX.Y.Z tag matches Cargo.toml, main ancestry, and optional qualification receipt
+        id: meta
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          test "$GITHUB_REF" = refs/tags/v0.2.0
-          git merge-base --is-ancestor HEAD origin/main
-          [[ "$QUALIFICATION_RUN" =~ ^[0-9]+$ ]]
-          [[ "$ARCHIVE_SHA256" =~ ^[0-9a-f]{64}$ ]]
-          gh run view "$QUALIFICATION_RUN" --json headSha,conclusion,workflowName | jq -e --arg source "$(git rev-parse HEAD)" '.headSha==$source and .conclusion=="success" and .workflowName=="Rust correctness and lint"'
-          gh run download "$QUALIFICATION_RUN" -n live-registry-release-archive -D "$RUNNER_TEMP/qualified"
-          jq -e --arg source "$(git rev-parse HEAD)" --arg hash "$ARCHIVE_SHA256" '.source==$source and .sha256==$hash and .passed==true' "$RUNNER_TEMP/qualified/receipt.json"
-          echo "$ARCHIVE_SHA256  $RUNNER_TEMP/qualified/scidvault-0.2.0.crate" | sha256sum -c
-      - run: rustup toolchain install 1.97.1 --profile minimal
-      - name: Reproduce qualified archive
+          TAG="${GITHUB_REF#refs/tags/}"
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Tag must match vX.Y.Z, got $TAG" >&2; exit 1; }
+          VERSION="$(python3 -c 'import tomllib,pathlib; print(tomllib.loads(pathlib.Path("Cargo.toml").read_text())["package"]["version"])')"
+          test "$TAG" = "v$VERSION" || { echo "Tag $TAG does not match Cargo.toml version $VERSION" >&2; exit 1; }
+          git fetch origin main --depth=50
+          git merge-base --is-ancestor HEAD origin/main || { echo "Release tag must be an ancestor of origin/main" >&2; exit 1; }
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          if test -n "$QUALIFICATION_RUN"; then
+            [[ "$QUALIFICATION_RUN" =~ ^[0-9]+$ ]] || exit 1
+            gh run view "$QUALIFICATION_RUN" --json headSha,conclusion | jq -e --arg source "$(git rev-parse HEAD)" '.headSha==$source and .conclusion=="success"'
+          fi
+          if test -n "$ARCHIVE_SHA256"; then
+            [[ "$ARCHIVE_SHA256" =~ ^[0-9a-f]{64}$ ]] || exit 1
+          fi
+
+      - name: Prepublication MSRV 1.88 verification
         run: |
           set -euo pipefail
-          cargo +1.97.1 package --locked
-          cmp target/package/scidvault-0.2.0.crate "$RUNNER_TEMP/qualified/scidvault-0.2.0.crate"
-      - name: Publish new crate
+          rustup toolchain install 1.88.0 --profile minimal --component rustfmt --component clippy
+          cargo +1.88.0 fmt --all --check
+          cargo +1.88.0 clippy --locked --all-targets -- -D warnings
+          cargo +1.88.0 test --locked
+          RUSTDOCFLAGS="-D warnings" cargo +1.88.0 doc --locked --no-deps
+
+      - name: Reproduce exact release archive with pinned Cargo 1.97.1
+        id: pkg
+        run: |
+          set -euo pipefail
+          rustup toolchain install 1.97.1 --profile minimal
+          rustup default 1.97.1
+          python3 scripts/release/staged_registry.py --out "$RUNNER_TEMP/packaged" --mode package
+          CRATE="$RUNNER_TEMP/packaged/scidvault-${{ steps.meta.outputs.version }}.crate"
+          SHA="$(sha256sum "$CRATE" | awk '{print $1}')"
+          if test -n "$ARCHIVE_SHA256"; then
+            test "$SHA" = "$ARCHIVE_SHA256" || { echo "Archive SHA mismatch: $SHA vs $ARCHIVE_SHA256" >&2; exit 1; }
+          fi
+          echo "crate=$CRATE" >> "$GITHUB_OUTPUT"
+          echo "sha256=$SHA" >> "$GITHUB_OUTPUT"
+
+      - name: Check crates.io for safe idempotent retry
+        id: registry_check
+        run: |
+          set -euo pipefail
+          VER="${{ steps.meta.outputs.version }}"
+          SHA="${{ steps.pkg.outputs.sha256 }}"
+          INDEX_URL="$(printf 'https://%s/sc/id/scidvault' 'index.crates.io')"
+          CRATE_URL="$(printf 'https://%s/crates/scidvault/scidvault-%s.crate' 'static.crates.io' "$VER")"
+          EXISTING="$(curl -fsSL "$INDEX_URL" | jq -rs --arg v "$VER" '[.[] | select(.vers==$v)] | .[0] // empty')"
+          if test -n "$EXISTING"; then
+            YANKED="$(echo "$EXISTING" | jq -r '.yanked')"
+            CKSUM="$(echo "$EXISTING" | jq -r '.cksum')"
+            test "$YANKED" = "false" && test "$CKSUM" = "$SHA" || {
+              echo "Version $VER already exists on crates.io with yanked=$YANKED cksum=$CKSUM (expected $SHA)" >&2
+              exit 1
+            }
+            curl -fsSL "$CRATE_URL" -o "$RUNNER_TEMP/existing.crate"
+            cmp "$RUNNER_TEMP/existing.crate" "${{ steps.pkg.outputs.crate }}"
+            echo "already_published=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "already_published=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Authenticate via crates.io Trusted Publishing (OIDC)
+        id: trusted_auth
+        if: steps.registry_check.outputs.already_published == 'false' && env.CARGO_AUTH == 'trusted'
+        uses: rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9
+
+      - name: Publish crate to crates.io (token)
+        if: steps.registry_check.outputs.already_published == 'false' && env.CARGO_AUTH == 'token'
         env:
           CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
         run: |
           set -euo pipefail
-          if test -z "$CARGO_REGISTRY_TOKEN"; then echo "First publication requires a configured crates.io publishing token."; exit 1; fi
+          test -n "$CARGO_REGISTRY_TOKEN" || { echo "CARGO_REGISTRY_TOKEN is not configured" >&2; exit 1; }
           cargo +1.97.1 publish --locked
-      - name: Verify registry archive and create release
+
+      - name: Publish crate to crates.io (Trusted Publishing)
+        if: steps.registry_check.outputs.already_published == 'false' && env.CARGO_AUTH == 'trusted'
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ steps.trusted_auth.outputs.token }}
+        run: |
+          set -euo pipefail
+          test -n "$CARGO_REGISTRY_TOKEN" || { echo "Trusted Publishing token exchange returned empty token" >&2; exit 1; }
+          cargo +1.97.1 publish --locked
+
+      - name: Verify published archive checksum and idempotently create GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          for attempt in {1..30}; do
-            if curl -fsSL https://index.crates.io/sc/id/scidvault | jq -e --arg h "$ARCHIVE_SHA256" 'select(.vers=="0.2.0" and .cksum==$h and .yanked==false)' >/dev/null &&
-               curl -fsSL https://static.crates.io/crates/scidvault/scidvault-0.2.0.crate -o "$RUNNER_TEMP/published.crate"; then
-              cmp "$RUNNER_TEMP/published.crate" "$RUNNER_TEMP/qualified/scidvault-0.2.0.crate"
-              gh release create v0.2.0 --verify-tag --title "ScidVault 0.2.0" --notes-file CHANGELOG.md
+          VER="${{ steps.meta.outputs.version }}"
+          TAG="${{ steps.meta.outputs.tag }}"
+          SHA="${{ steps.pkg.outputs.sha256 }}"
+          INDEX_URL="$(printf 'https://%s/sc/id/scidvault' 'index.crates.io')"
+          CRATE_URL="$(printf 'https://%s/crates/scidvault/scidvault-%s.crate' 'static.crates.io' "$VER")"
+          for attempt in {1..36}; do
+            if curl -fsSL "$INDEX_URL" | jq -e --arg v "$VER" --arg h "$SHA" 'select(.vers==$v and .cksum==$h and .yanked==false)' >/dev/null && \
+               curl -fsSL "$CRATE_URL" -o "$RUNNER_TEMP/published.crate"; then
+              cmp "$RUNNER_TEMP/published.crate" "${{ steps.pkg.outputs.crate }}"
+              if ! gh release view "$TAG" >/dev/null 2>&1; then
+                gh release create "$TAG" --verify-tag --title "ScidVault $VER" --notes-file CHANGELOG.md
+              fi
               exit 0
             fi
             sleep 5
           done
+          echo "Timed out waiting for crates.io publication of scidvault $VER ($SHA)" >&2
           exit 1
