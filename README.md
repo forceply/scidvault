@@ -1,16 +1,29 @@
 <p align="center">
-  <img src="./assets/logo.png" width="220" alt="ScidVault logo — archival chess folders and a metallic vault" />
+  <img src="https://raw.githubusercontent.com/forceply/scidvault/main/assets/logo.png" width="220" alt="ScidVault logo" />
 </p>
 
-# ScidVault
+<h1 align="center">ScidVault</h1>
 
-**Native SCID chess database driver for Rust.**
+<p align="center">
+  <strong>Native SCID chess database driver for Rust.</strong><br />
+  Read SCID v3/v4/v5 directly · typed search · opening exploration · staged SI4 export.
+</p>
 
-Read classic SCID v3/v4 and modern SCID v5 databases directly — without converting them to PGN or importing them into a separate storage engine. Search games, browse records, explore openings with optional prepared acceleration, and export canonical games to fresh SI4 archives through the shared [ChessDB](https://github.com/forceply/chessdb) Rust API.
+<p align="center">
+  <a href="https://github.com/forceply/scidvault/actions/runs/51973963626"><img src="https://github.com/forceply/scidvault/actions/workflows/scidvault-020-registry-qualification.yml/badge.svg" alt="0.3.0 qualification"></a>
+  <a href="https://crates.io/crates/scidvault"><img src="https://img.shields.io/crates/v/scidvault?style=flat-square&color=blue" alt="crates.io version"></a>
+  <a href="https://docs.rs/scidvault"><img src="https://img.shields.io/docsrs/scidvault?style=flat-square" alt="API documentation"></a>
+  <a href="https://github.com/forceply/scidvault/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue?style=flat-square" alt="MIT license"></a>
+  <a href="https://www.rust-lang.org/"><img src="https://img.shields.io/badge/Rust-1.88%2B-orange?style=flat-square" alt="Rust 1.88 or newer"></a>
+</p>
 
-[![crates.io](https://img.shields.io/crates/v/scidvault)](https://crates.io/crates/scidvault) [![docs.rs](https://docs.rs/scidvault/badge.svg)](https://docs.rs/scidvault) [![MIT license](https://img.shields.io/badge/license-MIT-blue)](LICENSE) [![Rust 1.88+](https://img.shields.io/badge/Rust-1.88%2B-orange)](https://www.rust-lang.org/) [![Qualification](https://github.com/forceply/scidvault/actions/workflows/scidvault-020-registry-qualification.yml/badge.svg)](https://github.com/forceply/scidvault/actions/workflows/scidvault-020-registry-qualification.yml)
+<p align="center">
+  <a href="https://forceply.com/libraries/scidvault"><strong>Project website</strong></a> · <a href="https://forceply.com/developers">Developer recipes</a> · <a href="https://forceply.com/benchmarks">Benchmarks</a>
+</p>
 
-**Project page:** [forceply.com/libraries/scidvault](https://forceply.com/libraries/scidvault)
+---
+
+Read existing SCID files directly without converting them to PGN or importing them into another storage engine.
 
 ## Why ScidVault?
 
@@ -138,4 +151,13 @@ ScidVault is independent of Brett, SCID, SCID vs. PC, and BlindBase. Licensed un
 
 ## ForcePly ecosystem
 
-ScidVault is part of [ForcePly](https://forceply.com) ([github.com/forceply](https://github.com/forceply)), alongside [ChessDB](https://github.com/forceply/chessdb), [GigaChess](https://github.com/forceply/gigachess-rs), [PlyByte](https://github.com/forceply/plybyte), [PgnVault](https://github.com/forceply/pgnvault), [CBVault](https://github.com/itshak/cbvault), and [PlyBridge](https://github.com/forceply/plybridge). Each package is independently distributed with its own release status and qualification ledger.
+ScidVault is the native SCID driver, not a new storage format.
+
+- [ChessDB](https://github.com/forceply/chessdb) — Shared typed query, record and capability contracts.
+- [GigaChess Rust](https://github.com/forceply/gigachess-rs) — Native chess rules, Board96 and moves2.
+- [CBVault](https://github.com/itshak/cbvault) — Read ChessBase databases, opening books and archives directly.
+- [PgnVault](https://github.com/forceply/pgnvault) — Parse, validate, stream and edit PGN; optional native ChessDB driver.
+
+ScidVault 0.3.0 uses ChessDB 0.5.0, ChessDB Exec 0.5.0 and GigaChess 0.6.0. Choose only the libraries you need. Each is independently distributed; check the compatibility matrix before combining different published Rust versions.
+
+[Explore ForcePly](https://forceply.com/libraries) · [Architecture and compatibility](https://forceply.com/developers#compatibility)
