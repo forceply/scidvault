@@ -1,6 +1,8 @@
 # Changelog
 
-## 0.3.0 — 2026-12-26 (release candidate)
+## 0.3.0 — 2026-12-26 (published)
+
+Published on [crates.io](https://crates.io/crates/scidvault/0.3.0) (archive SHA-256 `8aac1e7295cb14af2f3a6c5c3fe6d93bc4e931249f26279a71442a0c4608dfb1`).
 
 ### ForcePly Foundation Upgrade
 - Upgraded to published crates.io `gigachess =0.6.0` (with zero-dependency `replay-foundation` feature), `chessdb =0.5.0`, `chessdb-exec =0.5.0`, and `chessdb-conformance =0.5.0` across the main crate and all qualification sub-crates, preserving single nominal `Board96`/`ChessDB` type identity, pure-Rust MIT dependencies, and Rust 1.88 MSRV.

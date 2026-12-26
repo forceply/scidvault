@@ -36,6 +36,8 @@ Read existing SCID files directly without converting them to PGN or importing th
 
 ## Version 0.3.0
 
+[Published on crates.io](https://crates.io/crates/scidvault/0.3.0) · [Release notes](https://github.com/forceply/scidvault/releases/tag/v0.3.0)
+
 ScidVault **0.3.0** converges onto the current published ForcePly foundation — [ChessDB 0.5.0](https://crates.io/crates/chessdb), [ChessDB Exec 0.5.0](https://crates.io/crates/chessdb-exec), and [GigaChess 0.6.0](https://crates.io/crates/gigachess) (`replay-foundation`) — and delivers verified native traversal, query, and export speedups across all tiers while keeping Rust 1.88 MSRV and full checked legality:
 
 - **15–22% faster unprepared position & opening queries** at 25K SI5 (30 paired blocks vs. `0.2.0`; 10/10 workloads improved at 25K; 9–15% faster on position/opening workloads on annotation-heavy Rich 1K).
@@ -56,7 +58,7 @@ See [0.3.0 performance and qualification](docs/performance-0.3.md), [CHANGELOG.m
 | Create fresh native database (staged export) | Deferred | Supported (`si4_export`) | Deferred |
 | In-place mutation, deletion, or compaction | Deferred | Deferred | Deferred |
 
-**Explicitly deferred (not in 0.3.0):** fresh SI5 database creation, existing-database editing/deletion/compaction, persistent sidecar indexes, a standalone CLI, and deeper [PgnVault](https://github.com/forceply/pgnvault) 0.2.0 shared PGN writer integration (deferred until PgnVault 0.2.0 native serialization API and performance are qualified).
+**Explicitly deferred (not in 0.3.0):** fresh SI5 database creation, existing-database editing/deletion/compaction, persistent sidecar indexes, a standalone CLI, and deeper [PgnVault](https://github.com/forceply/pgnvault) 0.2.0 shared PGN writer integration (deferred for separate ScidVault integration and qualification).
 
 Keep all three companion files together. Read access is not transactionally isolated from external writers: prevent concurrent mutation and reopen after external changes. Use the [user guide](docs/user-guide.md) for capability discovery, encoding selection, and resource limits.
 
