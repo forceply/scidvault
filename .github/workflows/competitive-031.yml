@@ -38,3 +38,16 @@ jobs:
           name: scid-031-${{ matrix.family }}-${{ matrix.count }}
           path: evidence/
 
+  brett:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install 1.97.1 --profile minimal && rustup default 1.97.1
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends cmake tcl-dev tk-dev zstd pkg-config libwayland-dev libxkbcommon-dev libgl1-mesa-dev libegl1-mesa-dev libx11-dev libxcursor-dev libxi-dev libxrandr-dev libasound2-dev
+      - run: bash research/competitive-031/brett.sh ${{ (inputs.tier || 'smoke') == 'smoke' && '25000' || '100000' }}
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: brett-structured
+          path: evidence/

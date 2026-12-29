@@ -32,10 +32,39 @@ fn sample(reps:usize,mut f:impl FnMut()->Value)->Value {
     for _ in 0..reps{let t=Instant::now();let out=black_box(f());samples.push(ns(t));assert_eq!(out,expected);}
     json!({"output":expected,"first_ns":first,"samples_ns":samples})
 }
+fn uci(board:&Board,m:Move)->String {
+    use gigachess::move_event::{MoveAction,MoveEvent};
+    match MoveEvent::from_validated(board,m).map(|x|x.action){
+        Some(MoveAction::Piece{from,to,castle_rook:Some(_),..})=>Move::quiet(from,to).to_string(),
+        _=>m.to_string()
+    }
+}
+fn decode(path:&Path,verify:bool)->Result<(),Box<dyn std::error::Error>> {
+    let c=Cancel::default();let t=Instant::now();let db=Database::open(path,Options::default(),&c)?;let open=ns(t);
+    let t=Instant::now();let mut mainline=0u64;let mut all=0u64;let mut games=0u64;
+    db.read(&c,|session|{
+        session.stream_records(q::Eligibility::Games,|r|{
+            let game=r.record.game;
+            mainline+=game.line.moves.len() as u64;all+=counts(&game.line).0;games+=1;
+            if verify {
+                let mut board=game.start.board()?;
+                for n in &game.line.moves {
+                    let mov=Move::from_word(n.word);
+                    print!("{} ",uci(&board,mov));
+                    board.play(mov).map_err(|e|Error::Invalid(format!("{e:?}")))?;
+                }
+                println!();
+            }
+            black_box(game);Ok::<(),Error>(())
+        }).map_err(|e|Error::Invalid(e.to_string()))?;Ok(())
+    })?;
+    if !verify{println!("{}",json!({"games":games,"mainline":mainline,"all_moves":all,"open_ns":open,"scan_ns":ns(t)}));}
+    Ok(())
+}
 fn rows_output(count:u64,stats:&q::OpeningStatistics,rows:&q::OpeningRows,board:&Board)->Value {
     let mut continuations=BTreeMap::new();
     for (word,a) in &stats.continuations {
-        let v=word.map(|w|gigachess::san::move_to_san(board,Move::from_word(w)).unwrap().to_string()).unwrap_or("(end)".into());
+        let v=word.map(|w|uci(board,Move::from_word(w))).unwrap_or("(end)".into());
         continuations.insert(v,a.count);
     }
     assert_eq!(count,stats.total);assert_eq!(rows.page.exact_total,Some(count));
@@ -93,7 +122,7 @@ fn query(path:&Path,dir:&Path,event:&str,reps:usize)->Result<(),Box<dyn std::err
         assert_eq!(raw["output"]["ids"],opening["output"]["ids"]);
         write_ids(dir,label,full)?;
         let mut f=BufWriter::new(File::create(dir.join(format!("native-{label}.continuations")))?);
-        for (id,ply,next) in cont{writeln!(f,"{id}\t{ply}\t{}",next.map(|w|gigachess::san::move_to_san(&board,Move::from_word(w)).unwrap().to_string()).unwrap_or("(end)".into()))?;}
+        for (id,ply,next) in cont{writeln!(f,"{id}\t{ply}\t{}",next.map(|w|uci(&board,Move::from_word(w))).unwrap_or("(end)".into()))?;}
         f.flush()?;
         results.insert(label.into(),raw);
         results.insert(format!("opening_{label}"),opening);
@@ -169,6 +198,7 @@ fn semantic(path:&Path)->Result<(),Box<dyn std::error::Error>>{
 fn main()->Result<(),Box<dyn std::error::Error>>{
     let a=std::env::args().collect::<Vec<_>>();
     match a[1].as_str(){
+      "decode"=>decode(Path::new(&a[2]),a.get(3).map(String::as_str)==Some("verify")),
       "query"=>query(Path::new(&a[2]),Path::new(&a[3]),&a[4],a[5].parse()?),
       "export"=>export(Path::new(&a[2]),Path::new(&a[3]),&a[4]),
       "semantic"=>semantic(Path::new(&a[2])),

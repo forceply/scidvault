@@ -55,8 +55,16 @@ Output output(scidBaseT& db,HFilter& f,int kind,bool opening,std::ostream* full=
  }
  if(opening){
     for(const auto& row:db.getTreeStat(f)){
-       std::string san=row.SAN;
-       out.cont[san]+=row.ngames;
+       const FullMove& m=row.move;
+       std::string uci;
+       if(m.getFrom()==m.getTo()) uci="(end)";
+       else{
+         uci+=square_FyleChar(m.getFrom());uci+=square_RankChar(m.getFrom());
+         uci+=m.isCastle()?(m.getTo()>m.getFrom()?'g':'c'):square_FyleChar(m.getTo());
+         uci+=square_RankChar(m.getTo());
+         if(m.isPromo()){constexpr char promotion[]="  qrbn ";uci+=promotion[m.getPromo()];}
+       }
+       out.cont[uci]+=row.freq[0];
     }
  }
  return out;
@@ -81,7 +89,7 @@ int main(int argc,char**argv){
  try{
   if(argc!=6)return 2;
   std::string family=argv[1],path=argv[2],dir=argv[3],event=argv[4];const int reps=std::stoi(argv[5]);scidBaseT db;
-  auto t=Clock::now();check(db.open(family,FMODE_ReadOnly,path)==OK,"open");auto open=ns(t);
+  auto t=Clock::now();check(db.open(family,FMODE_ReadOnly,path.c_str())==OK,"open");auto open=ns(t);
   std::cout<<"{\"engine\":\"official-scid-5.2.202603\",\"open_ns\":"<<open<<",\"results\":{";bool first=true;
   for(int kind=0;kind<6;++kind){
     auto normal=[&](){Filter storage(db.numGames());HFilter f(&storage);populate(db,f,kind,event);return output(db,f,kind,false);};
