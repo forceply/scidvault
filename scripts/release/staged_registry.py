@@ -91,6 +91,14 @@ def verify_archive(archive: Path, version: str, minor_doc: str, source: str, fou
         "docs/benchmarks/upstream/plybyte/LICENSE",
         "docs/benchmarks/upstream/plybyte/README.md",
     }
+    # A patch can carry its own narrowly named performance receipt. Admit
+    # only the file matching this exact version, and only if Cargo.toml
+    # explicitly packages it. Never broaden the archive to arbitrary docs.
+    patch_doc = f"docs/performance-{version}.md"
+    declared = tomllib.loads((ROOT / "Cargo.toml").read_text())["package"].get("include", [])
+    admits_patch_doc = f"/{patch_doc}" in declared
+    if admits_patch_doc:
+        allowed_exact.add(patch_doc)
     fixture_members = {
         FIXTURE + x
         for x in (
@@ -120,6 +128,8 @@ def verify_archive(archive: Path, version: str, minor_doc: str, source: str, fou
     assert all(x in allowed_exact or x.startswith(allowed_prefix) for x in members), sorted(members)
     assert {x for x in members if x.startswith(FIXTURE)} == fixture_members
     assert minor_doc in members, f"missing {minor_doc} in archive"
+    if admits_patch_doc:
+        assert patch_doc in members, f"missing {patch_doc} in archive"
     return members, lock_bytes
 
 

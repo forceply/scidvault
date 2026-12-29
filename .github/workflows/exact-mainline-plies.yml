@@ -2,7 +2,7 @@ name: Exact mainline ply qualification
 on:
   push:
     branches: ['feat/exact-mainline-ply-count', 'release/scidvault-0.3.1-exact-plies']
-    paths: ['Cargo.toml', 'Cargo.lock', 'src/**', 'tests/**', 'examples/exact_plies_bench.rs', 'scripts/scid5/baseline/hosted.sh', '.github/workflows/exact-mainline-plies.yml']
+    paths: ['Cargo.toml', 'Cargo.lock', 'src/**', 'tests/**', 'examples/exact_plies_bench.rs', 'scripts/scid5/baseline/hosted.sh', 'scripts/release/staged_registry.py', '.github/workflows/exact-mainline-plies.yml']
   workflow_dispatch:
 permissions:
   contents: read
