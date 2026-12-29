@@ -4,6 +4,17 @@ on:
     branches: ['feat/exact-mainline-ply-count', 'release/scidvault-0.3.1-exact-plies']
     paths: ['Cargo.toml', 'Cargo.lock', 'src/**', 'tests/**', 'examples/exact_plies_bench.rs', 'scripts/scid5/baseline/hosted.sh', 'scripts/release/staged_registry.py', '.github/workflows/exact-mainline-plies.yml']
   workflow_dispatch:
+    inputs:
+      baseline_revision:
+        description: Exact immutable baseline source SHA
+        required: false
+        type: string
+        default: c267f75c526c4a13979539501cde7b677bf372d6
+      baseline_exact:
+        description: Baseline supports the same exact predicate; qualify 25K (x64/ARM), 100K and 1M
+        required: false
+        type: boolean
+        default: false
 permissions:
   contents: read
 env:
@@ -37,8 +48,13 @@ jobs:
     # Release staging changes only package metadata/docs; the original feature
     # run supplies the exact unchanged runtime-source paired evidence.
     if: github.ref != 'refs/heads/release/scidvault-0.3.1-exact-plies'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(inputs.baseline_exact && '[{"tier":"25000","os":"ubuntu-24.04","blocks":"5"},{"tier":"25000","os":"ubuntu-24.04-arm","blocks":"5"},{"tier":"100000","os":"ubuntu-24.04","blocks":"5"},{"tier":"1000000","os":"ubuntu-24.04","blocks":"3"}]' || '[{"tier":"25000","os":"ubuntu-24.04","blocks":"5"}]') }}
+    name: Paired real SI5 ${{ matrix.tier }} (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -46,13 +62,16 @@ jobs:
           persist-credentials: false
       - run: rustup toolchain install 1.97.1 --profile minimal && rustup default 1.97.1
       - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends cmake tcl-dev python3-venv zlib1g-dev zstd time
-      - name: Pinned official oracle, public Lichess 25k, A/A2/B paired evidence
+      - name: Pinned official oracle, public Lichess, A/A2/B paired evidence
         env:
-          SCID5_BASELINE_REVISION: c267f75c526c4a13979539501cde7b677bf372d6
-        run: bash scripts/scid5/baseline/hosted.sh 25000 exact-plies 5
+          SCID5_BASELINE_REVISION: ${{ inputs.baseline_revision || 'c267f75c526c4a13979539501cde7b677bf372d6' }}
+          SCID5_BASELINE_EXACT_PLIES: ${{ inputs.baseline_exact && '1' || '0' }}
+          TIER: ${{ matrix.tier }}
+          BLOCKS: ${{ matrix.blocks }}
+        run: bash scripts/scid5/baseline/hosted.sh "$TIER" exact-plies "$BLOCKS"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: exact-mainline-plies-real-25k
+          name: exact-mainline-plies-real-${{ matrix.tier }}-${{ matrix.os }}
           path: evidence/
           retention-days: 30

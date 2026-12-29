@@ -20,9 +20,9 @@ dependencies = [
 
 [[package]]
 name = "gigachess"
-version = "0.6.0"
+version = "0.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3b09ff077ebd66cddb3a28e73fc522fce514b41f7322c371d50dd74d60deca77"
+checksum = "5f9ff3718e0c56f3d515cf0902da08e223bf465470cbab7373160b65adad9e7f"
 dependencies = [
  "arrayvec",
 ]

@@ -2,11 +2,14 @@
 
 ## 0.3.1
 
+### Published GigaChess foundation
+- Resolve one exact published GigaChess 0.6.1 across runtime, ChessDB/ChessDB Exec and every qualification manifest. Actual SI3/SI4 typed export/read/count/opening regression verifies the previously misclassified standard custom FEN with opponent-only castling rights. Preserve MIT provenance, explicit variants and Rust 1.88 target.
+
 ### Exact decoded mainline length
 - Support `NumberField::MainlinePlies` for SI3/SI4/SI5 typed metadata predicates, ordered query pages and metadata-filtered ordinary/prepared opening exploration. Counts are exact at zero, 1024 and beyond even when the packed index reports modulo 1024.
 - Keep `ReportedCount(Plies)` modulo semantics and indexed-only header projection unchanged. Exact count is lazily computed from the existing checked move stream and full suffix; an earlier deciding metadata branch does not fetch unrelated bodies. Preserve typed source, malformed, unsupported, resource and cancellation errors.
-- Fuse exact count-dependent opening selection with first matching position and continuation in one checked scan; preserve prepared snapshot and cursor semantics. No persistent count cache or dependency changes.
-- Paired public Lichess SI5 25k qualification: exact count 24,875 and exact opening 24,875, independently checked against owned records and ordinary row filtering; ordinary opening 56.48→56.44 ms vs 0.3.0, exact count 50.12 ms vs 145.35 ms owned record decode plus ID-set filtering. Exact native count was not supported in 0.3.0; the latter is an oracle/materialization comparison, not a version-to-version speed claim. See [0.3.1 qualification](docs/performance-0.3.1.md).
+- Fuse exact count-dependent opening selection with first matching position and continuation in one checked scan; preserve prepared snapshot and cursor semantics. No persistent count cache; the separate foundation patch is described above.
+- Historical pre-foundation-upgrade paired public Lichess SI5 25k qualification: exact count 24,875 and exact opening 24,875, independently checked against owned records and ordinary row filtering; ordinary opening 56.48→56.44 ms vs 0.3.0, exact count 50.12 ms vs 145.35 ms owned record decode plus ID-set filtering. Exact native count was not supported in 0.3.0; the latter is an oracle/materialization comparison, not a version-to-version speed claim. See [0.3.1 qualification](docs/performance-0.3.1.md).
 
 ## 0.3.0 — 2026-12-26 (published)
 

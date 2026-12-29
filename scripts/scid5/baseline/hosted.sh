@@ -125,12 +125,15 @@ if [[ "$mode" == exact-plies ]]; then
     # and B (candidate) on the exact same warmed native corpus. ABBA/BAAB
     # counterbalances drift; all timings and returned counts are retained.
     sha256sum "$root/target/release/examples/$bench" > evidence/exact-plies-candidate.sha256
+    baseline_exact="${SCID5_BASELINE_EXACT_PLIES:-0}"
+    case "$baseline_exact" in 0) baseline_mode=common ;; 1) baseline_mode=exact ;; *) exit 2 ;; esac
+    printf '%s\n' "$baseline_mode" > evidence/exact-plies-baseline-mode.txt
     : > evidence/exact-plies-samples.csv
     for ((block=0; block<samples; block++)); do
         if (( block % 2 == 0 )); then order=(A B B A A2); else order=(A2 B A A B); fi
         for arm in "${order[@]}"; do
             case "$arm" in
-                A|A2) binary="$work/$arm-target/release/examples/$bench"; mode_arg=common ;;
+                A|A2) binary="$work/$arm-target/release/examples/$bench"; mode_arg="$baseline_mode" ;;
                 B) binary="$root/target/release/examples/$bench"; mode_arg=exact ;;
             esac
             /usr/bin/time -v "$binary" "$db" "$mode_arg" 3 > "$work/block.csv" 2>> evidence/exact-plies-resources.txt

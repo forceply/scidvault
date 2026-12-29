@@ -422,3 +422,75 @@ fn exact_plies_si3_si4_checked_counts_and_opening() {
     }
     std::fs::remove_dir_all(dir).unwrap();
 }
+
+/// The owning GigaChess 0.6.0 parser inferred Chess960 from the relocated
+/// inactive white king despite only black retaining standard KQ castling.
+/// Qualify actual legacy family decoding under published 0.6.1, including
+/// exact start, legal move, typed count and opening query (no app workaround).
+#[test]
+fn standard_custom_fen_with_only_opponent_castling_rights_roundtrips_si3_si4() {
+    use chessdb::metadata::NumberField;
+    const EXACT_FEN: &str = "rnbqkb1r/ppppp1pp/3n1p2/8/1QP5/5P2/PP1PP1PP/RNBK1BNR b kq - 6 5";
+    let board = gigachess::fen::parse_fen(EXACT_FEN).unwrap();
+    assert!(!board.is_chess960());
+    assert_eq!(board.to_fen(), EXACT_FEN);
+    let mv = gigachess::san::san_to_move(&board, "e5").unwrap();
+    let mut record = make_record(0, PartialDate::default(), Score::Draw, &[mv]);
+    record.game.start = Start::Fen {
+        fen: EXACT_FEN.into(),
+        chess960: false,
+    };
+    record.attributes = RecordAttributes::authored(&record.game).unwrap();
+    let cancel = Cancel::default();
+    let dir = temp_dir("active-opponent-castling");
+    si4_export::create_with_policy(
+        &dir,
+        [Ok(&record)],
+        &cancel,
+        si4_export::LossPolicy::default(),
+    )
+    .unwrap();
+
+    let si4 = std::fs::read(dir.join("database.si4")).unwrap();
+    let mut si3 = si4[..128].to_vec();
+    si3[8..10].copy_from_slice(&300u16.to_be_bytes());
+    for row in si4[182..].chunks_exact(47) {
+        si3.extend_from_slice(&row[..6]);
+        si3.extend_from_slice(&row[7..]);
+    }
+    std::fs::write(dir.join("database.si3"), si3).unwrap();
+    for (from, to) in [("sg4", "sg3"), ("sn4", "sn3")] {
+        std::fs::copy(
+            dir.join(format!("database.{from}")),
+            dir.join(format!("database.{to}")),
+        )
+        .unwrap();
+    }
+    let q = Query::new(Expr::atom(RecordAtom::Metadata(MetadataAtom::Number {
+        field: NumberField::MainlinePlies,
+        min: Some(1),
+        max: Some(1),
+    })));
+    let target = ExactPosition::from_board(&board);
+    for ext in ["si3", "si4"] {
+        let db = Database::open(
+            &dir.join(format!("database.{ext}")),
+            Options::default(),
+            &cancel,
+        )
+        .unwrap();
+        db.read(&cancel, |s| {
+            let mut scratch = Scratch::default();
+            let decoded = s.read_record(GameId(0), &mut scratch)?.record.game;
+            assert_eq!(decoded.start.board()?.to_fen(), EXACT_FEN);
+            assert!(!decoded.start.board()?.is_chess960());
+            assert_eq!(decoded.header.mainline_plies, 1);
+            assert_eq!(decoded.line.moves[0].word, mv.word());
+            assert_eq!(s.query_count(&q)?, 1);
+            assert_eq!(s.opening_count(&q, &target)?, 1);
+            Ok(())
+        })
+        .unwrap();
+    }
+    std::fs::remove_dir_all(dir).unwrap();
+}

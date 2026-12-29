@@ -64,20 +64,21 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         })
     };
     let positive = owned()?;
-    let expected_opening = db.read(&c, |s| {
-        let mut n = 0;
+    let oracle_opening_rows = db.read(&c, |s| {
+        let mut rows = Vec::new();
         let mut req = PageRequest::new(1000)?;
         loop {
             let p = s.opening_rows(&all, &root, &req)?;
-            n += p.rows.iter().filter(|r| positive.contains(&r.id)).count() as u64;
+            rows.extend(p.rows.into_iter().filter(|r| positive.contains(&r.id)));
             if let Some(next) = p.page.next {
                 req = PageRequest::new(1000)?.after(next)
             } else {
                 break;
             }
         }
-        Ok(n)
+        Ok(rows)
     })?;
+    let expected_opening = oracle_opening_rows.len() as u64;
     let expected_header = db.read(&c, |s| s.query_count(&header))?;
     let expected_all_opening = db.read(&c, |s| s.opening_count(&all, &root))?;
     if mode == "exact" {
@@ -88,6 +89,70 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         assert_eq!(
             db.read(&c, |s| s.opening_count(&exact, &root))?,
             expected_opening
+        );
+        // Independent owned-record membership and ordinary opening-row
+        // filtering are exact ordered row oracles, outside timed samples.
+        let expected_ids: Vec<_> = eligible
+            .iter()
+            .filter(|id| positive.contains(id))
+            .copied()
+            .collect();
+        db.read(&c, |s| {
+            let mut offset = 0;
+            let mut req = PageRequest::new(1000)?;
+            loop {
+                let page = s.page(&exact, &req, Cancellation::default())?;
+                assert_eq!(page.ids, expected_ids[offset..offset + page.ids.len()]);
+                offset += page.ids.len();
+                if let Some(next) = page.next {
+                    req = PageRequest::new(1000)?.after(next);
+                } else {
+                    break;
+                }
+            }
+            assert_eq!(offset, expected_ids.len());
+            offset = 0;
+            let mut req = PageRequest::new(1000)?;
+            loop {
+                let page = s.opening_rows(&exact, &root, &req)?;
+                assert_eq!(
+                    page.rows,
+                    oracle_opening_rows[offset..offset + page.rows.len()]
+                );
+                offset += page.rows.len();
+                if let Some(next) = page.page.next {
+                    req = PageRequest::new(1000)?.after(next);
+                } else {
+                    break;
+                }
+            }
+            assert_eq!(offset, oracle_opening_rows.len());
+            Ok(())
+        })?;
+        // Stable diagnostic digest of already compared rows (outside timing).
+        let mut digest = 0xcbf29ce484222325u64;
+        for id in &expected_ids {
+            for byte in id.0.to_le_bytes() {
+                digest = (digest ^ u64::from(byte)).wrapping_mul(0x100000001b3);
+            }
+        }
+        for row in &oracle_opening_rows {
+            for byte in row
+                .id
+                .0
+                .to_le_bytes()
+                .into_iter()
+                .chain(row.ply.to_le_bytes())
+                .chain(row.next.unwrap_or(0).to_le_bytes())
+                .chain([u8::from(row.next.is_some())])
+            {
+                digest = (digest ^ u64::from(byte)).wrapping_mul(0x100000001b3);
+            }
+        }
+        eprintln!(
+            "exact ordered rows parity digest: {digest:016x}, ids={}, opening={}",
+            expected_ids.len(),
+            oracle_opening_rows.len()
         );
     }
     // One untimed warmup precedes CSV samples. Use identical data and release profile in both arms.

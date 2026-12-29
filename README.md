@@ -36,9 +36,11 @@ Read existing SCID files directly without converting them to PGN or importing th
 
 ## Version 0.3.1
 
+The candidate uses the published GigaChess 0.6.1 correctness patch, with the same ChessDB 0.5.0 / ChessDB Exec 0.5.0 nominal types. A checked SI3/SI4 round-trip now covers the formerly misclassified standard FEN with opponent-only castling rights.
+
 Exact decoded game-length filtering is now available through ChessDB `NumberField::MainlinePlies` across SI3, SI4, and SI5. It supports exact ranges, zero-move exclusion, native counts, ordered pages, and opening rows/statistics/prepared exploration. Unlike SCID's modulo-1024 reported header count, this is a checked body fact; ranges above 1023 do not alias short games. Opening filters that reach the count leaf compute its length and first occurrence/continuation together in one full checked scan. Existing indexed-only operations remain unchanged.
 
-On the pinned public 25,000-game SI5 workload, exact nonempty count matched **24,875 games** in **50.12 ms** (median, 30 samples); materializing complete owned records and collecting matching IDs took **145.35 ms**. Exact nonempty opening count was **60.94 ms**, while the ordinary unrestricted opening count remained essentially unchanged from 0.3.0 (56.48→56.44 ms). This is an added capability, not a speedup claim over a previously supported exact native query. Broad exact-count filters must read candidate bodies; no persistent count index is introduced. See the [qualification evidence and distinct inherited standard-FEN limitation](docs/performance-0.3.1.md).
+On the pre-foundation-upgrade exact-count candidate and pinned public 25,000-game SI5 workload, exact nonempty count matched **24,875 games** in **50.12 ms** (median, 30 samples); materializing complete owned records and collecting matching IDs took **145.35 ms**. Exact nonempty opening count was **60.94 ms**, while the ordinary unrestricted opening count remained essentially unchanged from 0.3.0 (56.48→56.44 ms). This is an added capability, not a speedup claim over a previously supported exact native query. Broad exact-count filters must read candidate bodies; no persistent count index is introduced. See the [qualification evidence](docs/performance-0.3.1.md), including the historical 0.6.0 comparison and the 0.6.1 foundation requalification.
 
 ## Version 0.3.0
 
@@ -76,7 +78,7 @@ Requires Rust **1.88+**. Add to `Cargo.toml`:
 [dependencies]
 scidvault = "0.3.1"
 chessdb = "=0.5.0"
-gigachess = "=0.6.0"
+gigachess = "=0.6.1"
 ```
 
 Open an existing database and count games directly:
@@ -166,6 +168,6 @@ ScidVault is the native SCID driver, not a new storage format.
 - [CBVault](https://github.com/itshak/cbvault) — Read ChessBase databases, opening books and archives directly.
 - [PgnVault](https://github.com/forceply/pgnvault) — Parse, validate, stream and edit PGN; optional native ChessDB driver.
 
-ScidVault 0.3.0 uses ChessDB 0.5.0, ChessDB Exec 0.5.0 and GigaChess 0.6.0. Choose only the libraries you need. Each is independently distributed; check the compatibility matrix before combining different published Rust versions.
+ScidVault 0.3.1 is built against ChessDB 0.5.0, ChessDB Exec 0.5.0 and the published GigaChess 0.6.1. Prior 0.3.0 used GigaChess 0.6.0. Choose only the libraries you need. Each is independently distributed; check the compatibility matrix before combining different published Rust versions.
 
 [Explore ForcePly](https://forceply.com/libraries) · [Architecture and compatibility](https://forceply.com/developers#compatibility)

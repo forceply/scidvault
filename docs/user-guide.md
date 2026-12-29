@@ -1,13 +1,13 @@
 # ScidVault 0.3.1 user guide
 
 ScidVault is a native Rust driver implementing the ChessDB 0.5 read contract and explicit fresh SI4 export.
-The release targets Rust 1.88 or newer, ChessDB 0.5.0, and GigaChess 0.6.0.
+The release targets Rust 1.88 or newer, ChessDB 0.5.0, and GigaChess 0.6.1.
 
 ```toml
 [dependencies]
 scidvault = "0.3.1"
 chessdb = "=0.5.0"
-gigachess = "=0.6.0"
+gigachess = "=0.6.1"
 ```
 
 ## Open and search
@@ -90,7 +90,11 @@ Inspect the report, preserve the original database, and do not treat export
 as an in-place rewrite, full fidelity to every possible source format, or
 a general transactional write API.
 
-## Migration from 0.2.0 to 0.3.0
+## Migration from 0.3.0 to 0.3.1
+
+Pin `scidvault = "0.3.1"`, `chessdb = "=0.5.0"` and `gigachess = "=0.6.1"` in a single nominal dependency graph. This adds exact body-backed mainline ply filters and adopts the owning standard-FEN correctness patch. No physical format migration is needed.
+
+## Historical migration from 0.2.0 to 0.3.0
 
 1. Update dependencies together to `scidvault = "0.3.0"`, `chessdb = "=0.5.0"`,
    and `gigachess = "=0.6.0"` so your dependency graph keeps a single nominal

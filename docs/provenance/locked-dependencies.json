@@ -34,15 +34,15 @@
     },
     {
       "name": "gigachess",
-      "version": "0.6.0",
+      "version": "0.6.1",
       "license": "MIT",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
-      "checksum": "3b09ff077ebd66cddb3a28e73fc522fce514b41f7322c371d50dd74d60deca77",
-      "archive_source_revision": "a3059a2fa81316e9c7fec5fb15c30c68adf66e0c"
+      "checksum": "5f9ff3718e0c56f3d515cf0902da08e223bf465470cbab7373160b65adad9e7f",
+      "archive_source_revision": "51922bc493b5fd4e86f9aaffc7c36eb95eba0759"
     },
     {
       "name": "scidvault",
-      "version": "0.3.0",
+      "version": "0.3.1",
       "license": "MIT",
       "source": null
     },
