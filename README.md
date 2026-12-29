@@ -34,6 +34,12 @@ Read existing SCID files directly without converting them to PGN or importing th
 - **Bounded memory at multi-million scale:** Verified exact canonical stream parity against official SCID up to **10,000,000 SI5 games** (`902 MiB` peak RSS across `666.6M` moves).
 - **Pure Rust, MIT:** Zero `unsafe` code in ScidVault, single nominal `Board96` / `ChessDB` type identity, and Rust `1.88` MSRV.
 
+## Version 0.3.1
+
+Exact decoded game-length filtering is now available through ChessDB `NumberField::MainlinePlies` across SI3, SI4, and SI5. It supports exact ranges, zero-move exclusion, native counts, ordered pages, and opening rows/statistics/prepared exploration. Unlike SCID's modulo-1024 reported header count, this is a checked body fact; ranges above 1023 do not alias short games. Opening filters that reach the count leaf compute its length and first occurrence/continuation together in one full checked scan. Existing indexed-only operations remain unchanged.
+
+On the pinned public 25,000-game SI5 workload, exact nonempty count matched **24,875 games** in **50.12 ms** (median, 30 samples); materializing complete owned records and collecting matching IDs took **145.35 ms**. Exact nonempty opening count was **60.94 ms**, while the ordinary unrestricted opening count remained essentially unchanged from 0.3.0 (56.48→56.44 ms). This is an added capability, not a speedup claim over a previously supported exact native query. Broad exact-count filters must read candidate bodies; no persistent count index is introduced. See the [qualification evidence and distinct inherited standard-FEN limitation](docs/performance-0.3.1.md).
+
 ## Version 0.3.0
 
 [Published on crates.io](https://crates.io/crates/scidvault/0.3.0) · [Release notes](https://github.com/forceply/scidvault/releases/tag/v0.3.0)
@@ -58,7 +64,7 @@ See [0.3.0 performance and qualification](docs/performance-0.3.md), [CHANGELOG.m
 | Create fresh native database (staged export) | Deferred | Supported (`si4_export`) | Deferred |
 | In-place mutation, deletion, or compaction | Deferred | Deferred | Deferred |
 
-**Explicitly deferred (not in 0.3.0):** fresh SI5 database creation, existing-database editing/deletion/compaction, persistent sidecar indexes, a standalone CLI, and deeper [PgnVault](https://github.com/forceply/pgnvault) 0.2.0 shared PGN writer integration (deferred for separate ScidVault integration and qualification).
+**Explicitly deferred (not in 0.3.1):** fresh SI5 database creation, existing-database editing/deletion/compaction, persistent sidecar indexes, a standalone CLI, and deeper [PgnVault](https://github.com/forceply/pgnvault) 0.2.0 shared PGN writer integration (deferred for separate ScidVault integration and qualification).
 
 Keep all three companion files together. Read access is not transactionally isolated from external writers: prevent concurrent mutation and reopen after external changes. Use the [user guide](docs/user-guide.md) for capability discovery, encoding selection, and resource limits.
 
@@ -68,7 +74,7 @@ Requires Rust **1.88+**. Add to `Cargo.toml`:
 
 ```toml
 [dependencies]
-scidvault = "0.3.0"
+scidvault = "0.3.1"
 chessdb = "=0.5.0"
 gigachess = "=0.6.0"
 ```

@@ -1,11 +1,11 @@
-# ScidVault 0.3.0 user guide
+# ScidVault 0.3.1 user guide
 
 ScidVault is a native Rust driver implementing the ChessDB 0.5 read contract and explicit fresh SI4 export.
 The release targets Rust 1.88 or newer, ChessDB 0.5.0, and GigaChess 0.6.0.
 
 ```toml
 [dependencies]
-scidvault = "0.3.0"
+scidvault = "0.3.1"
 chessdb = "=0.5.0"
 gigachess = "=0.6.0"
 ```
@@ -105,14 +105,29 @@ See the repository's public qualification workflows and
 [0.2.0 evidence](performance-0.2.md)) for exact scope, comparative diagnostics,
 and residual limitations.
 
-### Development preview: exact mainline length
+### Exact mainline length
 
-The `support-exact-mainline-plies` development change enables `MetadataAtom::Number`
-with `NumberField::MainlinePlies` for SI3/SI4/SI5 queries and metadata opening
-selection (this change is **not** in the published 0.3.0 archive). A lower bound
+ScidVault 0.3.1 enables `MetadataAtom::Number` with `NumberField::MainlinePlies`
+for SI3/SI4/SI5 queries and metadata opening selection. A lower bound
 of `Some(1)` selects nonempty mainlines. It is a checked body-derived query
 fact rather than an indexed header field, so broad unprepared searches must
 read candidate bodies. The original `ReportedCount(Plies)` remains modulo
 1024 and `HeaderReader` does not advertise exact ply count as an indexed
 projection. Exact count and first opening occurrence share one checked scan
 when a count-dependent opening selection reaches that leaf.
+
+```rust
+use chessdb::{metadata::NumberField, query::{Expr, MetadataAtom, Query, RecordAtom}};
+
+let nonempty = Query::new(Expr::atom(RecordAtom::Metadata(MetadataAtom::Number {
+    field: NumberField::MainlinePlies,
+    min: Some(1),
+    max: None,
+})));
+```
+
+Apply this expression to ordinary query pages/counts or opening selection.
+A previously unsupported native capability is now provided, but this is not
+a constant-time indexed filter. A checked body scan may be needed for each
+candidate; mixed position and annotation predicates may require additional
+existing traversal lanes.

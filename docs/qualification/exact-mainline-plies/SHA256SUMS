@@ -1,0 +1,13 @@
+04a0c2c5703418265a2ae7da88c575b2f9fe9477de753db13d91f89ae7cc4fb3  ./hosted/exact-plies-samples.csv
+f068a6d78f71f83d441ce1c657bb9d7bc6e0c553318400ddf1f56c26035b1c26  ./hosted/input-projection.json
+bb28042af0c0034919371b263b973ce329eac535c0a517feee482861c596fbcd  ./hosted/owned-parity.json
+b2bd153cf0ef81a2c8614a2614751a45c8c74f7e26fb54276c12649ff76140eb  ./hosted/physical-parity.json
+3491689fbff48f542fb2e35f477d9254378cc44b20702c36b7dba0a0c8c5d294  ./hosted/pinned-baseline-revision.txt
+765342d3c5fbc91b36919b0d77555ed3c2171340d2be6d18ea83fef3b241d954  ./hosted/reference-revisions.txt
+9bc2736aee8e47c6fec9879dae5c303e6a04fdc2ad67e89f1930fec927be2c2c  ./hosted/scidvault-revision.txt
+428e898341f29bcb81a153627d62c95da1f3fedb8af96093c0743e9a1ed910dc  ./hosted/source.sha256
+144a3397030b3de299868f38974f3bb7d475eb2b40323b1512261cdec8739031  ./local/generate-local-corpus.py
+8edbe9b3d505863e2dc73d5a1cebe1cb70244535cad9679d645ce20057d576f8  ./local/geometry25k-results.csv
+0d048409b5594cb43d445ea0b0e7b08da775588affc13a53667e2cb7882bc35e  ./local/geometry-mixed25k-results.csv
+ec2a440c1d7a681ef42b85b8ca430a9083b41784006dea390f3645868fd8a80a  ./local/resource-probe.rs
+4c039ca15376e94edefef2f25e3f24f9cc51e5305fc097abbc84fd31329481d9  ./local/unsupported-probe.rs

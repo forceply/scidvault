@@ -1,0 +1,14 @@
+{
+  "status": "physical-read-diagnostic-parity",
+  "counts": {
+    "records": 25000,
+    "chess960": 0,
+    "moves": 1648722,
+    "mainline": 1648722,
+    "comments": 296860,
+    "nags": 75169,
+    "extra_tags": 175518
+  },
+  "sha256": "5d9787b98304207f3c6bf03e31f927ae8f90937ed41cbc5912724a715db2a2f8",
+  "owned_missing_name_normalizations": 25000
+}

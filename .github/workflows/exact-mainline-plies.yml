@@ -1,8 +1,8 @@
 name: Exact mainline ply qualification
 on:
   push:
-    branches: ['feat/exact-mainline-ply-count']
-    paths: ['src/**', 'tests/**', 'examples/exact_plies_bench.rs', 'scripts/scid5/baseline/hosted.sh', '.github/workflows/exact-mainline-plies.yml']
+    branches: ['feat/exact-mainline-ply-count', 'release/scidvault-0.3.1-exact-plies']
+    paths: ['Cargo.toml', 'Cargo.lock', 'src/**', 'tests/**', 'examples/exact_plies_bench.rs', 'scripts/scid5/baseline/hosted.sh', '.github/workflows/exact-mainline-plies.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -34,6 +34,9 @@ jobs:
       - if: matrix.rust == '1.97.1'
         run: cargo +${{ matrix.rust }} clippy --locked --all-targets -- -D warnings
   paired-real:
+    # Release staging changes only package metadata/docs; the original feature
+    # run supplies the exact unchanged runtime-source paired evidence.
+    if: github.ref != 'refs/heads/release/scidvault-0.3.1-exact-plies'
     runs-on: ubuntu-24.04
     timeout-minutes: 50
     steps:
@@ -43,7 +46,7 @@ jobs:
           persist-credentials: false
       - run: rustup toolchain install 1.97.1 --profile minimal && rustup default 1.97.1
       - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends cmake tcl-dev python3-venv zlib1g-dev zstd time
-      - name: Pinned official oracle, real held-out 25k, A/A2/B paired evidence
+      - name: Pinned official oracle, public Lichess 25k, A/A2/B paired evidence
         env:
           SCID5_BASELINE_REVISION: c267f75c526c4a13979539501cde7b677bf372d6
         run: bash scripts/scid5/baseline/hosted.sh 25000 exact-plies 5

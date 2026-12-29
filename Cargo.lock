@@ -48,7 +48,7 @@ dependencies = [
 
 [[package]]
 name = "scidvault"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "chessdb",
  "chessdb-conformance",
