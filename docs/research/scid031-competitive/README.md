@@ -102,3 +102,20 @@ SI4 100k generation certification 269.24ms (two workers, bound16MiB) and optiona
 | Sicilian prepare+first after certified generation | 27.713 / 2.277 | 20.150 / 2.269 | 258.240 / 29.084 |
 
 SI5 generation certification 190.80ms at100k, 2.786s at million (separate one-time cost). Million already-prepared repeat is 1.44x root,1.96x e4,1.73x Sicilian vs official; initial preparation loses. After generation certificate prep+first still 5–9x slower than official; including certificate is slower again. Prepared count/stats/rows repeatedly materialize matching header statistical facts; owning shared ChessDB-exec/ScidVault design could cache exact immutable aggregate within snapshot-bound prepared result (maintaining all output fields, cancellation, memory bounds, no persisted format change). Existing certified per-record bitmap could support exact active-start root summaries and rank/select once eligibility, error precedence and starting geometry are proven. No source changes or future performance claims.
+
+## Optimized public Relative-numbered query correction
+
+Exact query-only run 52586078207, source 271786efe262de92728b3b47a640d23af2603461. Ordinary and generation-certified native queries now use the published Relative-numbered all-window mainline exact specialization (rather than generic FEN-numbered numbering). In the standard-start games, original and corrected corpus JSON and physical database SHA256 manifests are byte-identical per size/family; the complete ordered IDs for all six labels across the original and corrected runs also exactly match. Three rotating process arms ordinary/certified/official, three pairs each at 25k/100k, same count, first25, complete ordered IDs, continuation maps. No export rerun or runtime edit.
+
+| Corpus | Root ordinary / certified / SCID ms | e4 ordinary / certified / SCID ms | Sicilian ordinary / certified / SCID ms | Native one-time certification |
+| --- | ---: | ---: | ---: | ---: |
+| SI4 25k | 56.842 / .209 / .021 | 60.884 / 3.707 / .432 | 59.556 / 3.904 / .333 | 46.48ms |
+| SI5 25k | 57.592 / .210 / .021 | 61.720 / 3.780 / .430 | 60.631 / 3.967 / .332 | 48.82ms |
+| SI4 100k | 233.459 / .809 / .187 | 247.996 / 16.693 / 1.720 | 242.599 / 17.458 / 1.339 | 186.16ms |
+| SI5 100k | 302.789 / 1.227 / .112 | 315.494 / 21.690 / 1.773 | 315.683 / 21.832 / 1.350 | 277.78ms |
+
+Generation certification meaningfully reduces native retrieval paths but official SCID is still materially faster at these fresh position queries. These optimized native Relative values supersede generic FEN-numbered position rows for best-public-API workflow comparison. Neither warm certification nor target preparation should be advertised as cold. Original generic exact FEN mode remains a distinct broader numbering workload.
+
+SI4 postings event exact query: 25k 4.9us native certified/postings vs official279.8us (57x) with extra postings preparation1.538ms. SI4 100k 4.9us vs1174.8us (239x on this runner) with extra postings6.175ms; previous independent host 14.5us/871.2us (60x). Only explicitly prepared legacy postings, not general query performance. SI5 event25k .146ms vs .284ms, 100k .943 vs .874; no universally superior claim.
+
+Already target-prepared repeats still favor native e4 and Sicilian in every 25k/100k Relative run, root mixed/near-equal/slower. Exact raw samples and official prep/first measurements retained. Million Relative qualification still pending; existing million full export and prepared opening evidence unaffected.
