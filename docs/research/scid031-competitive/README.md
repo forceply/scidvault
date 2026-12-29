@@ -119,3 +119,28 @@ Generation certification meaningfully reduces native retrieval paths but officia
 SI4 postings event exact query: 25k 4.9us native certified/postings vs official279.8us (57x) with extra postings preparation1.538ms. SI4 100k 4.9us vs1174.8us (239x on this runner) with extra postings6.175ms; previous independent host 14.5us/871.2us (60x). Only explicitly prepared legacy postings, not general query performance. SI5 event25k .146ms vs .284ms, 100k .943 vs .874; no universally superior claim.
 
 Already target-prepared repeats still favor native e4 and Sicilian in every 25k/100k Relative run, root mixed/near-equal/slower. Exact raw samples and official prep/first measurements retained. Million Relative qualification still pending; existing million full export and prepared opening evidence unaffected.
+
+### Final million Relative result
+
+All five actual query-only scale jobs completed successfully, exact raw million artifact18173554827 retained. SI5 million 4-vCPU AMD EPYC7763, same exact 1,006,227,116-byte source PGN prefix SHA256 2ecb80477066aafb10c27c0d9a68d6b35cf46973a38583f5a98756d91a89b8de and **identical physical database SHA256 manifests** to prior original scale run; all six complete ordered native ID digests also identical across original generic FEN and corrected Relative runs. Two rotating process triplets, three repeat timings each. Complete ordered membership and count/first25/continuation output parity for all ordinary, certified, official samples.
+
+| SI5 million query workflow | Native ordinary ms | Native certified ms | Official SCID ms |
+| --- | ---: | ---: | ---: |
+| Root exact | 3017.673 | 12.300 | 2.370 |
+| e4 exact | 3157.625 | 222.782 | 22.963 |
+| Sicilian exact | 3153.776 | 211.377 | 6.934 |
+| Root three standalone opening operations | 11444.521 | 679.936 | 30.055 |
+| e4 three standalone opening operations | 12108.606 | 871.907 | 50.901 |
+| Sicilian three standalone opening operations | 11967.874 | 731.958 | 26.146 |
+| Root repeated already target-prepared | 19.943 | 19.956 | 27.832 |
+| e4 repeated already target-prepared | 13.992 | 14.005 | 27.067 |
+| Sicilian repeated already target-prepared | 9.330 | 10.362 | 18.591 |
+| Root prepare target + first result | 3947.871 | 257.495 | 29.865 |
+| e4 prepare target + first result | 4151.486 | 310.295 | 49.846 |
+| Sicilian prepare target + first result | 4132.471 | 254.887 | 25.345 |
+
+Native generation certification takes separate 2.788s (median; 2.747s/2.829s), two workers, immutable generation, bounded bitmap. SI5 postings no-op. Certified root, e4, and Sicilian native still lose fresh exact position search by about 5.2x/9.7x/30.5x respectively against official. Repeated already target-prepared ordinary outputs native 1.40x/1.93x/1.99x faster (certified target repeat 1.39x/1.93x/1.79x). These are separate first/preparation/warm workflow contracts, not a universal faster database. Metadata native dedicated browse count+first25 6.44ms vs official lazy filter .00026ms, generic all32.20ms vs.00026ms, event9.75 vs8.995, Elo10.15 vs2.36ms. Query process RSS includes untimed full ordered verification, native ordinary median139.74MiB / certified140.79 vs official560.18MiB, not a query-only memory claim.
+
+## Final disposition
+
+All **measured** external workflows are complete: real 25k SI4/SI5, 100k SI4/SI5, 1M SI5, plus latest Brett structured SI4 25k and exact official SCID 5.2. Separate workflow revisions record corrected best native Relative exact API, and the original different generic FEN-numbered workload remains archived, not mislabelled. Every equal-fidelity export, full ordered query membership and continuation parity passed. chess-scid-rw intentionally incomplete extra tags is not admitted to full-fidelity ranking. Brett mainline structured decode count/projection is not full PGN fidelity. No runtime performance change, no package publication, no claim of absolute universal fastest. For production optimization, target safe exact active browse, native certified position per-query membership and fully immutable prepared aggregate stats through the owning library, preserving ordered error, variant and integrity obligations.

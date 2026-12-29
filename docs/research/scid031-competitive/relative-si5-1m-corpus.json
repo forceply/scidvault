@@ -1,0 +1,7 @@
+{
+  "records": 1000000,
+  "source_records": 3595776,
+  "bytes": 1006227116,
+  "input_sha256": "2ecb80477066aafb10c27c0d9a68d6b35cf46973a38583f5a98756d91a89b8de",
+  "projection": "none; exact PGN prefix"
+}
