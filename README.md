@@ -34,6 +34,29 @@ Read existing SCID files directly without converting them to PGN or importing th
 - **Bounded memory at multi-million scale:** Verified exact canonical stream parity against official SCID up to **10,000,000 SI5 games** (`902 MiB` peak RSS across `666.6M` moves).
 - **Pure Rust, MIT:** Zero `unsafe` code in ScidVault, single nominal `Board96` / `ChessDB` type identity, and Rust `1.88` MSRV.
 
+## Published 0.3.1 vs official SCID: real workloads
+
+**ScidVault 0.3.1 — MIT · official SCID 5.2 — GPL.** Linux x64, one million real SI5 games (66,636,922 mainline plies, 11,676,264 comments and 3,003,555 NAGs). Complete strict normalized game semantics matched; formatting differed.
+
+| Equivalent operation | ScidVault | Official SCID | Speedup |
+|---|---:|---:|---:|
+| 1M full PGN export, open and flush | **18.061 s** | 25.755 s | **1.43×** |
+| Peak process RSS, full export | **96.61 MiB** | 556.49 MiB | **82.6% lower** |
+| 1M database, open and export 100 selected games | **109.14 ms** | 1,510.14 ms | **13.84×** |
+| Already-open 100-game write and flush | **2.39 ms** | 3.14 ms | **1.31×** |
+| Repeated target-prepared 1M opening, root | **19.943 ms** | 27.832 ms | **1.40×** |
+| Repeated target-prepared 1M opening, e4 | **13.992 ms** | 27.067 ms | **1.93×** |
+| Repeated target-prepared 1M opening, Sicilian | **9.330 ms** | 18.591 ms | **1.99×** |
+
+The selected end-to-end result is driven mainly by database open (97.2 vs 1,324.2 ms). The full export internal write+flush is 17.95 vs 24.13 s (1.34×). Two rotated paired full-export processes give descriptive medians, not statistical significance; OS page-cache state was not controlled.
+
+**Trade-offs:** target preparation follows 2.788 s generation certification; first target-prepared response is 257.5–310.3 ms versus official 25.3–49.8 ms. Even after certification, fresh root/e4/Sicilian position queries take 12.30/222.78/211.38 ms, versus official 2.370/22.963/6.934 ms. Official SCID wins these fresh queries. All ordered IDs and continuation histograms matched. No global fastest claim.
+
+At 100K SI4, full export took 1.728 s versus official 2.426 s and scidtopgn 0.2.0's 5.328 s; complete semantics matched across all three. The separate Brett 25K structured mainline-decode result is 17.68×, not an equivalent full annotation, roster or PGN export comparison.
+
+[Full independent receipt, exact versions, raw data, preparation and limitations](https://github.com/forceply/scidvault/blob/a952d0c921ae51192fc266783a184903666e3121/docs/research/scid031-competitive/README.md) · [Benchmark site](https://forceply.com/benchmarks/scidvault)
+
+
 ## Version 0.3.1
 
 [Published on crates.io](https://crates.io/crates/scidvault/0.3.1) · [Release notes](https://github.com/forceply/scidvault/releases/tag/v0.3.1)
