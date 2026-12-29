@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/forceply/scidvault/actions/runs/51973963626"><img src="https://github.com/forceply/scidvault/actions/workflows/scidvault-020-registry-qualification.yml/badge.svg" alt="0.3.0 qualification"></a>
+  <a href="https://github.com/forceply/scidvault/actions/runs/52544481642"><img src="https://github.com/forceply/scidvault/actions/workflows/scidvault-020-registry-qualification.yml/badge.svg" alt="0.3.1 qualification"></a>
   <a href="https://crates.io/crates/scidvault"><img src="https://img.shields.io/crates/v/scidvault?style=flat-square&color=blue" alt="crates.io version"></a>
   <a href="https://docs.rs/scidvault"><img src="https://img.shields.io/docsrs/scidvault?style=flat-square" alt="API documentation"></a>
   <a href="https://github.com/forceply/scidvault/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue?style=flat-square" alt="MIT license"></a>
@@ -36,11 +36,13 @@ Read existing SCID files directly without converting them to PGN or importing th
 
 ## Version 0.3.1
 
-The candidate uses the published GigaChess 0.6.1 correctness patch, with the same ChessDB 0.5.0 / ChessDB Exec 0.5.0 nominal types. A checked SI3/SI4 round-trip now covers the formerly misclassified standard FEN with opponent-only castling rights.
+[Published on crates.io](https://crates.io/crates/scidvault/0.3.1) · [Release notes](https://github.com/forceply/scidvault/releases/tag/v0.3.1)
+
+ScidVault 0.3.1 uses the published GigaChess 0.6.1 correctness patch, with the same ChessDB 0.5.0 / ChessDB Exec 0.5.0 nominal types. A checked SI3/SI4 round-trip now covers the formerly misclassified standard FEN with opponent-only castling rights.
 
 Exact decoded game-length filtering is now available through ChessDB `NumberField::MainlinePlies` across SI3, SI4, and SI5. It supports exact ranges, zero-move exclusion, native counts, ordered pages, and opening rows/statistics/prepared exploration. Unlike SCID's modulo-1024 reported header count, this is a checked body fact; ranges above 1023 do not alias short games. Opening filters that reach the count leaf compute its length and first occurrence/continuation together in one full checked scan. Existing indexed-only operations remain unchanged.
 
-On the pre-foundation-upgrade exact-count candidate and pinned public 25,000-game SI5 workload, exact nonempty count matched **24,875 games** in **50.12 ms** (median, 30 samples); materializing complete owned records and collecting matching IDs took **145.35 ms**. Exact nonempty opening count was **60.94 ms**, while the ordinary unrestricted opening count remained essentially unchanged from 0.3.0 (56.48→56.44 ms). This is an added capability, not a speedup claim over a previously supported exact native query. Broad exact-count filters must read candidate bodies; no persistent count index is introduced. See the [qualification evidence](docs/performance-0.3.1.md), including the historical 0.6.0 comparison and the 0.6.1 foundation requalification.
+On the pre-foundation-upgrade exact-count candidate and pinned public 25,000-game SI5 workload, exact nonempty count matched **24,875 games** in **50.12 ms** (median, 30 samples); materializing complete owned records and collecting matching IDs took **145.35 ms**. Exact nonempty opening count was **60.94 ms**, while the ordinary unrestricted opening count remained essentially unchanged from 0.3.0 (56.48→56.44 ms). This is an added capability, not a speedup claim over a previously supported exact native query. Final released 0.6.1 tests independently verified 25K (x64+ARM64), 100K and 1M public SI5 games, including **996,160 exact nonempty-game IDs and opening rows** at 1M. Paired exact-count change vs. the previous exact-predicate candidate was −1.54% at 1M, with all five median workflows within 1.8%. All six native platforms, MSRV and actual archive consumers passed. Broad exact-count filters must read candidate bodies; no persistent count index is introduced. See the [qualification evidence](docs/performance-0.3.1.md), including the historical 0.6.0 comparison and the 0.6.1 foundation requalification.
 
 ## Version 0.3.0
 

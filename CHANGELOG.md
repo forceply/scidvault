@@ -1,9 +1,12 @@
 # Changelog
 
-## 0.3.1
+## 0.3.1 — 2026-12-29 (published)
+
+Published on [crates.io](https://crates.io/crates/scidvault/0.3.1) (archive SHA-256 `546ca6e3bf33c0f68a799a81ed568cb53032f3a5bf55fd2186278503fa401545`; exact source `e2202d3b977e31dec757f5e3657885d091ba5c78`).
 
 ### Published GigaChess foundation
 - Resolve one exact published GigaChess 0.6.1 across runtime, ChessDB/ChessDB Exec and every qualification manifest. Actual SI3/SI4 typed export/read/count/opening regression verifies the previously misclassified standard custom FEN with opponent-only castling rights. Preserve MIT provenance, explicit variants and Rust 1.88 target.
+- Final qualified runtime: 11/11 cross-platform and exact-predicate paired jobs, 19/19 exact-archive jobs; exact ordered output on real public 25K x64/ARM64, 100K and 1M SI5. All exact-count paired median changes are within 1.6%; no material stable regression. See [0.3.1 qualification](docs/performance-0.3.1.md) for absolute times, control variability and limitations.
 
 ### Exact decoded mainline length
 - Support `NumberField::MainlinePlies` for SI3/SI4/SI5 typed metadata predicates, ordered query pages and metadata-filtered ordinary/prepared opening exploration. Counts are exact at zero, 1024 and beyond even when the packed index reports modulo 1024.
