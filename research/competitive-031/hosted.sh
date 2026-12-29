@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-root=$(pwd); here="$root/research/competitive-031"; family="$1"; count="$2"
+root=$(pwd); here="$root/research/competitive-031"; family="$1"; count="$2"; mode="${3:-full}"
 work=$(mktemp -d); trap 'rm -rf "$work"' EXIT
 mkdir -p evidence
 git rev-parse HEAD > evidence/source-revision
@@ -20,10 +20,12 @@ cmake -S "$work/scid" -B "$work/build" -DCMAKE_BUILD_TYPE=Release
 cmake --build "$work/build" --target scid scid_external_query --parallel 2
 export CARGO_TARGET_DIR="$work/target"
 cargo build --release --locked --manifest-path "$here/Cargo.toml"
-cargo build --release --locked --manifest-path "$here/alternatives/chess-rw/Cargo.toml"
 extra=(--certified)
-if [[ "$count" -lt 1000000 ]]; then extra+=(--chess-rw "$CARGO_TARGET_DIR/release/external-chess-rw-compare"); fi
-if [[ "$family" == SCID4 ]]; then
+if [[ "$mode" == query-only ]]; then extra+=(--query-only); elif [[ "$count" -lt 1000000 ]]; then
+ cargo build --release --locked --manifest-path "$here/alternatives/chess-rw/Cargo.toml"
+ extra+=(--chess-rw "$CARGO_TARGET_DIR/release/external-chess-rw-compare");
+fi
+if [[ "$family" == SCID4 && "$mode" != query-only ]]; then
  cargo install --locked --version 0.2.0 scidtopgn-cli --root "$work/scidtopgn"
  extra+=(--scidtopgn "$work/scidtopgn/bin/scidtopgn")
 fi

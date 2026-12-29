@@ -107,7 +107,7 @@ fn query(path:&Path,dir:&Path,event:&str,reps:usize,certified:bool)->Result<(),B
     for (label,fen) in TARGETS {
         let board=gigachess::fen::parse_fen(fen)?;
         let target=q::ExactPosition::from_board(&board);
-        let position=q::Query::new(q::Expr::atom(q::RecordAtom::Exists(q::PositionSearch::new(q::Expr::atom(q::BoardAtom::Exact(target.clone())),q::Window::new(1,u16::MAX,1,MoveNumbering::Fen,q::VariationScope::Mainline)?)?)));
+        let position=q::Query::new(q::Expr::atom(q::RecordAtom::Exists(q::PositionSearch::new(q::Expr::atom(q::BoardAtom::Exact(target.clone())),q::Window::new(1,u16::MAX,1,MoveNumbering::Relative,q::VariationScope::Mainline)?)?)));
         let raw=sample(reps,||db.read(&c,|s|{let p=s.page(&position,&rq,q::Cancellation::default())?;
             Ok(json!({"count":p.exact_total.unwrap(),"ids":ids(&p.ids)}))}).unwrap());
         let opening=sample(reps,||db.read(&c,|s|{let count=s.opening_count(&all,&target)?;let stats=s.opening_statistics(&all,&target)?;let rows=s.opening_rows(&all,&target,&rq)?;Ok(rows_output(count,&stats,&rows,&board))}).unwrap());

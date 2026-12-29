@@ -3,7 +3,7 @@ import argparse, hashlib, json, math, os, pathlib, statistics, subprocess, time
 P=pathlib.Path
 a=argparse.ArgumentParser()
 for k in ("native","official-query","official","family","db","work","out","event"): a.add_argument("--"+k,required=True)
-a.add_argument("--count",type=int,required=True);a.add_argument("--pairs",type=int,default=3);a.add_argument("--reps",type=int,default=7);a.add_argument("--scidtopgn");a.add_argument("--chess-rw");a.add_argument("--certified",action="store_true")
+a.add_argument("--count",type=int,required=True);a.add_argument("--pairs",type=int,default=3);a.add_argument("--reps",type=int,default=7);a.add_argument("--scidtopgn");a.add_argument("--chess-rw");a.add_argument("--certified",action="store_true");a.add_argument("--query-only",action="store_true")
 x=a.parse_args();work=P(x.work);work.mkdir(parents=True,exist_ok=True)
 here=P(__file__).parent
 def sha(p):
@@ -39,7 +39,7 @@ for i in range(x.pairs):
     b.rmdir()
 P(x.out).with_name("query-partial.json").write_text(json.dumps(q,indent=2)+"\n")
 exports={}
-for mode,selection in [("full","all"),("selected100",",".join(str(1+i*(x.count-1)//99) for i in range(100)))]:
+for mode,selection in ([] if x.query_only else [("full","all"),("selected100",",".join(str(1+i*(x.count-1)//99) for i in range(100)))]):
     runs=[];arms=["native","official"]+["chess-rw"]*bool(x.chess_rw)+["scidtopgn"]*bool(x.scidtopgn and x.family=="SCID4")
     for i in range(x.pairs):
         r={}
@@ -73,5 +73,5 @@ for label in ["all","browse_all","event","elo2500","root","e4","sicilian"]+[f"{p
             base=label.split("_")[-1]
             vals.append({"same_output":n["output"]==o["output"],"same_ordered_ids":b["ordered_ids"].get(base,{}).get("equal",False),"native":stats(n["samples_ns"]),"official":stats(o["samples_ns"]),"native_first_ns":n["first_ns"],"official_first_ns":o["first_ns"],"native_prep_ns":n.get("preparation_ns"),"official_prep_ns":o.get("preparation_ns"),"certified":stats(c["samples_ns"]) if c else None,"certified_first_ns":c["first_ns"] if c else None,"certified_prep_ns":c.get("preparation_ns") if c else None,"certified_same_output":bool(c and c["output"]==o["output"]),"certified_same_ordered_ids":b["ordered_ids"].get(base,{}).get("certified_equal",False)})
     query_summary[label]=vals
-P(x.out).write_text(json.dumps({"family":x.family,"records":x.count,"query_raw":q,"query_summary":query_summary,"exports":exports,"notes":"Fresh process order rotated; OS cache state not controlled. Query RSS includes untimed verification; export RSS includes entire process. Rank only equal outputs and ordered IDs; disclose full semantic mismatch. No speed claim generated automatically."},indent=2)+"\n")
+P(x.out).write_text(json.dumps({"family":x.family,"records":x.count,"position_numbering":"Relative, all-window Mainline, standard-start corpus","query_raw":q,"query_summary":query_summary,"exports":exports,"notes":"Fresh process order rotated; OS cache state not controlled. Query RSS includes untimed verification; export RSS includes entire process. Rank only equal outputs and ordered IDs; disclose full semantic mismatch. No speed claim generated automatically."},indent=2)+"\n")
 

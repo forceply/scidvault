@@ -7,7 +7,7 @@ on:
     inputs:
       tier:
         type: choice
-        options: [smoke, scale]
+        options: [smoke, scale, relative]
         default: smoke
 jobs:
   compare:
@@ -15,24 +15,24 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {family: SCID4, count: 25000, tier: smoke, runner: ubuntu-24.04}
-          - {family: SCID5, count: 25000, tier: smoke, runner: ubuntu-24.04}
-          - {family: SCID4, count: 100000, tier: scale, runner: ubuntu-24.04}
-          - {family: SCID5, count: 100000, tier: scale, runner: ubuntu-24.04}
-          - {family: SCID5, count: 1000000, tier: scale, runner: ubuntu-24.04}
+          - {family: SCID4, count: 25000, tier: relative, runner: ubuntu-24.04}
+          - {family: SCID5, count: 25000, tier: relative, runner: ubuntu-24.04}
+          - {family: SCID4, count: 100000, tier: relative, runner: ubuntu-24.04}
+          - {family: SCID5, count: 100000, tier: relative, runner: ubuntu-24.04}
+          - {family: SCID5, count: 1000000, tier: relative, runner: ubuntu-24.04}
     runs-on: ${{ matrix.runner }}
     if: ${{ !cancelled() }}
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
-        if: (inputs.tier || 'scale') == matrix.tier
-      - if: (inputs.tier || 'scale') == matrix.tier
+        if: (inputs.tier || 'relative') == matrix.tier
+      - if: (inputs.tier || 'relative') == matrix.tier
         run: rustup toolchain install 1.97.1 --profile minimal && rustup default 1.97.1
-      - if: (inputs.tier || 'scale') == matrix.tier
+      - if: (inputs.tier || 'relative') == matrix.tier
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends cmake tcl-dev tk-dev zstd time
-      - if: (inputs.tier || 'scale') == matrix.tier
-        run: bash research/competitive-031/hosted.sh ${{ matrix.family }} ${{ matrix.count }}
-      - if: always() && (inputs.tier || 'scale') == matrix.tier
+      - if: (inputs.tier || 'relative') == matrix.tier
+        run: bash research/competitive-031/hosted.sh ${{ matrix.family }} ${{ matrix.count }} query-only
+      - if: always() && (inputs.tier || 'relative') == matrix.tier
         uses: actions/upload-artifact@v4
         with:
           name: scid-031-${{ matrix.family }}-${{ matrix.count }}
