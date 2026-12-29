@@ -6,7 +6,7 @@ tier="${1:?tier}"
 mode="${2:?core, cpp or alternatives}"
 samples="${3:?sample count}"
 case "$tier" in 1000|25000|100000|1000000|rich) ;; *) exit 2;; esac
-case "$mode" in core|alternatives|cpp|query|prepared-query|parallel-query|moves2|material-query|parallel-prepare|metadata-query|prepared-explorer) ;; *) exit 2;; esac
+case "$mode" in core|alternatives|cpp|query|prepared-query|parallel-query|moves2|material-query|parallel-prepare|metadata-query|prepared-explorer|exact-plies) ;; *) exit 2;; esac
 work="$(mktemp -d "${RUNNER_TEMP:?}/si5-native-baseline.XXXXXX")"
 cleanup() {
     if [[ -d "$work/pinned" ]]; then git worktree remove --force "$work/pinned" || true; fi
@@ -39,7 +39,11 @@ target_link_libraries(scid_native_bench PRIVATE polyglot ${CMAKE_THREAD_LIBS_INI
 set_property(TARGET scid_native_bench PROPERTY INTERPROCEDURAL_OPTIMIZATION_RELEASE True)
 CMAKE
 cmake -S "$work/scid" -B "$work/build" -DCMAKE_BUILD_TYPE=Release
-if [[ "$mode" == prepared-explorer ]]; then
+if [[ "$mode" == exact-plies ]]; then
+    cmake --build "$work/build" --target scid --parallel 2
+    bench=exact_plies_bench
+    test -n "${SCID5_BASELINE_REVISION:-}"
+elif [[ "$mode" == prepared-explorer ]]; then
     cmake --build "$work/build" --target scid --parallel 2
     bench=scid5_phase2_explorer_bench
 elif [[ "$mode" == metadata-query ]]; then
@@ -75,7 +79,7 @@ if [[ -n "${SCID5_BASELINE_REVISION:-}" ]]; then
     test "$(git rev-parse FETCH_HEAD)" = "$rev"
     git worktree add --detach "$work/pinned" "$rev"
     printf '%s\n' "$rev" > evidence/pinned-baseline-revision.txt
-    if [[ "$mode" == query || "$mode" == prepared-query || "$mode" == metadata-query ]]; then
+    if [[ "$mode" == query || "$mode" == prepared-query || "$mode" == metadata-query || "$mode" == exact-plies ]]; then
         # Exact identical diagnostic source across all three native arms.
         cp "examples/$bench.rs" "$work/pinned/examples/$bench.rs"
         sha256sum "examples/$bench.rs" > evidence/query-harness.sha256
@@ -115,6 +119,27 @@ if [[ "$tier" == rich ]]; then extra=(); fi
 "$root/target/release/examples/scid5_research" --owned "$db" | "$py" scripts/scid5/compare.py /dev/stdin "$work/oracle.pgn" "${extra[@]}" --owned --output evidence/owned-parity.json
 sha256sum -c "$work/before.sha256"
 rm "$work/input.pgn" "$work/oracle.pgn"
+
+if [[ "$mode" == exact-plies ]]; then
+    # Pair A (published baseline), A2 (independently built baseline control),
+    # and B (candidate) on the exact same warmed native corpus. ABBA/BAAB
+    # counterbalances drift; all timings and returned counts are retained.
+    sha256sum "$root/target/release/examples/$bench" > evidence/exact-plies-candidate.sha256
+    : > evidence/exact-plies-samples.csv
+    for ((block=0; block<samples; block++)); do
+        if (( block % 2 == 0 )); then order=(A B B A A2); else order=(A2 B A A B); fi
+        for arm in "${order[@]}"; do
+            case "$arm" in
+                A|A2) binary="$work/$arm-target/release/examples/$bench"; mode_arg=common ;;
+                B) binary="$root/target/release/examples/$bench"; mode_arg=exact ;;
+            esac
+            /usr/bin/time -v "$binary" "$db" "$mode_arg" 3 > "$work/block.csv" 2>> evidence/exact-plies-resources.txt
+            awk -v arm="$arm" -v block="$block" '{print arm "," block "," $0}' "$work/block.csv" >> evidence/exact-plies-samples.csv
+        done
+    done
+    sha256sum -c "$work/before.sha256"
+    exit 0
+fi
 
 if [[ "$mode" == prepared-explorer ]]; then
     sha256sum "$root/target/release/examples/$bench" > evidence/prepared-explorer-binary.sha256

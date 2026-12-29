@@ -41,7 +41,7 @@ impl Capabilities for MainlineCaps {
                     | TextField::Site
                     | TextField::Round
                     | TextField::Eco
-            ) | Field::Number(NumberField::Year)
+            ) | Field::Number(NumberField::Year | NumberField::MainlinePlies)
                 | Field::Date
                 | Field::EventDate
                 | Field::Score
@@ -271,6 +271,7 @@ pub(crate) struct Plan {
     shared: ReplayPlan,
     specialization: Option<Specialization>,
     projection: Projection,
+    exact_plies: bool,
 }
 pub(crate) fn compile(query: &Query) -> chessdb::query::Result<Plan> {
     // The canonical preflight checks EVERY leaf before a native choice.
@@ -305,11 +306,14 @@ pub(crate) fn compile(query: &Query) -> chessdb::query::Result<Plan> {
         shared,
         specialization,
         projection: query.projection(),
+        exact_plies: needs_exact_plies(query),
     })
 }
 impl Plan {
     pub fn needs_body(&self) -> bool {
-        self.shared.needs_replay() || !self.shared.annotation_predicates().is_empty()
+        self.exact_plies
+            || self.shared.needs_replay()
+            || !self.shared.annotation_predicates().is_empty()
     }
     pub fn exact_target(&self) -> Option<&ExactPosition> {
         match &self.specialization {
@@ -327,6 +331,7 @@ pub(crate) fn compile_reference(query: &Query) -> chessdb::query::Result<Plan> {
         shared: ReplayPlan::new(query, &MainlineCaps)?,
         specialization: None,
         projection: query.projection(),
+        exact_plies: needs_exact_plies(query),
     })
 }
 pub(crate) struct Executor<'a> {
@@ -342,6 +347,162 @@ pub(crate) struct Executor<'a> {
     annotation_predicates: Vec<&'a chessdb_exec::annotation::Compiled>,
     annotation_scans: Vec<chessdb_exec::annotation::Scan<'a>>,
     annotation_results: Vec<chessdb::query::Result<Truth>>,
+}
+pub(crate) const EXACT_PLIES: Field = Field::Number(NumberField::MainlinePlies);
+/// Called only after whole-expression preflight has bounded the tree.
+pub(crate) fn needs_exact_plies(query: &Query) -> bool {
+    let mut found = false;
+    let _ = query.expression().validate(|atom| {
+        if let RecordAtom::Metadata(meta) = atom {
+            found |= meta.fields().any(|f| f == EXACT_PLIES);
+        }
+        Ok(())
+    });
+    found
+}
+/// Count checked depth-zero moves, never the lossy index count or variation plies.
+pub(crate) fn exact_mainline_plies<const SI5: bool>(
+    bytes: &[u8],
+    scratch: &mut codec::Scratch,
+    chess960: bool,
+    cancel: Cancellation<'_>,
+) -> chessdb::query::Result<u32> {
+    cancel.check()?;
+    let mut count = 0;
+    codec::scan_post_boards_variant::<SI5>(
+        bytes,
+        scratch,
+        chess960,
+        cancel.0.map(|f| f as &dyn Fn() -> bool),
+        |event| {
+            if let Event::Move { depth: 0, ply, .. } = event {
+                count = ply;
+            }
+        },
+    )
+    .map_err(decode_error)?;
+    cancel.check()?;
+    Ok(count)
+}
+/// A fallible body fact adapted to ChessDB's Fact interface. Clear `reached`
+/// immediately before the authoritative evaluator invocation; only then can
+/// we restore the exact native error rather than a generic Undecodable.
+pub(crate) struct ExactPlyView<'a, V, F> {
+    header: &'a V,
+    count: F,
+    value: std::cell::OnceCell<chessdb::query::Result<u32>>,
+    reached: std::cell::Cell<bool>,
+}
+impl<'a, V, F: Fn() -> chessdb::query::Result<u32>> ExactPlyView<'a, V, F> {
+    pub(crate) fn new(header: &'a V, count: F) -> Self {
+        Self {
+            header,
+            count,
+            value: Default::default(),
+            reached: Default::default(),
+        }
+    }
+}
+trait CountAware {
+    fn reset_count_error(&self) {}
+    fn remap<T>(&self, result: chessdb::query::Result<T>) -> chessdb::query::Result<T> {
+        result
+    }
+}
+impl CountAware for HeaderView<'_> {}
+impl CountAware for HeaderView5<'_> {}
+impl<V, F> CountAware for ExactPlyView<'_, V, F> {
+    fn reset_count_error(&self) {
+        self.reached.set(false);
+    }
+    fn remap<T>(&self, result: chessdb::query::Result<T>) -> chessdb::query::Result<T> {
+        if result.is_err()
+            && self.reached.get()
+            && let Some(Err(e)) = self.value.get()
+        {
+            return Err(e.clone());
+        }
+        result
+    }
+}
+impl<V: MetadataView, F: Fn() -> chessdb::query::Result<u32>> MetadataView
+    for ExactPlyView<'_, V, F>
+{
+    fn text(&self, f: TextField) -> Fact<&str> {
+        self.header.text(f)
+    }
+    fn number(&self, f: NumberField) -> Fact<u32> {
+        if f != NumberField::MainlinePlies {
+            return self.header.number(f);
+        }
+        self.reached.set(true);
+        match self.value.get_or_init(&self.count) {
+            Ok(v) => Fact::Value(*v),
+            Err(_) => Fact::Undecodable,
+        }
+    }
+    fn date(&self) -> Fact<chessdb::metadata::PartialDate> {
+        self.header.date()
+    }
+    fn event_date(&self) -> Fact<chessdb::metadata::PartialDate> {
+        self.header.event_date()
+    }
+    fn score(&self) -> Fact<chessdb::metadata::Score> {
+        self.header.score()
+    }
+    fn eco_code(&self) -> Fact<chessdb::metadata::EcoCode> {
+        self.header.eco_code()
+    }
+    fn rating(
+        &self,
+        s: chessdb::metadata::PlayerSide,
+        k: chessdb::metadata::RatingKind,
+    ) -> Fact<u32> {
+        self.header.rating(s, k)
+    }
+    fn reported_count(&self, unit: CountUnit) -> Fact<chessdb::metadata::ReportedCount> {
+        self.header.reported_count(unit)
+    }
+}
+impl<V: MetadataView, F: Fn() -> chessdb::query::Result<u32>> chessdb_exec::query::EvaluationView
+    for ExactPlyView<'_, V, F>
+{
+}
+/// One body read, either from the count leaf or ordinary checked replay.
+struct Body<'b, F> {
+    load: std::cell::RefCell<Option<F>>,
+    value: std::cell::OnceCell<chessdb::query::Result<&'b [u8]>>,
+}
+impl<'b, F: FnOnce() -> chessdb::query::Result<&'b [u8]>> Body<'b, F> {
+    fn new(load: F) -> Self {
+        Self {
+            load: std::cell::RefCell::new(Some(load)),
+            value: Default::default(),
+        }
+    }
+    fn get(&self) -> chessdb::query::Result<&'b [u8]> {
+        self.value
+            .get_or_init(|| {
+                (self
+                    .load
+                    .borrow_mut()
+                    .take()
+                    .expect("body loader called once"))()
+            })
+            .clone()
+    }
+}
+/// Metadata selection (including opening filters): exact evaluation, not
+/// the conservative early decisions used by the replay executor.
+pub(crate) fn evaluate_exact_metadata<V: MetadataView>(
+    plan: &chessdb_exec::query::CompiledMetadata,
+    header: &V,
+    text: &mut String,
+    count: impl FnMut() -> chessdb::query::Result<u32>,
+) -> chessdb::query::Result<Truth> {
+    let count = std::cell::RefCell::new(count);
+    let view = ExactPlyView::new(header, || count.borrow_mut()());
+    view.remap(plan.evaluate(&view, text))
 }
 impl chessdb_exec::query::EvaluationView for HeaderView<'_> {}
 impl chessdb_exec::query::EvaluationView for HeaderView5<'_> {}
@@ -461,6 +622,16 @@ impl<'a> Executor<'a> {
         if !StateSelection::Active.accepts(view.state()) {
             return Ok((false, &[]));
         }
+        if self.plan.exact_plies {
+            return self.evaluate_exact::<false, _>(
+                id,
+                &view,
+                names.encoding(),
+                false,
+                body,
+                cancel,
+            );
+        }
         if !self.force_shared {
             match &self.plan.specialization {
                 Some(Specialization::Exact(exact)) => {
@@ -508,6 +679,16 @@ impl<'a> Executor<'a> {
         cancel.check()?;
         if !StateSelection::Active.accepts(view.state()) {
             return Ok((false, &[]));
+        }
+        if self.plan.exact_plies {
+            return self.evaluate_exact::<true, _>(
+                id,
+                view,
+                encoding,
+                view.row().chess960(),
+                body,
+                cancel,
+            );
         }
         if !self.force_shared {
             match &self.plan.specialization {
@@ -558,6 +739,27 @@ impl<'a> Executor<'a> {
         self.evaluate_shared::<true, _>(id, view, encoding, view.row().chess960(), body, cancel)
     }
 
+    fn evaluate_exact<'b, const SI5: bool, V: chessdb_exec::query::EvaluationView>(
+        &mut self,
+        id: GameId,
+        view: &V,
+        encoding: codec::TextEncoding,
+        chess960: bool,
+        body: impl FnOnce() -> chessdb::query::Result<&'b [u8]>,
+        cancel: Cancellation<'_>,
+    ) -> chessdb::query::Result<(bool, &[chessdb::query::Witness])> {
+        let bytes = Body::new(body);
+        let count_scratch = std::cell::RefCell::new(codec::Scratch::default());
+        let counted = ExactPlyView::new(view, || {
+            exact_mainline_plies::<SI5>(
+                bytes.get()?,
+                &mut count_scratch.borrow_mut(),
+                chess960,
+                cancel,
+            )
+        });
+        self.evaluate_shared::<SI5, _>(id, &counted, encoding, chess960, || bytes.get(), cancel)
+    }
     fn run_mainline_kernel<const SI5: bool>(
         &mut self,
         kernel: MainlineKernel<'_>,
@@ -638,7 +840,7 @@ impl<'a> Executor<'a> {
     }
 
     #[allow(clippy::too_many_arguments)]
-    fn evaluate_shared<'b, const SI5: bool, V: chessdb_exec::query::EvaluationView>(
+    fn evaluate_shared<'b, const SI5: bool, V: chessdb_exec::query::EvaluationView + CountAware>(
         &mut self,
         id: GameId,
         view: &V,
@@ -741,7 +943,9 @@ impl<'a> Executor<'a> {
                 {
                     return Ok((result, &[]));
                 }
-                let (truth, witnesses) = self.state.finish(&annotated, &mut self.text)?;
+                view.reset_count_error();
+                let (truth, witnesses) =
+                    view.remap(self.state.finish(&annotated, &mut self.text))?;
                 return Ok((truth == Truth::Yes, witnesses));
             }
             self.annotation_results.clear();
@@ -900,7 +1104,8 @@ impl<'a> Executor<'a> {
             }
         }
         if self.annotation_predicates.is_empty() {
-            let (truth, witnesses) = self.state.finish(view, &mut self.text)?;
+            view.reset_count_error();
+            let (truth, witnesses) = view.remap(self.state.finish(view, &mut self.text))?;
             Ok((truth == Truth::Yes, witnesses))
         } else {
             let annotated = AnnotationView {
@@ -908,7 +1113,8 @@ impl<'a> Executor<'a> {
                 predicates: &self.annotation_predicates,
                 results: &self.annotation_results,
             };
-            let (truth, witnesses) = self.state.finish(&annotated, &mut self.text)?;
+            view.reset_count_error();
+            let (truth, witnesses) = view.remap(self.state.finish(&annotated, &mut self.text))?;
             Ok((truth == Truth::Yes, witnesses))
         }
     }
@@ -1134,6 +1340,107 @@ mod tests {
             .unwrap(),
         )))
     }
+    #[test]
+    fn exact_plies_lazy_single_load_and_error_order() {
+        use chessdb::annotation::{Criterion, Predicate, Scope};
+        use std::cell::Cell;
+        let raw = header();
+        let idx = Index::parse(&raw).unwrap();
+        let h = idx.view(0).unwrap();
+        let names = Names::default();
+        let count = Expr::atom(RecordAtom::Metadata(MetadataAtom::Number {
+            field: NumberField::MainlinePlies,
+            min: Some(1),
+            max: Some(1),
+        }));
+        let presence = Expr::atom(RecordAtom::Metadata(MetadataAtom::Present(EXACT_PLIES)));
+        let ann = Expr::atom(RecordAtom::Annotation(Predicate::new(
+            Scope::MainlineMove,
+            Criterion::Symbol(1),
+        )));
+        let annotated = b"\0\0\xcf\x0b\x01\x0f";
+        for (expr, expected, loads) in [
+            (Expr::True.or(count.clone()), true, 0),
+            (Expr::False.and(count.clone()), false, 0),
+            (count.clone().and(presence.clone()), true, 1),
+            (count.clone().and(ann.clone()), true, 1),
+            (ann.clone().and(count.clone()), true, 1),
+            (count.clone().negate().or(ann.clone()), true, 1),
+            (ann.clone().negate().and(count.clone()), false, 1),
+        ] {
+            let plan = compile(&Query::new(expr)).unwrap();
+            let n = Cell::new(0);
+            let found = Executor::new(&plan)
+                .matches(
+                    GameId(0),
+                    h,
+                    &names,
+                    || {
+                        n.set(n.get() + 1);
+                        Ok(annotated)
+                    },
+                    Cancellation::default(),
+                )
+                .unwrap();
+            assert_eq!(found, expected);
+            assert_eq!(n.get(), loads);
+        }
+        let read_error = QueryError::Backend("source failure");
+        let plan = compile(&Query::new(count.clone())).unwrap();
+        assert_eq!(
+            Executor::new(&plan)
+                .matches(
+                    GameId(0),
+                    h,
+                    &names,
+                    || Err(read_error.clone()),
+                    Cancellation::default()
+                )
+                .unwrap_err(),
+            read_error
+        );
+        let plan = compile(&Query::new(Expr::False.and(count.clone()))).unwrap();
+        assert!(
+            !Executor::new(&plan)
+                .matches(
+                    GameId(0),
+                    h,
+                    &names,
+                    || panic!("short circuit touched body"),
+                    Cancellation::default()
+                )
+                .unwrap()
+        );
+        let plan = compile(&Query::new(count.and(Expr::False))).unwrap();
+        assert!(matches!(
+            Executor::new(&plan).matches(
+                GameId(0),
+                h,
+                &names,
+                || Ok(&annotated[..annotated.len() - 1]),
+                Cancellation::default()
+            ),
+            Err(QueryError::Undecodable(_))
+        ));
+        // Existing header-only query must not activate the body loader.
+        let plan = compile(&Query::new(Expr::atom(RecordAtom::Metadata(
+            MetadataAtom::Missing(Field::Date),
+        ))))
+        .unwrap();
+        assert!(!plan.needs_body());
+        assert!(
+            Executor::new(&plan)
+                .matches(
+                    GameId(0),
+                    h,
+                    &names,
+                    || panic!("header-only touched body"),
+                    Cancellation::default()
+                )
+                .unwrap()
+        );
+    }
+
     #[test]
     fn shared_initial_terminal_and_variation_exclusion() {
         let hdr = header();

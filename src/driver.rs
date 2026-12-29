@@ -601,6 +601,9 @@ impl RecordRead for Session<'_> {
 }
 impl HeaderReader for Session<'_> {
     fn field_origin(&self, field: Field) -> Option<header::Origin> {
+        if field == search::EXACT_PLIES {
+            return None;
+        }
         search::MainlineCaps
             .field(field)
             .then_some(header::Origin::Indexed)
@@ -988,19 +991,31 @@ impl Session<'_> {
         query: &Query,
         start: usize,
         cancel: Cancellation<'_>,
-        mut visit: impl FnMut(usize, crate::codec::IndexRecord<'_>) -> Result<bool>,
+        mut visit: impl FnMut(
+            usize,
+            crate::codec::IndexRecord<'_>,
+            Option<&crate::opening::Selection>,
+        ) -> Result<bool>,
     ) -> Result<()> {
         cancel.check()?;
         let selection = crate::opening::Selection::new(query)?;
-        if let Some(candidates) = self
-            .headers
-            .candidates(query, self.accelerator.get(), cancel)?
+        if selection.needs_body() {
+            for i in start..self.source.len() {
+                cancel.check()?;
+                let h = self.source.header(i).ok_or(Error::NotFound)?;
+                if h.flags() & 8 == 0 && !visit(i, h, Some(&selection))? {
+                    break;
+                }
+            }
+        } else if let Some(candidates) =
+            self.headers
+                .candidates(query, self.accelerator.get(), cancel)?
         {
             let mut cursor = candidates.from(start);
             while let Some(id) = cursor.next(cancel)? {
                 let i = id as usize;
                 let h = self.source.header(i).ok_or(Error::NotFound)?;
-                if !visit(i, h)? {
+                if !visit(i, h, None)? {
                     break;
                 }
             }
@@ -1009,7 +1024,7 @@ impl Session<'_> {
             for i in start..self.source.len() {
                 cancel.check()?;
                 let h = self.source.header(i).ok_or(Error::NotFound)?;
-                if selection.accepts(h, self.source.names(), &mut text)? && !visit(i, h)? {
+                if selection.accepts(h, self.source.names(), &mut text)? && !visit(i, h, None)? {
                     break;
                 }
             }
@@ -1036,7 +1051,44 @@ impl Session<'_> {
         let stopped = || self.cancel.check().is_err();
         let cancel = Cancellation(Some(&stopped));
         let mut reader = self.source.sequential(window_bytes).map_err(source_error)?;
-        self.visit_opening_candidates(query, start, cancel, |i, h| {
+        let mut count_text = String::new();
+        self.visit_opening_candidates(query, start, cancel, |i, h, selection| {
+            let mut counted_row = None;
+            if let Some(selection) = selection {
+                let mut io_error = None;
+                let accepted = selection.accepts_body(
+                    &HeaderView::new(h, self.source.names()),
+                    &mut count_text,
+                    || {
+                        let bytes = reader.record_bytes(i).map_err(|e| {
+                            io_error = Some(e);
+                            QueryError::Backend("SCID body read")
+                        })?;
+                        let (row, count) = crate::opening::first_and_count::<false>(
+                            GameId(i as u64),
+                            bytes,
+                            false,
+                            target,
+                            &mut scratch,
+                            cancel,
+                        )?;
+                        counted_row = Some(row);
+                        Ok(count)
+                    },
+                );
+                if let Some(e) = io_error {
+                    return Err(source_error(e));
+                }
+                if !accepted? {
+                    return Ok(true);
+                }
+            }
+            if let Some(row) = counted_row {
+                return match row {
+                    Some(row) => visit(row, HeaderView::new(h, self.source.names())),
+                    None => Ok(true),
+                };
+            }
             if let Some((bits, probe)) = certified
                 && bits.excludes(i, h, probe)
             {
@@ -1100,7 +1152,44 @@ impl OpeningCount for Session<'_> {
             .map(|bits| (bits, crate::codec::reachability::Probe::new(target)));
         let mut scratch = crate::codec::Scratch::default();
         let mut reader = self.source.sequential(1 << 20).map_err(source_error)?;
-        self.visit_opening_candidates(&selection, 0, cancel, |i, h| {
+        let mut count_text = String::new();
+        self.visit_opening_candidates(&selection, 0, cancel, |i, h, selection| {
+            let mut counted_row = None;
+            if let Some(selection) = selection {
+                let mut io_error = None;
+                let accepted = selection.accepts_body(
+                    &HeaderView::new(h, self.source.names()),
+                    &mut count_text,
+                    || {
+                        let bytes = reader.record_bytes(i).map_err(|e| {
+                            io_error = Some(e);
+                            QueryError::Backend("SCID body read")
+                        })?;
+                        let (row, count) = crate::opening::first_and_count::<false>(
+                            GameId(i as u64),
+                            bytes,
+                            false,
+                            target,
+                            &mut scratch,
+                            cancel,
+                        )?;
+                        counted_row = Some(row);
+                        Ok(count)
+                    },
+                );
+                if let Some(e) = io_error {
+                    return Err(source_error(e));
+                }
+                if !accepted? {
+                    return Ok(true);
+                }
+            }
+            if let Some(row) = counted_row {
+                if row.is_some() {
+                    total = total.checked_add(1).ok_or(Error::ResourceLimit)?;
+                }
+                return Ok(true);
+            }
             let known = certified.and_then(|(bits, probe)| bits.membership(i, h, probe));
             let yes = match known {
                 Some(yes) => yes,

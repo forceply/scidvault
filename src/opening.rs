@@ -17,6 +17,7 @@ pub(crate) enum Selection {
     None,
     Date(search::DateSelection),
     Metadata(CompiledMetadata),
+    BodyMetadata(CompiledMetadata),
 }
 impl Selection {
     pub fn new(query: &Query) -> Result<Self> {
@@ -48,10 +49,12 @@ impl Selection {
         if let Some(date) = search::DateSelection::compile_validated(query)? {
             return Ok(Self::Date(date));
         }
-        Ok(Self::Metadata(CompiledMetadata::new(
-            query,
-            &search::MainlineCaps,
-        )?))
+        let plan = CompiledMetadata::new(query, &search::MainlineCaps)?;
+        Ok(if search::needs_exact_plies(query) {
+            Self::BodyMetadata(plan)
+        } else {
+            Self::Metadata(plan)
+        })
     }
     pub fn accepts(&self, h: IndexRecord<'_>, names: &Names, scratch: &mut String) -> Result<bool> {
         if h.flags() & 8 != 0 {
@@ -64,6 +67,9 @@ impl Selection {
             Self::Metadata(plan) => {
                 Ok(plan.evaluate(&HeaderView::new(h, names), scratch)? == Truth::Yes)
             }
+            Self::BodyMetadata(_) => {
+                Err(QueryError::Backend("SCID opening body selection required"))
+            }
         }
     }
     pub fn accepts5(&self, h: &HeaderView5<'_>, scratch: &mut String) -> Result<bool> {
@@ -75,7 +81,24 @@ impl Selection {
             Self::None => Ok(false),
             Self::Metadata(plan) => Ok(plan.evaluate(h, scratch)? == Truth::Yes),
             Self::Date(date) => date.evaluate(h.row()),
+            Self::BodyMetadata(_) => {
+                Err(QueryError::Backend("SCID opening body selection required"))
+            }
         }
+    }
+    pub fn needs_body(&self) -> bool {
+        matches!(self, Self::BodyMetadata(_))
+    }
+    pub fn accepts_body(
+        &self,
+        header: &impl chessdb::metadata::MetadataView,
+        scratch: &mut String,
+        count: impl FnMut() -> Result<u32>,
+    ) -> Result<bool> {
+        let Self::BodyMetadata(plan) = self else {
+            return Err(QueryError::Backend("SCID opening body selection"));
+        };
+        Ok(search::evaluate_exact_metadata(plan, header, scratch, count)? == Truth::Yes)
     }
 }
 pub(crate) fn first(
@@ -85,9 +108,15 @@ pub(crate) fn first(
     scratch: &mut codec::Scratch,
     cancel: Cancellation<'_>,
 ) -> Result<Option<chessdb::query::ExplorerRow>> {
-    first_impl::<false, false, _>(body, false, target, scratch, cancel, |ply, next| {
-        chessdb::query::ExplorerRow { id, ply, next }
-    })
+    first_impl::<false, false, false, _>(
+        body,
+        false,
+        target,
+        scratch,
+        cancel,
+        &mut 0,
+        |ply, next| chessdb::query::ExplorerRow { id, ply, next },
+    )
 }
 pub(crate) fn first_certified(
     id: GameId,
@@ -96,9 +125,15 @@ pub(crate) fn first_certified(
     scratch: &mut codec::Scratch,
     cancel: Cancellation<'_>,
 ) -> Result<Option<chessdb::query::ExplorerRow>> {
-    first_impl::<true, false, _>(body, false, target, scratch, cancel, |ply, next| {
-        chessdb::query::ExplorerRow { id, ply, next }
-    })
+    first_impl::<true, false, false, _>(
+        body,
+        false,
+        target,
+        scratch,
+        cancel,
+        &mut 0,
+        |ply, next| chessdb::query::ExplorerRow { id, ply, next },
+    )
 }
 pub(crate) fn first5(
     id: GameId,
@@ -108,9 +143,15 @@ pub(crate) fn first5(
     scratch: &mut codec::Scratch,
     cancel: Cancellation<'_>,
 ) -> Result<Option<chessdb::query::ExplorerRow>> {
-    first_impl::<false, true, _>(body, chess960, target, scratch, cancel, |ply, next| {
-        chessdb::query::ExplorerRow { id, ply, next }
-    })
+    first_impl::<false, true, false, _>(
+        body,
+        chess960,
+        target,
+        scratch,
+        cancel,
+        &mut 0,
+        |ply, next| chessdb::query::ExplorerRow { id, ply, next },
+    )
 }
 pub(crate) fn first_certified5(
     id: GameId,
@@ -120,9 +161,15 @@ pub(crate) fn first_certified5(
     scratch: &mut codec::Scratch,
     cancel: Cancellation<'_>,
 ) -> Result<Option<chessdb::query::ExplorerRow>> {
-    first_impl::<true, true, _>(body, chess960, target, scratch, cancel, |ply, next| {
-        chessdb::query::ExplorerRow { id, ply, next }
-    })
+    first_impl::<true, true, false, _>(
+        body,
+        chess960,
+        target,
+        scratch,
+        cancel,
+        &mut 0,
+        |ply, next| chessdb::query::ExplorerRow { id, ply, next },
+    )
 }
 /// Membership only: exactly the same mainline positions as first5,
 /// but no continuation row construction. Full validation is mandatory
@@ -180,18 +227,57 @@ pub(crate) fn contains_with_continuation_poll5(
     certified: bool,
 ) -> Result<bool> {
     let result = if certified {
-        first_impl::<true, true, _>(body, chess960, target, scratch, cancel, |_, _| ())
+        first_impl::<true, true, false, _>(
+            body,
+            chess960,
+            target,
+            scratch,
+            cancel,
+            &mut 0,
+            |_, _| (),
+        )
     } else {
-        first_impl::<false, true, _>(body, chess960, target, scratch, cancel, |_, _| ())
+        first_impl::<false, true, false, _>(
+            body,
+            chess960,
+            target,
+            scratch,
+            cancel,
+            &mut 0,
+            |_, _| (),
+        )
     };
     result.map(|r| r.is_some())
 }
-fn first_impl<const CERTIFIED: bool, const SI5: bool, T>(
+/// A count-dependent opening filter must validate the entire suffix. Reuse
+/// that same scan to remember its first occurrence and continuation.
+pub(crate) fn first_and_count<const SI5: bool>(
+    id: GameId,
     body: &[u8],
     chess960: bool,
     target: &ExactPosition,
     scratch: &mut codec::Scratch,
     cancel: Cancellation<'_>,
+) -> Result<(Option<chessdb::query::ExplorerRow>, u32)> {
+    let mut count = 0;
+    let row = first_impl::<false, SI5, true, _>(
+        body,
+        chess960,
+        target,
+        scratch,
+        cancel,
+        &mut count,
+        |ply, next| chessdb::query::ExplorerRow { id, ply, next },
+    )?;
+    Ok((row, count))
+}
+fn first_impl<const CERTIFIED: bool, const SI5: bool, const COUNT: bool, T>(
+    body: &[u8],
+    chess960: bool,
+    target: &ExactPosition,
+    scratch: &mut codec::Scratch,
+    cancel: Cancellation<'_>,
+    count: &mut u32,
     mut output: impl FnMut(u32, Option<u16>) -> T,
 ) -> Result<Option<T>> {
     let mut hit = None;
@@ -204,6 +290,9 @@ fn first_impl<const CERTIFIED: bool, const SI5: bool, T>(
         if cancel.check().is_err() {
             cancelled = true;
             return false;
+        }
+        if COUNT && let Event::Move { depth: 0, ply, .. } = event {
+            *count = ply;
         }
         if hit.is_some() {
             return true;

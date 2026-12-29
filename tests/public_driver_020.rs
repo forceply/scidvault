@@ -333,3 +333,92 @@ fn public_si5_conformance_prepared_opening_and_e15_date_distributions() {
         .expect("date count parity");
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn exact_plies_si3_si4_checked_counts_and_opening() {
+    use chessdb::metadata::NumberField;
+    let cancel = Cancel::default();
+    let dir = temp_dir("exact-plies-legacy");
+    let e4 = GigaMove::quiet(Square::from_coords(4, 1), Square::from_coords(4, 3));
+    let records = [
+        make_record(0, PartialDate::default(), Score::Draw, &[]),
+        make_record(1, PartialDate::default(), Score::Draw, &[e4]),
+        make_record(
+            2,
+            PartialDate::default(),
+            Score::Draw,
+            &vec![GigaMove::NULL; 1024],
+        ),
+    ];
+    si4_export::create_with_policy(
+        &dir,
+        records.iter().map(Ok),
+        &cancel,
+        si4_export::LossPolicy::default(),
+    )
+    .unwrap();
+    // Transform only independent fixed-width SI4 header/row geometry into SI3.
+    // All game bodies fit SI3's 16-bit record length; names share the family codec.
+    let si4 = std::fs::read(dir.join("database.si4")).unwrap();
+    let mut si3 = si4[..128].to_vec();
+    si3[8..10].copy_from_slice(&300u16.to_be_bytes());
+    for row in si4[182..].chunks_exact(47) {
+        si3.extend_from_slice(&row[..6]);
+        si3.extend_from_slice(&row[7..]);
+    }
+    std::fs::write(dir.join("database.si3"), si3).unwrap();
+    for (from, to) in [("sg4", "sg3"), ("sn4", "sn3")] {
+        std::fs::copy(
+            dir.join(format!("database.{from}")),
+            dir.join(format!("database.{to}")),
+        )
+        .unwrap();
+    }
+    let root = ExactPosition::from_board(&Board::startpos());
+    for ext in ["si3", "si4"] {
+        let db = Database::open(
+            &dir.join(format!("database.{ext}")),
+            Options::default(),
+            &cancel,
+        )
+        .unwrap();
+        db.read(&cancel, |s| {
+            s.prepare_postings(1 << 20)?;
+            s.prepare_reachability_with_workers(1 << 20, 2)?;
+            for (min, max, expected) in [
+                (0, Some(0), vec![GameId(0)]),
+                (1, Some(1), vec![GameId(1)]),
+                (1024, Some(1024), vec![GameId(2)]),
+                (1, None, vec![GameId(1), GameId(2)]),
+            ] {
+                let q = Query::new(Expr::atom(RecordAtom::Metadata(MetadataAtom::Number {
+                    field: NumberField::MainlinePlies,
+                    min: Some(min),
+                    max,
+                })));
+                assert_eq!(s.query_count(&q)?, expected.len() as u64);
+                assert_eq!(
+                    s.page(
+                        &q,
+                        &PageRequest::new(10)?.with_total(),
+                        Cancellation::default()
+                    )?
+                    .ids,
+                    expected
+                );
+                assert_eq!(s.opening_count(&q, &root)?, expected.len() as u64);
+                let rows = s.opening_rows(&q, &root, &PageRequest::new(10)?.with_total())?;
+                assert_eq!(rows.page.ids, expected);
+                assert_eq!(
+                    s.opening_statistics(&q, &root)?.total,
+                    expected.len() as u64
+                );
+                let prepared = s.prepare_opening(&q, &root, OpeningPreparationLimits::default())?;
+                assert_eq!(s.prepared_opening_count(&prepared)?, expected.len() as u64);
+            }
+            Ok(())
+        })
+        .unwrap();
+    }
+    std::fs::remove_dir_all(dir).unwrap();
+}

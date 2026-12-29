@@ -104,3 +104,15 @@ See the repository's public qualification workflows and
 [0.3.0 performance report](performance-0.3.md) (alongside historical
 [0.2.0 evidence](performance-0.2.md)) for exact scope, comparative diagnostics,
 and residual limitations.
+
+### Development preview: exact mainline length
+
+The `support-exact-mainline-plies` development change enables `MetadataAtom::Number`
+with `NumberField::MainlinePlies` for SI3/SI4/SI5 queries and metadata opening
+selection (this change is **not** in the published 0.3.0 archive). A lower bound
+of `Some(1)` selects nonempty mainlines. It is a checked body-derived query
+fact rather than an indexed header field, so broad unprepared searches must
+read candidate bodies. The original `ReportedCount(Plies)` remains modulo
+1024 and `HeaderReader` does not advertise exact ply count as an indexed
+projection. Exact count and first opening occurrence share one checked scan
+when a count-dependent opening selection reaches that leaf.

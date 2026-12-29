@@ -603,6 +603,9 @@ impl RecordRead for Session5<'_> {
 }
 impl HeaderReader for Session5<'_> {
     fn field_origin(&self, field: Field) -> Option<header::Origin> {
+        if field == search::EXACT_PLIES {
+            return None;
+        }
         search::MainlineCaps
             .field(field)
             .then_some(header::Origin::Indexed)
@@ -996,7 +999,44 @@ impl Session5<'_> {
             cancel.check()?;
             let id = GameId(i as u64);
             let header = self.header(id)?;
-            if !selection.accepts5(&header, &mut text)? {
+            let mut counted_row = None;
+            let accepted = if selection.needs_body() {
+                if header.state() != RecordState::Active {
+                    continue;
+                }
+                let mut io_error = None;
+                let accepted = selection.accepts_body(&header, &mut text, || {
+                    let bytes = reader.record_bytes(i).map_err(|e| {
+                        io_error = Some(e);
+                        QueryError::Backend("SCID5 body read")
+                    })?;
+                    let (row, count) = crate::opening::first_and_count::<true>(
+                        id,
+                        bytes,
+                        header.row().chess960(),
+                        target,
+                        &mut scratch,
+                        cancel,
+                    )?;
+                    counted_row = Some(row);
+                    Ok(count)
+                });
+                if let Some(e) = io_error {
+                    return Err(source_error(e));
+                }
+                accepted?
+            } else {
+                selection.accepts5(&header, &mut text)?
+            };
+            if !accepted {
+                continue;
+            }
+            if let Some(row) = counted_row {
+                if let Some(row) = row
+                    && !visit(row, header)?
+                {
+                    break;
+                }
                 continue;
             }
             if certified.is_some_and(|(bits, probe)| bits.excludes(i, header.row(), probe)) {

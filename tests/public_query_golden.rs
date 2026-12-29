@@ -365,3 +365,220 @@ fn public_golden_authored_annotations_variations_and_geometry_chess960() {
     })
     .unwrap();
 }
+
+fn plies(min: Option<u32>, max: Option<u32>) -> Expr<RecordAtom> {
+    Expr::atom(RecordAtom::Metadata(chessdb::query::MetadataAtom::Number {
+        field: chessdb::metadata::NumberField::MainlinePlies,
+        min,
+        max,
+    }))
+}
+
+#[test]
+fn exact_plies_si5_pages_opening_prepared_and_modulo_distinction() {
+    use chessdb::metadata::CountUnit;
+    use chessdb::read::RecordRead;
+    let mut long = vec![0; 1026]; // tags+flags, then 1024 null moves
+    long.push(15);
+    let f = Fixture::new(
+        "exact-plies",
+        &[
+            (&[0, 0, 15], 0),
+            (&[0, 0, 0xcf, 15], 999), // intentionally wrong reported count
+            (&[0, 0, 0xcf, 13, 0xbf, 14, 0xcf, 15], 2),
+            (&long, 0),
+        ],
+    );
+    let cancel = Cancel::default();
+    let db = f.open(&cancel);
+    let root = ExactPosition::from_board(&gigachess::Board::startpos());
+    let nonempty = Query::new(plies(Some(1), None));
+    let prepared = db
+        .read(&cancel, |s| {
+            for (q, expected) in [
+                (Query::new(plies(Some(0), Some(0))), vec![GameId(0)]),
+                (Query::new(plies(Some(1), Some(1))), vec![GameId(1)]),
+                (Query::new(plies(Some(2), Some(2))), vec![GameId(2)]),
+                (Query::new(plies(Some(1024), Some(1024))), vec![GameId(3)]),
+                (nonempty.clone(), vec![GameId(1), GameId(2), GameId(3)]),
+                (Query::new(plies(Some(1), None).negate()), vec![GameId(0)]),
+            ] {
+                assert_eq!(s.query_count(&q)?, expected.len() as u64);
+                let mut req = PageRequest::new(1)?.with_total();
+                let mut ids = Vec::new();
+                loop {
+                    let page = s.page(&q, &req, Cancellation::default())?;
+                    assert_eq!(page.exact_total, Some(expected.len() as u64));
+                    ids.extend(page.ids);
+                    if let Some(next) = page.next {
+                        req = PageRequest::new(1)?.with_total().after(next);
+                    } else {
+                        break;
+                    }
+                }
+                assert_eq!(ids, expected);
+                assert_eq!(s.opening_count(&q, &root)?, expected.len() as u64);
+                let rows = s.opening_rows(&q, &root, &PageRequest::new(10)?.with_total())?;
+                assert_eq!(rows.page.ids, expected);
+                assert_eq!(
+                    s.opening_statistics(&q, &root)?.total,
+                    expected.len() as u64
+                );
+            }
+            let reported = Query::new(Expr::atom(RecordAtom::Metadata(
+                chessdb::query::MetadataAtom::ReportedCount {
+                    unit: CountUnit::Plies,
+                    min: Some(0),
+                    max: Some(0),
+                },
+            )));
+            // A modulo-zero report cannot prove exact zero (could be 1024).
+            assert!(
+                s.page(&reported, &PageRequest::new(10)?, Cancellation::default())?
+                    .ids
+                    .is_empty()
+            );
+            let mut scratch = scidvault::Scratch::default();
+            for (id, count) in [0, 1, 2, 1024].into_iter().enumerate() {
+                assert_eq!(
+                    s.read_record(GameId(id as u64), &mut scratch)?
+                        .record
+                        .game
+                        .header
+                        .mainline_plies,
+                    count
+                );
+            }
+            let mixed =
+                Query::new(plies(Some(2), Some(2)).and(exists(queen(), VariationScope::Mainline)));
+            assert_eq!(s.query_count(&mixed)?, 1);
+            let rows = s.opening_rows(&nonempty, &root, &PageRequest::new(10)?.with_total())?;
+            assert_eq!(rows.rows[0].ply, 0);
+            assert!(rows.rows[0].next.is_some());
+            let prepared =
+                s.prepare_opening(&nonempty, &root, OpeningPreparationLimits::default())?;
+            assert_eq!(s.prepared_opening_count(&prepared)?, 3);
+            assert_eq!(
+                s.prepared_opening_rows(
+                    &prepared,
+                    &nonempty,
+                    &root,
+                    &PageRequest::new(10)?.with_total()
+                )?
+                .rows,
+                rows.rows
+            );
+            Ok(prepared)
+        })
+        .unwrap();
+    let second = f.open(&cancel);
+    assert_eq!(
+        second
+            .read(&cancel, |s| s.prepared_opening_count(&prepared))
+            .unwrap_err(),
+        Error::StaleCursor
+    );
+    // External companion mutation cannot silently reuse a stale handle.
+    let data = f.0.join("records.sg5");
+    let mut bytes = fs::read(&data).unwrap();
+    bytes.push(0);
+    fs::write(&data, bytes).unwrap();
+    assert_eq!(
+        db.read(&cancel, |s| s.query_count(&nonempty)).unwrap_err(),
+        Error::Conflict
+    );
+}
+
+#[test]
+fn exact_plies_lazy_corruption_and_cancellation() {
+    use chessdb::annotation::{Criterion, Predicate, Scope};
+    let f = Fixture::new("exact-plies-corrupt", &[(&[0, 0, 0xcf], 1)]);
+    let cancel = Cancel::default();
+    let db = f.open(&cancel);
+    let nonempty = plies(Some(1), None);
+    let root = ExactPosition::from_board(&gigachess::Board::startpos());
+    db.read(&cancel, |s| {
+        for (expr, expected) in [
+            (Expr::True.or(nonempty.clone()), 1),
+            (Expr::False.and(nonempty.clone()), 0),
+        ] {
+            let q = Query::new(expr);
+            assert_eq!(s.query_count(&q)?, expected);
+        }
+        let q = Query::new(nonempty.clone());
+        assert!(s.query_count(&q).is_err());
+        assert!(s.opening_count(&q, &root).is_err());
+        // A false earlier metadata branch skips even a corrupt body in opening selection.
+        assert_eq!(
+            s.opening_count(&Query::new(Expr::False.and(nonempty.clone())), &root)?,
+            0
+        );
+        let ann = Expr::atom(RecordAtom::Annotation(Predicate::new(
+            Scope::Any,
+            Criterion::Symbol(1),
+        )));
+        assert_eq!(
+            s.query_count(&Query::new(Expr::True.or(nonempty.clone().and(ann))))?,
+            1
+        );
+        Ok(())
+    })
+    .unwrap();
+    let mut long = vec![0; 4098];
+    long.push(15);
+    let f = Fixture::new("exact-plies-cancel", &[(&long, 0)]);
+    let db = f.open(&cancel);
+    db.read(&cancel, |s| {
+        let polls = AtomicUsize::new(0);
+        let stop = || polls.fetch_add(1, Ordering::Relaxed) >= 12;
+        assert_eq!(
+            s.page(
+                &Query::new(nonempty),
+                &PageRequest::new(1)?,
+                Cancellation(Some(&stop))
+            )
+            .unwrap_err(),
+            Error::Cancelled
+        );
+        Ok(())
+    })
+    .unwrap();
+}
+
+#[test]
+fn exact_plies_geometry_variant_oracle() {
+    use chessdb::read::RecordRead;
+    use std::collections::BTreeMap;
+    let fixture = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("scripts/scid5/fixtures/geometry-48130628491/geometry.si5");
+    let cancel = Cancel::default();
+    let db = Database::open(&fixture, Options::default(), &cancel).unwrap();
+    db.read(&cancel, |s| {
+        let ids = s
+            .page(
+                &Query::new(Expr::True),
+                &PageRequest::new(200)?,
+                Cancellation::default(),
+            )?
+            .ids;
+        assert_eq!(ids.len(), 112);
+        let mut counts = BTreeMap::<u32, Vec<GameId>>::new();
+        let mut scratch = scidvault::Scratch::default();
+        for id in ids {
+            let record = s.read_record(id, &mut scratch)?.record;
+            let n = record.game.header.mainline_plies;
+            assert_eq!(n as usize, record.game.line.moves.len());
+            counts.entry(n).or_default().push(id);
+        }
+        for (n, ids) in counts {
+            let q = Query::new(plies(Some(n), Some(n)));
+            assert_eq!(
+                s.page(&q, &PageRequest::new(200)?, Cancellation::default())?
+                    .ids,
+                ids
+            );
+        }
+        Ok(())
+    })
+    .unwrap();
+}
