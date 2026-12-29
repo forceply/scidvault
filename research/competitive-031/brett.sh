@@ -7,6 +7,8 @@ git -C "$work/brett" rev-parse HEAD > evidence/brett-revision
 mkdir -p "$work/brett/examples";cp "$here/alternatives/brett.rs" "$work/brett/examples/scidvault_compare.rs"
 export CARGO_TARGET_DIR="$work/target"
 cargo build --release --locked --manifest-path "$here/Cargo.toml"
+cp "$here/alternatives/brett-035.Cargo.lock" "$work/brett/Cargo.lock"
+sha256sum "$work/brett/Cargo.lock" > evidence/brett-lock.sha256
 cargo build --release --locked --manifest-path "$work/brett/Cargo.toml" --example scidvault_compare
 cat > "$work/native" <<WRAP
 #!/bin/sh

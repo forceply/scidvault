@@ -25,14 +25,14 @@ jobs:
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
-        if: (inputs.tier || 'smoke') == matrix.tier
-      - if: (inputs.tier || 'smoke') == matrix.tier
+        if: (inputs.tier || 'brett') == matrix.tier
+      - if: (inputs.tier || 'brett') == matrix.tier
         run: rustup toolchain install 1.97.1 --profile minimal && rustup default 1.97.1
-      - if: (inputs.tier || 'smoke') == matrix.tier
+      - if: (inputs.tier || 'brett') == matrix.tier
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends cmake tcl-dev tk-dev zstd time
-      - if: (inputs.tier || 'smoke') == matrix.tier
+      - if: (inputs.tier || 'brett') == matrix.tier
         run: bash research/competitive-031/hosted.sh ${{ matrix.family }} ${{ matrix.count }}
-      - if: always() && (inputs.tier || 'smoke') == matrix.tier
+      - if: always() && (inputs.tier || 'brett') == matrix.tier
         uses: actions/upload-artifact@v4
         with:
           name: scid-031-${{ matrix.family }}-${{ matrix.count }}
