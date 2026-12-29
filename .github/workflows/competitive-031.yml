@@ -25,20 +25,21 @@ jobs:
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
-        if: (inputs.tier || 'brett') == matrix.tier
-      - if: (inputs.tier || 'brett') == matrix.tier
+        if: (inputs.tier || 'scale') == matrix.tier
+      - if: (inputs.tier || 'scale') == matrix.tier
         run: rustup toolchain install 1.97.1 --profile minimal && rustup default 1.97.1
-      - if: (inputs.tier || 'brett') == matrix.tier
+      - if: (inputs.tier || 'scale') == matrix.tier
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends cmake tcl-dev tk-dev zstd time
-      - if: (inputs.tier || 'brett') == matrix.tier
+      - if: (inputs.tier || 'scale') == matrix.tier
         run: bash research/competitive-031/hosted.sh ${{ matrix.family }} ${{ matrix.count }}
-      - if: always() && (inputs.tier || 'brett') == matrix.tier
+      - if: always() && (inputs.tier || 'scale') == matrix.tier
         uses: actions/upload-artifact@v4
         with:
           name: scid-031-${{ matrix.family }}-${{ matrix.count }}
           path: evidence/
 
   brett:
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.head_commit.message == 'research: freeze Brett 0.3.5 resolved dependency lock; retry only Brett lane' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:

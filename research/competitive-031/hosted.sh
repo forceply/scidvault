@@ -21,7 +21,8 @@ cmake --build "$work/build" --target scid scid_external_query --parallel 2
 export CARGO_TARGET_DIR="$work/target"
 cargo build --release --locked --manifest-path "$here/Cargo.toml"
 cargo build --release --locked --manifest-path "$here/alternatives/chess-rw/Cargo.toml"
-extra=(--chess-rw "$CARGO_TARGET_DIR/release/external-chess-rw-compare")
+extra=(--certified)
+if [[ "$count" -lt 1000000 ]]; then extra+=(--chess-rw "$CARGO_TARGET_DIR/release/external-chess-rw-compare"); fi
 if [[ "$family" == SCID4 ]]; then
  cargo install --locked --version 0.2.0 scidtopgn-cli --root "$work/scidtopgn"
  extra+=(--scidtopgn "$work/scidtopgn/bin/scidtopgn")

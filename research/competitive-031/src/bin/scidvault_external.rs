@@ -4,7 +4,7 @@ use chessdb::{
     GameId, MoveNumbering,
     metadata::{TextField, TextMatch, PlayerSide, RatingKind},
     query::{self as q, QueryPages},
-    read::{Database as _, OpeningCount, OpeningRows, OpeningStatistics, PreparedOpening, PreparedOpeningExplorer, RecordRead, RecordStream},
+    read::{Database as _, OpeningCount, OpeningRows, OpeningStatistics, PreparedOpening, PreparedOpeningExplorer, RecordBrowse, RecordRead, RecordStream},
     record::{Cancel, Game, Line, Error},
 };
 use gigachess::{Board,Move};
@@ -70,7 +70,7 @@ fn rows_output(count:u64,stats:&q::OpeningStatistics,rows:&q::OpeningRows,board:
     assert_eq!(count,stats.total);assert_eq!(rows.page.exact_total,Some(count));
     json!({"count":count,"ids":ids(&rows.page.ids),"continuations":continuations})
 }
-fn query(path:&Path,dir:&Path,event:&str,reps:usize)->Result<(),Box<dyn std::error::Error>>{
+fn query(path:&Path,dir:&Path,event:&str,reps:usize,certified:bool)->Result<(),Box<dyn std::error::Error>>{
     let c=Cancel::default();let t=Instant::now();let db=Database::open(path,Options::default(),&c)?;let open=ns(t);
     let all=q::Query::new(q::Expr::True);let rq=q::PageRequest::new(25)?.with_total();
     let event_query=q::Query::new(q::Expr::atom(q::RecordAtom::Metadata(q::MetadataAtom::Text{
@@ -80,6 +80,20 @@ fn query(path:&Path,dir:&Path,event:&str,reps:usize)->Result<(),Box<dyn std::err
         side:PlayerSide::White,kind:RatingKind::ELO,min:Some(2500),max:None
     })));
     let mut results=serde_json::Map::new();
+    let mut certificate_ns=0;let mut postings_ns=0;
+    if certified {
+        let t=Instant::now();
+        db.read(&c,|s|s.prepare_reachability_with_workers(16*1024*1024,2))?;
+        certificate_ns=ns(t);
+        let t=Instant::now();
+        db.read(&c,|s|s.prepare_postings(128*1024*1024))?;
+        postings_ns=ns(t);
+    }
+    let browse=sample(reps,||db.read(&c,|s|{
+        let p=s.browse(q::Eligibility::Games,&rq)?;
+        Ok(json!({"count":p.exact_total.unwrap(),"ids":ids(&p.ids)}))
+    }).unwrap());
+    results.insert("browse_all".into(),browse);
     for (label,query) in [("all",all.clone()),("event",event_query),("elo2500",elo)] {
         let r=sample(reps,||db.read(&c,|s|{let p=s.page(&query,&rq,q::Cancellation::default())?;
           Ok(json!({"count":p.exact_total.unwrap(),"ids":ids(&p.ids)}))}).unwrap());
@@ -128,7 +142,7 @@ fn query(path:&Path,dir:&Path,event:&str,reps:usize)->Result<(),Box<dyn std::err
         results.insert(format!("opening_{label}"),opening);
         results.insert(format!("prepared_{label}"),cached);
     }
-    println!("{}",json!({"engine":"scidvault-0.3.1","open_ns":open,"results":results}));
+    println!("{}",json!({"engine":"scidvault-0.3.1","open_ns":open,"certificate_ns":certificate_ns,"postings_ns":postings_ns,"certificate_workers":if certified {2}else{0},"results":results}));
     Ok(())
 }
 fn normalize_entity_ids(game:&mut Game)->Result<u64,Error>{
@@ -199,7 +213,7 @@ fn main()->Result<(),Box<dyn std::error::Error>>{
     let a=std::env::args().collect::<Vec<_>>();
     match a[1].as_str(){
       "decode"=>decode(Path::new(&a[2]),a.get(3).map(String::as_str)==Some("verify")),
-      "query"=>query(Path::new(&a[2]),Path::new(&a[3]),&a[4],a[5].parse()?),
+      "query"=>query(Path::new(&a[2]),Path::new(&a[3]),&a[4],a[5].parse()?,a.get(6).map(String::as_str)==Some("certified")),
       "export"=>export(Path::new(&a[2]),Path::new(&a[3]),&a[4]),
       "semantic"=>semantic(Path::new(&a[2])),
       _=>Err("unknown mode".into())
