@@ -1,0 +1,9 @@
+[workspace]
+[package]
+name = "external-chess-rw-compare"
+version = "0.0.0"
+edition = "2021"
+publish = false
+[dependencies]
+chess-scid-rw = "=1.0.0"
+

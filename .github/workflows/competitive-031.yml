@@ -1,0 +1,37 @@
+name: ScidVault 0.3.1 external workflows
+on:
+  workflow_dispatch:
+    inputs:
+      tier:
+        type: choice
+        options: [smoke, scale]
+        default: smoke
+jobs:
+  compare:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {family: SCID4, count: 25000, tier: smoke, runner: ubuntu-24.04}
+          - {family: SCID5, count: 25000, tier: smoke, runner: ubuntu-24.04}
+          - {family: SCID4, count: 100000, tier: scale, runner: ubuntu-24.04}
+          - {family: SCID5, count: 100000, tier: scale, runner: ubuntu-24.04}
+          - {family: SCID5, count: 1000000, tier: scale, runner: ubuntu-24.04}
+    runs-on: ${{ matrix.runner }}
+    if: ${{ !cancelled() }}
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        if: inputs.tier == matrix.tier
+      - if: inputs.tier == matrix.tier
+        run: rustup toolchain install 1.97.1 --profile minimal && rustup default 1.97.1
+      - if: inputs.tier == matrix.tier
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends cmake tcl-dev tk-dev zstd time
+      - if: inputs.tier == matrix.tier
+        run: bash research/competitive-031/hosted.sh ${{ matrix.family }} ${{ matrix.count }}
+      - if: always() && inputs.tier == matrix.tier
+        uses: actions/upload-artifact@v4
+        with:
+          name: scid-031-${{ matrix.family }}-${{ matrix.count }}
+          path: evidence/
+
