@@ -39,7 +39,7 @@ jobs:
           path: evidence/
 
   brett:
-    if: ${{ github.event_name == 'workflow_dispatch' || github.event.head_commit.message == 'research: freeze Brett 0.3.5 resolved dependency lock; retry only Brett lane' }}
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.tier == 'smoke' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
