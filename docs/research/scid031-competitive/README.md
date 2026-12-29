@@ -36,3 +36,30 @@ Median of three process medians, seven repeated operations per process. Full ord
 Preparation cost quantified, not hidden. Official root/all specialized/lazy filters and indexed metadata avoid scanning equivalent broad records in this corpus; ScidVault still evaluates every active-state row for generic all and ordered metadata queries, and default untrusted exact search validates suffix integrity even if root already matches. Existing ScidVault explicit generation-bound immutable reachability certification can allow prefix/candidate pruning only after verification; it is being benchmarked separately, including its admission cost, with optional SI4 postings. Safe optimization opportunities in the owning driver: fast active count and direct ordered browsing under proven index invariants, leveraging a single prepared explorer instead of 3 replays, certified root and opening prefix membership with exact variant/start/deleted/invalid semantics and bounded memory. Do not discard corruption checks or promise a speedup before actual qualification. No universal superiority claim.
 
 Remaining: SI4 25k, 100k SI4/SI5 and 1M SI5, separate Brett structured decode, and explicit generation certification. This is preliminary evidence, not a production or marketing release gate.
+
+## Independent SI4 25k, same real corpus
+
+Artifact 18171086319, same immutable 2fdb7a8e comparison source, exact 25k original PGN prefix and official SI4 import. All query outputs, continuation counts, ordered IDs and strict full PGN hashes across native/official/scidtopgn matched on every pair.
+
+| Full-fidelity PGN output | ScidVault + PgnVault | Official SCID5.2 | scidtopgn0.2.0 |
+| --- | ---: | ---: | ---: |
+| Full 25k games, open + actual write + flush | 349.48 ms | 463.90 ms | 1,055.80 ms |
+| 100 evenly selected games, open + actual write + flush | 4.876 ms | 14.327 ms | 25.649 ms |
+
+Native full export 1.33x vs official, 3.02x vs scidtopgn; selected 2.94x / 5.26x respectively. All three semantic digests equal, no identical whitespace claim. chess-scid-rw1.0.0 21.267 s full and 108.989 ms selected but omits extra tags; not an equal-fidelity ranking.
+
+Unprepared SI4 root 69.86 ms vs official0.0224 ms; e4 70.72 vs0.3238, Sicilian71.01 vs0.2397. Native root prepared cold incl first read78.15ms vs0.3838 official, e4 81.01 vs0.6547, Sicilian81.14 vs0.3262. Native repeated prepared e4 0.3373 vs0.3650 ms and Sicilian0.0884 vs0.1095 ms, root0.5485 vs0.3694 ms. Native generic all/event/Elo also slower. Raw complete six query and three opening rows retained. Native driver has a public optional legacy postings preparation not used in this baseline; scale run includes it and explicit reachability certification (prep cost separate).
+
+## Brett 0.3.5 structured projection, independent same SI4 corpus
+
+Artifact 18172515344, run52580809248, pinned upstream tag e29a30cff2af9755c4288839c7b9aa5bc7a1e0e5, frozen independent lock 5e075105d9231d4a68d58c7b9145ce981d4f53e2b69cd4ee0818a74da0939a35. Latest Brett tag didn't ship lock, generated exactly once and retained. MIT / MIT. Five process pairs. Both drivers materialize native records, count entire tree and mainline moves, independently verify normalized ordered mainline moves for every game, 25,000 records, 1,648,722 mainline and all moves; exact mainline SHA256 1404c1e42ba4cedd8a06974ab23223d4b9d14b90dbfb5f6b360613763f17373b. Different internal representations/validation; no annotation or roster equality verified in this projection lane. Corpus lacks variations (all-move==mainline count), not a full variation-heavy comparison.
+
+| Metric | ScidVault0.3.1 | Brett0.3.5 |
+| --- | ---: | ---: |
+| Warm fresh-process open median | 1.772 ms | 82.534 ms |
+| Structured decode scan median | 178.245 ms | 3,150.717 ms |
+| Structured decode scan p95 (5 samples) | 181.168 ms | 3,263.533 ms |
+| Peak RSS median | 18.94 MiB | 34.11 MiB |
+| Extra auxiliary files | 0 | 0 |
+
+Native 17.68x scan, 46.57x open; approximately45% less measured process peak RSS, same verified mainline. No claim of identical complete game record or GUI responsiveness. Latest official SCID queries are a separate comparison, not inferred from Brett decode.
