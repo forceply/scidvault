@@ -63,3 +63,42 @@ Artifact 18172515344, run52580809248, pinned upstream tag e29a30cff2af9755c42888
 | Extra auxiliary files | 0 | 0 |
 
 Native 17.68x scan, 46.57x open; approximately45% less measured process peak RSS, same verified mainline. No claim of identical complete game record or GUI responsiveness. Latest official SCID queries are a separate comparison, not inferred from Brett decode.
+
+## Exact real scale: 100k SI4/SI5 and 1M SI5
+
+All three actual scale jobs passed at evidence commit 460baaa7a599a3cb77c9377359aa0db03043febd ([run 52581560485](https://github.com/forceply/scidvault/actions/runs/52581560485)). Raw JSON, platform, original archive/prefix SHA, official database SHA, intermediate query/export receipts and artifact SHA retained. 100k Lichess CC0 exact prefix 99,084,071 bytes, SHA256 d82413b2af91b2716545c71660c6b3610f086fe4d15a00d6407504aa6c425a94. 1M exact prefix 1,006,227,116 bytes, SHA256 2ecb80477066aafb10c27c0d9a68d6b35cf46973a38583f5a98756d91a89b8de. Official native SI5 million database 480,408,169 bytes (SG5 393,924,375; SI5 56,000,000; SN5 30,483,794). No projection, no private data. SI4/SI5 100k 3 pairs; SI5 million 2 pairs. Same host within each pair (100k SI4/million SI5 AMD EPYC7763 4-vCPU runner, 100k SI5 Intel Xeon 6975P-C 4-vCPU runner; do not compare times across hosts as equal machine evidence).
+
+### Full-fidelity PGN workflows, median process open + write + flush
+
+| Corpus / workflow | ScidVault+PgnVault | Official SCID 5.2 | scidtopgn0.2.0 | Native vs official | Native vs scidtopgn |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 100k SI4 full export | 1.728s | 2.426s | 5.328s | 1.40x | 3.08x |
+| 100k SI4 selected 100 | 14.20ms | 48.46ms | 108.08ms | 3.41x | 7.61x |
+| 100k SI5 full export | 1.298s | 1.756s | n/a | 1.35x | n/a |
+| 100k SI5 selected 100 | 9.70ms | 85.41ms | n/a | 8.81x | n/a |
+| 1M SI5 full export | 18.061s | 25.755s | n/a | 1.426x | n/a |
+| 1M SI5 selected 100 | 109.14ms | 1,510.14ms | n/a | 13.84x | n/a |
+
+Complete strict logical parity (ordered starting positions, mainline, whole tree including annotations, roster, extra tags, result) in all equal-fidelity rows and every repeat. Whitespace/PGN byte size not claimed identical. chess-scid-rw1.0.0 output remains incomplete extra tags, SI4 100k full106.31s and selected171.25ms; SI5 100k full83.50s and selected113.43ms. Body and roster parity verified, full digest mismatch; no equivalent full-output speed ranking. Excluded from million due incomplete fidelity already demonstrated.
+
+Peak process RSS full SI4 100k 19.63 MiB native /63.46 official /29.28 scidtopgn; full SI5 100k 19.24/63.41; full SI5 million 96.61/556.49 (82.6% lower native). Million full export p95 max of two samples18.10/25.80s; raw samples retained, no inferential confidence claim. Million selected100 RSS94.55/186.02 MiB. The 13.84x whole-process selected number reflects database opening and cleanup, not 13.84x game decoding: actual internal open97.2ms vs1324.2ms, internal write+flush2.39ms vs3.14ms (1.31x); full internal write+flush17.950s vs24.133s (1.34x). 100k selected likewise includes open. Use the explicit workflows, not an unqualified export-speed or memory claim.
+
+### Exact interactive openings and metadata, cold vs prepared
+
+All generic and certified query paths returned the same full ordered IDs (6 targets), first 25 IDs and exact continuation maps as official, across every actual pair. Generic FEN-numbered position query timed broader public numbering semantics and bypassed native exact specialization; **do not present these raw position numbers as best native query API**. Separate Relative-numbered exact query-only run 52586078207 is in progress; official input corpus is same standard-start and memberships checked against independent official search. Opening API targets below do not depend on the generic position-query numbering choice.
+
+SI4 100k generation certification 269.24ms (two workers, bound16MiB) and optional postings8.26ms (bound128MiB). Event exact native with postings 14.5us vs official871.2us (60.1x), unprepared11.72ms. Metadata Elo native slower; generic all count/first25 and dedicated browse count/first25 remain slower than SCID lazy-filter first page. SI5 optional legacy postings is a no-op: 100k event normal0.562ms vs official1.176ms (2.09x); million event9.974 vs9.178ms (official slightly ahead). Raw values and full ordered semantic receipts retained.
+
+| Opening after choosing target | 100k SI4 native / official ms | 100k SI5 native / official ms | 1M SI5 native / official ms |
+| --- | ---: | ---: | ---: |
+| Root prepared repeat | 2.368 / 2.061 | 1.628 / 1.857 | 19.988 / 28.728 |
+| e4 prepared repeat | 1.605 / 2.085 | 1.195 / 2.015 | 14.019 / 27.532 |
+| Sicilian prepared repeat | 0.433 / 0.926 | 0.286 / 0.950 | 13.036 / 22.531 |
+| Root cold prepare+first, ordinary native | 392.39 / 2.175 | 288.08 / 2.033 | 3973.42 / 30.716 |
+| e4 cold prepare+first, ordinary native | 414.89 / 3.875 | 309.20 / 3.793 | 4154.98 / 50.289 |
+| Sicilian cold prepare+first, ordinary native | 412.26 / 2.277 | 301.56 / 2.269 | 4123.93 / 29.084 |
+| Root prepare+first after certified generation | 26.960 / 2.175 | 20.276 / 2.033 | 260.263 / 30.716 |
+| e4 prepare+first after certified generation | 31.902 / 3.875 | 23.313 / 3.793 | 311.830 / 50.289 |
+| Sicilian prepare+first after certified generation | 27.713 / 2.277 | 20.150 / 2.269 | 258.240 / 29.084 |
+
+SI5 generation certification 190.80ms at100k, 2.786s at million (separate one-time cost). Million already-prepared repeat is 1.44x root,1.96x e4,1.73x Sicilian vs official; initial preparation loses. After generation certificate prep+first still 5–9x slower than official; including certificate is slower again. Prepared count/stats/rows repeatedly materialize matching header statistical facts; owning shared ChessDB-exec/ScidVault design could cache exact immutable aggregate within snapshot-bound prepared result (maintaining all output fields, cancellation, memory bounds, no persisted format change). Existing certified per-record bitmap could support exact active-start root summaries and rank/select once eligibility, error precedence and starting geometry are proven. No source changes or future performance claims.

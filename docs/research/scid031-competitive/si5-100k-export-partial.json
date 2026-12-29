@@ -1,0 +1,830 @@
+{
+  "full": {
+    "raw": [
+      {
+        "native": {
+          "wall_ns": 1302143840,
+          "rss_kib": 19676,
+          "exit": 0,
+          "result": {
+            "bytes": 99297071,
+            "export_and_flush_ns": 1294309714,
+            "open_ns": 5920197,
+            "plies": 6697455,
+            "records": 100000,
+            "source_local_entity_ids_removed": 0
+          },
+          "bytes": 99297071,
+          "sha256": "7be9ed911869cadf597f65979008d1f110b3e17f7592823e3367847cb58ad11f",
+          "semantic_audit": {
+            "wall_ns": 2186395477,
+            "rss_kib": 19676,
+            "exit": 0,
+            "result": {
+              "all_moves": 6697455,
+              "body_sha256": "49256032cad2f58f344967228ae63c2ba8689e1bbe1741bea089063a739c017b",
+              "comments": 1078123,
+              "extra_tags_sha256": "39efc9f4b340ca264dbaa25e2202c1d1874612959530280f45fd4c4f468b095b",
+              "full_sha256": "cc0cc1e2a796de7a33de6296980ef6d943d0d6a2e27a82ccfa90fed11fd57b0b",
+              "mainline_plies": 6697455,
+              "mainline_sha256": "7367a22410cef3bc97a892aac6af2403c097bcbbd01a5692c3ce91c1ff7ed42c",
+              "nags": 273947,
+              "records": 100000,
+              "roster_sha256": "71a3801027683e8337d471b8339e86272c3d4f4c385713798296b4718bfab94c",
+              "variations": 0
+            }
+          }
+        },
+        "official": {
+          "wall_ns": 1755932194,
+          "rss_kib": 65092,
+          "exit": 0,
+          "result": {
+            "records": 100000,
+            "open_ns": 71644000,
+            "export_and_flush_ns": 1668507000,
+            "bytes": 96585551
+          },
+          "bytes": 96585551,
+          "sha256": "d1c8a15e60c24f839d6b99bd173520f55a0cbbb086c0bb0dc3844f16c355d67e",
+          "semantic_audit": {
+            "wall_ns": 2199795774,
+            "rss_kib": 19676,
+            "exit": 0,
+            "result": {
+              "all_moves": 6697455,
+              "body_sha256": "49256032cad2f58f344967228ae63c2ba8689e1bbe1741bea089063a739c017b",
+              "comments": 1078123,
+              "extra_tags_sha256": "39efc9f4b340ca264dbaa25e2202c1d1874612959530280f45fd4c4f468b095b",
+              "full_sha256": "cc0cc1e2a796de7a33de6296980ef6d943d0d6a2e27a82ccfa90fed11fd57b0b",
+              "mainline_plies": 6697455,
+              "mainline_sha256": "7367a22410cef3bc97a892aac6af2403c097bcbbd01a5692c3ce91c1ff7ed42c",
+              "nags": 273947,
+              "records": 100000,
+              "roster_sha256": "71a3801027683e8337d471b8339e86272c3d4f4c385713798296b4718bfab94c",
+              "variations": 0
+            }
+          }
+        },
+        "chess-rw": {
+          "wall_ns": 84156208047,
+          "rss_kib": 60696,
+          "exit": 0,
+          "result": {
+            "records": 100000,
+            "open_ns": 30164803,
+            "export_and_flush_ns": 84120245806,
+            "bytes": 82301278
+          },
+          "bytes": 82301278,
+          "sha256": "e4da14d66acd30995f3eb7d7cc42d73a351000e84d4a0d89c796adcea4fd68ac",
+          "semantic_audit": {
+            "wall_ns": 2043112979,
+            "rss_kib": 19704,
+            "exit": 0,
+            "result": {
+              "all_moves": 6697455,
+              "body_sha256": "49256032cad2f58f344967228ae63c2ba8689e1bbe1741bea089063a739c017b",
+              "comments": 1078123,
+              "extra_tags_sha256": "605feabb772279a179c55fc28898ebe13e957492860127c7f3c355c66f2a6364",
+              "full_sha256": "e29679514d7b49147541c39660ff9b4d46b6d781947f9c6225502db33bb4abfb",
+              "mainline_plies": 6697455,
+              "mainline_sha256": "7367a22410cef3bc97a892aac6af2403c097bcbbd01a5692c3ce91c1ff7ed42c",
+              "nags": 273947,
+              "records": 100000,
+              "roster_sha256": "71a3801027683e8337d471b8339e86272c3d4f4c385713798296b4718bfab94c",
+              "variations": 0
+            }
+          }
+        }
+      },
+      {
+        "official": {
+          "wall_ns": 1746370420,
+          "rss_kib": 64776,
+          "exit": 0,
+          "result": {
+            "records": 100000,
+            "open_ns": 68859000,
+            "export_and_flush_ns": 1662039000,
+            "bytes": 96585551
+          },
+          "bytes": 96585551,
+          "sha256": "d1c8a15e60c24f839d6b99bd173520f55a0cbbb086c0bb0dc3844f16c355d67e",
+          "semantic_audit": {
+            "wall_ns": 2189895811,
+            "rss_kib": 19704,
+            "exit": 0,
+            "result": {
+              "all_moves": 6697455,
+              "body_sha256": "49256032cad2f58f344967228ae63c2ba8689e1bbe1741bea089063a739c017b",
+              "comments": 1078123,
+              "extra_tags_sha256": "39efc9f4b340ca264dbaa25e2202c1d1874612959530280f45fd4c4f468b095b",
+              "full_sha256": "cc0cc1e2a796de7a33de6296980ef6d943d0d6a2e27a82ccfa90fed11fd57b0b",
+              "mainline_plies": 6697455,
+              "mainline_sha256": "7367a22410cef3bc97a892aac6af2403c097bcbbd01a5692c3ce91c1ff7ed42c",
+              "nags": 273947,
+              "records": 100000,
+              "roster_sha256": "71a3801027683e8337d471b8339e86272c3d4f4c385713798296b4718bfab94c",
+              "variations": 0
+            }
+          }
+        },
+        "chess-rw": {
+          "wall_ns": 83290342140,
+          "rss_kib": 60696,
+          "exit": 0,
+          "result": {
+            "records": 100000,
+            "open_ns": 30250194,
+            "export_and_flush_ns": 83254264547,
+            "bytes": 82301278
+          },
+          "bytes": 82301278,
+          "sha256": "e4da14d66acd30995f3eb7d7cc42d73a351000e84d4a0d89c796adcea4fd68ac",
+          "semantic_audit": {
+            "wall_ns": 2026465818,
+            "rss_kib": 19704,
+            "exit": 0,
+            "result": {
+              "all_moves": 6697455,
+              "body_sha256": "49256032cad2f58f344967228ae63c2ba8689e1bbe1741bea089063a739c017b",
+              "comments": 1078123,
+              "extra_tags_sha256": "605feabb772279a179c55fc28898ebe13e957492860127c7f3c355c66f2a6364",
+              "full_sha256": "e29679514d7b49147541c39660ff9b4d46b6d781947f9c6225502db33bb4abfb",
+              "mainline_plies": 6697455,
+              "mainline_sha256": "7367a22410cef3bc97a892aac6af2403c097bcbbd01a5692c3ce91c1ff7ed42c",
+              "nags": 273947,
+              "records": 100000,
+              "roster_sha256": "71a3801027683e8337d471b8339e86272c3d4f4c385713798296b4718bfab94c",
+              "variations": 0
+            }
+          }
+        },
+        "native": {
+          "wall_ns": 1293350425,
+          "rss_kib": 19704,
+          "exit": 0,
+          "result": {
+            "bytes": 99297071,
+            "export_and_flush_ns": 1284604673,
+            "open_ns": 6559031,
+            "plies": 6697455,
+            "records": 100000,
+            "source_local_entity_ids_removed": 0
+          },
+          "bytes": 99297071,
+          "sha256": "7be9ed911869cadf597f65979008d1f110b3e17f7592823e3367847cb58ad11f",
+          "semantic_audit": {
+            "wall_ns": 2176965044,
+            "rss_kib": 19704,
+            "exit": 0,
+            "result": {
+              "all_moves": 6697455,
+              "body_sha256": "49256032cad2f58f344967228ae63c2ba8689e1bbe1741bea089063a739c017b",
+              "comments": 1078123,
+              "extra_tags_sha256": "39efc9f4b340ca264dbaa25e2202c1d1874612959530280f45fd4c4f468b095b",
+              "full_sha256": "cc0cc1e2a796de7a33de6296980ef6d943d0d6a2e27a82ccfa90fed11fd57b0b",
+              "mainline_plies": 6697455,
+              "mainline_sha256": "7367a22410cef3bc97a892aac6af2403c097bcbbd01a5692c3ce91c1ff7ed42c",
+              "nags": 273947,
+              "records": 100000,
+              "roster_sha256": "71a3801027683e8337d471b8339e86272c3d4f4c385713798296b4718bfab94c",
+              "variations": 0
+            }
+          }
+        }
+      },
+      {
+        "chess-rw": {
+          "wall_ns": 83500622208,
+          "rss_kib": 60696,
+          "exit": 0,
+          "result": {
+            "records": 100000,
+            "open_ns": 29893203,
+            "export_and_flush_ns": 83464806490,
+            "bytes": 82301278
+          },
+          "bytes": 82301278,
+          "sha256": "e4da14d66acd30995f3eb7d7cc42d73a351000e84d4a0d89c796adcea4fd68ac",
+          "semantic_audit": {
+            "wall_ns": 2044190464,
+            "rss_kib": 19704,
+            "exit": 0,
+            "result": {
+              "all_moves": 6697455,
+              "body_sha256": "49256032cad2f58f344967228ae63c2ba8689e1bbe1741bea089063a739c017b",
+              "comments": 1078123,
+              "extra_tags_sha256": "605feabb772279a179c55fc28898ebe13e957492860127c7f3c355c66f2a6364",
+              "full_sha256": "e29679514d7b49147541c39660ff9b4d46b6d781947f9c6225502db33bb4abfb",
+              "mainline_plies": 6697455,
+              "mainline_sha256": "7367a22410cef3bc97a892aac6af2403c097bcbbd01a5692c3ce91c1ff7ed42c",
+              "nags": 273947,
+              "records": 100000,
+              "roster_sha256": "71a3801027683e8337d471b8339e86272c3d4f4c385713798296b4718bfab94c",
+              "variations": 0
+            }
+          }
+        },
+        "native": {
+          "wall_ns": 1298357075,
+          "rss_kib": 19704,
+          "exit": 0,
+          "result": {
+            "bytes": 99297071,
+            "export_and_flush_ns": 1289643299,
+            "open_ns": 6867295,
+            "plies": 6697455,
+            "records": 100000,
+            "source_local_entity_ids_removed": 0
+          },
+          "bytes": 99297071,
+          "sha256": "7be9ed911869cadf597f65979008d1f110b3e17f7592823e3367847cb58ad11f",
+          "semantic_audit": {
+            "wall_ns": 2191271886,
+            "rss_kib": 19704,
+            "exit": 0,
+            "result": {
+              "all_moves": 6697455,
+              "body_sha256": "49256032cad2f58f344967228ae63c2ba8689e1bbe1741bea089063a739c017b",
+              "comments": 1078123,
+              "extra_tags_sha256": "39efc9f4b340ca264dbaa25e2202c1d1874612959530280f45fd4c4f468b095b",
+              "full_sha256": "cc0cc1e2a796de7a33de6296980ef6d943d0d6a2e27a82ccfa90fed11fd57b0b",
+              "mainline_plies": 6697455,
+              "mainline_sha256": "7367a22410cef3bc97a892aac6af2403c097bcbbd01a5692c3ce91c1ff7ed42c",
+              "nags": 273947,
+              "records": 100000,
+              "roster_sha256": "71a3801027683e8337d471b8339e86272c3d4f4c385713798296b4718bfab94c",
+              "variations": 0
+            }
+          }
+        },
+        "official": {
+          "wall_ns": 1763778116,
+          "rss_kib": 64928,
+          "exit": 0,
+          "result": {
+            "records": 100000,
+            "open_ns": 70752000,
+            "export_and_flush_ns": 1676384000,
+            "bytes": 96585551
+          },
+          "bytes": 96585551,
+          "sha256": "d1c8a15e60c24f839d6b99bd173520f55a0cbbb086c0bb0dc3844f16c355d67e",
+          "semantic_audit": {
+            "wall_ns": 2207414739,
+            "rss_kib": 19704,
+            "exit": 0,
+            "result": {
+              "all_moves": 6697455,
+              "body_sha256": "49256032cad2f58f344967228ae63c2ba8689e1bbe1741bea089063a739c017b",
+              "comments": 1078123,
+              "extra_tags_sha256": "39efc9f4b340ca264dbaa25e2202c1d1874612959530280f45fd4c4f468b095b",
+              "full_sha256": "cc0cc1e2a796de7a33de6296980ef6d943d0d6a2e27a82ccfa90fed11fd57b0b",
+              "mainline_plies": 6697455,
+              "mainline_sha256": "7367a22410cef3bc97a892aac6af2403c097bcbbd01a5692c3ce91c1ff7ed42c",
+              "nags": 273947,
+              "records": 100000,
+              "roster_sha256": "71a3801027683e8337d471b8339e86272c3d4f4c385713798296b4718bfab94c",
+              "variations": 0
+            }
+          }
+        }
+      }
+    ],
+    "comparisons": {
+      "native": {
+        "semantic_parity": [
+          true,
+          true,
+          true
+        ],
+        "domains": {
+          "mainline_sha256": [
+            true,
+            true,
+            true
+          ],
+          "body_sha256": [
+            true,
+            true,
+            true
+          ],
+          "roster_sha256": [
+            true,
+            true,
+            true
+          ],
+          "extra_tags_sha256": [
+            true,
+            true,
+            true
+          ],
+          "full_sha256": [
+            true,
+            true,
+            true
+          ]
+        },
+        "wall": {
+          "median_ns": 1298357075,
+          "p95_ns": 1302143840,
+          "n": 3
+        }
+      },
+      "official": {
+        "semantic_parity": [
+          true,
+          true,
+          true
+        ],
+        "domains": {
+          "mainline_sha256": [
+            true,
+            true,
+            true
+          ],
+          "body_sha256": [
+            true,
+            true,
+            true
+          ],
+          "roster_sha256": [
+            true,
+            true,
+            true
+          ],
+          "extra_tags_sha256": [
+            true,
+            true,
+            true
+          ],
+          "full_sha256": [
+            true,
+            true,
+            true
+          ]
+        },
+        "wall": {
+          "median_ns": 1755932194,
+          "p95_ns": 1763778116,
+          "n": 3
+        }
+      },
+      "chess-rw": {
+        "semantic_parity": [
+          false,
+          false,
+          false
+        ],
+        "domains": {
+          "mainline_sha256": [
+            true,
+            true,
+            true
+          ],
+          "body_sha256": [
+            true,
+            true,
+            true
+          ],
+          "roster_sha256": [
+            true,
+            true,
+            true
+          ],
+          "extra_tags_sha256": [
+            false,
+            false,
+            false
+          ],
+          "full_sha256": [
+            false,
+            false,
+            false
+          ]
+        },
+        "wall": {
+          "median_ns": 83500622208,
+          "p95_ns": 84156208047,
+          "n": 3
+        }
+      }
+    }
+  },
+  "selected100": {
+    "raw": [
+      {
+        "native": {
+          "wall_ns": 9955284,
+          "rss_kib": 19704,
+          "exit": 0,
+          "result": {
+            "bytes": 94877,
+            "export_and_flush_ns": 1642768,
+            "open_ns": 6839137,
+            "plies": 6480,
+            "records": 100,
+            "source_local_entity_ids_removed": 0
+          },
+          "bytes": 94877,
+          "sha256": "8f893b1165df30b522197dabafeb67d4873aab13cf02ed73f012d4961f458b78",
+          "semantic_audit": {
+            "wall_ns": 4003994,
+            "rss_kib": 19704,
+            "exit": 0,
+            "result": {
+              "all_moves": 6480,
+              "body_sha256": "b4650aea1d90dd4e437be2b4319abd8d7ab6bba8192eb4769215a482282848e3",
+              "comments": 914,
+              "extra_tags_sha256": "0c8f496208a6d531759ff65762b95b312533311e6ef988500783785b348d8dcd",
+              "full_sha256": "4c2640fe02c1b3f5f5ee544c0a4860e6bec6fc7af13ee693832b58c06ab5d6ae",
+              "mainline_plies": 6480,
+              "mainline_sha256": "c0f5c919bbc2d59defa8bd137c18cc451583829c66fd2c3bbe0b1f773ae61594",
+              "nags": 242,
+              "records": 100,
+              "roster_sha256": "9a72f5890f38955acd36d8116c90e0d5a5aaf4e8e5d041b52bbcc146174a655a",
+              "variations": 0
+            }
+          }
+        },
+        "official": {
+          "wall_ns": 85532922,
+          "rss_kib": 33216,
+          "exit": 0,
+          "result": {
+            "records": 100,
+            "open_ns": 70875000,
+            "export_and_flush_ns": 2312000,
+            "bytes": 92351
+          },
+          "bytes": 92351,
+          "sha256": "825ddd7a39c294de158c6ac8030879333391497b48bec8e66a80d68134672ced",
+          "semantic_audit": {
+            "wall_ns": 3669945,
+            "rss_kib": 19704,
+            "exit": 0,
+            "result": {
+              "all_moves": 6480,
+              "body_sha256": "b4650aea1d90dd4e437be2b4319abd8d7ab6bba8192eb4769215a482282848e3",
+              "comments": 914,
+              "extra_tags_sha256": "0c8f496208a6d531759ff65762b95b312533311e6ef988500783785b348d8dcd",
+              "full_sha256": "4c2640fe02c1b3f5f5ee544c0a4860e6bec6fc7af13ee693832b58c06ab5d6ae",
+              "mainline_plies": 6480,
+              "mainline_sha256": "c0f5c919bbc2d59defa8bd137c18cc451583829c66fd2c3bbe0b1f773ae61594",
+              "nags": 242,
+              "records": 100,
+              "roster_sha256": "9a72f5890f38955acd36d8116c90e0d5a5aaf4e8e5d041b52bbcc146174a655a",
+              "variations": 0
+            }
+          }
+        },
+        "chess-rw": {
+          "wall_ns": 117769086,
+          "rss_kib": 60696,
+          "exit": 0,
+          "result": {
+            "records": 100,
+            "open_ns": 30070578,
+            "export_and_flush_ns": 82977161,
+            "bytes": 77760
+          },
+          "bytes": 77760,
+          "sha256": "453b54bd1cbbdfcc14816989a095ec629a6eafba0f9c7baa7248c62a5a1e4ee6",
+          "semantic_audit": {
+            "wall_ns": 3466676,
+            "rss_kib": 19704,
+            "exit": 0,
+            "result": {
+              "all_moves": 6480,
+              "body_sha256": "b4650aea1d90dd4e437be2b4319abd8d7ab6bba8192eb4769215a482282848e3",
+              "comments": 914,
+              "extra_tags_sha256": "07db6f169894264529b1aac825acf749b11aa8c3f429811259ac041cb50ac9c8",
+              "full_sha256": "69cf5f6be498d9c1386e85d549e8bfe08380c8dc3d70377113ece72dc68e9be5",
+              "mainline_plies": 6480,
+              "mainline_sha256": "c0f5c919bbc2d59defa8bd137c18cc451583829c66fd2c3bbe0b1f773ae61594",
+              "nags": 242,
+              "records": 100,
+              "roster_sha256": "9a72f5890f38955acd36d8116c90e0d5a5aaf4e8e5d041b52bbcc146174a655a",
+              "variations": 0
+            }
+          }
+        }
+      },
+      {
+        "official": {
+          "wall_ns": 85410717,
+          "rss_kib": 33004,
+          "exit": 0,
+          "result": {
+            "records": 100,
+            "open_ns": 70775000,
+            "export_and_flush_ns": 2255000,
+            "bytes": 92351
+          },
+          "bytes": 92351,
+          "sha256": "825ddd7a39c294de158c6ac8030879333391497b48bec8e66a80d68134672ced",
+          "semantic_audit": {
+            "wall_ns": 3660384,
+            "rss_kib": 19704,
+            "exit": 0,
+            "result": {
+              "all_moves": 6480,
+              "body_sha256": "b4650aea1d90dd4e437be2b4319abd8d7ab6bba8192eb4769215a482282848e3",
+              "comments": 914,
+              "extra_tags_sha256": "0c8f496208a6d531759ff65762b95b312533311e6ef988500783785b348d8dcd",
+              "full_sha256": "4c2640fe02c1b3f5f5ee544c0a4860e6bec6fc7af13ee693832b58c06ab5d6ae",
+              "mainline_plies": 6480,
+              "mainline_sha256": "c0f5c919bbc2d59defa8bd137c18cc451583829c66fd2c3bbe0b1f773ae61594",
+              "nags": 242,
+              "records": 100,
+              "roster_sha256": "9a72f5890f38955acd36d8116c90e0d5a5aaf4e8e5d041b52bbcc146174a655a",
+              "variations": 0
+            }
+          }
+        },
+        "chess-rw": {
+          "wall_ns": 113241485,
+          "rss_kib": 60696,
+          "exit": 0,
+          "result": {
+            "records": 100,
+            "open_ns": 28794913,
+            "export_and_flush_ns": 80370569,
+            "bytes": 77760
+          },
+          "bytes": 77760,
+          "sha256": "453b54bd1cbbdfcc14816989a095ec629a6eafba0f9c7baa7248c62a5a1e4ee6",
+          "semantic_audit": {
+            "wall_ns": 3504665,
+            "rss_kib": 19704,
+            "exit": 0,
+            "result": {
+              "all_moves": 6480,
+              "body_sha256": "b4650aea1d90dd4e437be2b4319abd8d7ab6bba8192eb4769215a482282848e3",
+              "comments": 914,
+              "extra_tags_sha256": "07db6f169894264529b1aac825acf749b11aa8c3f429811259ac041cb50ac9c8",
+              "full_sha256": "69cf5f6be498d9c1386e85d549e8bfe08380c8dc3d70377113ece72dc68e9be5",
+              "mainline_plies": 6480,
+              "mainline_sha256": "c0f5c919bbc2d59defa8bd137c18cc451583829c66fd2c3bbe0b1f773ae61594",
+              "nags": 242,
+              "records": 100,
+              "roster_sha256": "9a72f5890f38955acd36d8116c90e0d5a5aaf4e8e5d041b52bbcc146174a655a",
+              "variations": 0
+            }
+          }
+        },
+        "native": {
+          "wall_ns": 9144815,
+          "rss_kib": 19704,
+          "exit": 0,
+          "result": {
+            "bytes": 94877,
+            "export_and_flush_ns": 1661278,
+            "open_ns": 6312680,
+            "plies": 6480,
+            "records": 100,
+            "source_local_entity_ids_removed": 0
+          },
+          "bytes": 94877,
+          "sha256": "8f893b1165df30b522197dabafeb67d4873aab13cf02ed73f012d4961f458b78",
+          "semantic_audit": {
+            "wall_ns": 3242066,
+            "rss_kib": 19704,
+            "exit": 0,
+            "result": {
+              "all_moves": 6480,
+              "body_sha256": "b4650aea1d90dd4e437be2b4319abd8d7ab6bba8192eb4769215a482282848e3",
+              "comments": 914,
+              "extra_tags_sha256": "0c8f496208a6d531759ff65762b95b312533311e6ef988500783785b348d8dcd",
+              "full_sha256": "4c2640fe02c1b3f5f5ee544c0a4860e6bec6fc7af13ee693832b58c06ab5d6ae",
+              "mainline_plies": 6480,
+              "mainline_sha256": "c0f5c919bbc2d59defa8bd137c18cc451583829c66fd2c3bbe0b1f773ae61594",
+              "nags": 242,
+              "records": 100,
+              "roster_sha256": "9a72f5890f38955acd36d8116c90e0d5a5aaf4e8e5d041b52bbcc146174a655a",
+              "variations": 0
+            }
+          }
+        }
+      },
+      {
+        "chess-rw": {
+          "wall_ns": 113427178,
+          "rss_kib": 60692,
+          "exit": 0,
+          "result": {
+            "records": 100,
+            "open_ns": 29144920,
+            "export_and_flush_ns": 80548117,
+            "bytes": 77760
+          },
+          "bytes": 77760,
+          "sha256": "453b54bd1cbbdfcc14816989a095ec629a6eafba0f9c7baa7248c62a5a1e4ee6",
+          "semantic_audit": {
+            "wall_ns": 3574608,
+            "rss_kib": 19704,
+            "exit": 0,
+            "result": {
+              "all_moves": 6480,
+              "body_sha256": "b4650aea1d90dd4e437be2b4319abd8d7ab6bba8192eb4769215a482282848e3",
+              "comments": 914,
+              "extra_tags_sha256": "07db6f169894264529b1aac825acf749b11aa8c3f429811259ac041cb50ac9c8",
+              "full_sha256": "69cf5f6be498d9c1386e85d549e8bfe08380c8dc3d70377113ece72dc68e9be5",
+              "mainline_plies": 6480,
+              "mainline_sha256": "c0f5c919bbc2d59defa8bd137c18cc451583829c66fd2c3bbe0b1f773ae61594",
+              "nags": 242,
+              "records": 100,
+              "roster_sha256": "9a72f5890f38955acd36d8116c90e0d5a5aaf4e8e5d041b52bbcc146174a655a",
+              "variations": 0
+            }
+          }
+        },
+        "native": {
+          "wall_ns": 9696917,
+          "rss_kib": 19704,
+          "exit": 0,
+          "result": {
+            "bytes": 94877,
+            "export_and_flush_ns": 1791249,
+            "open_ns": 6586088,
+            "plies": 6480,
+            "records": 100,
+            "source_local_entity_ids_removed": 0
+          },
+          "bytes": 94877,
+          "sha256": "8f893b1165df30b522197dabafeb67d4873aab13cf02ed73f012d4961f458b78",
+          "semantic_audit": {
+            "wall_ns": 3287405,
+            "rss_kib": 19704,
+            "exit": 0,
+            "result": {
+              "all_moves": 6480,
+              "body_sha256": "b4650aea1d90dd4e437be2b4319abd8d7ab6bba8192eb4769215a482282848e3",
+              "comments": 914,
+              "extra_tags_sha256": "0c8f496208a6d531759ff65762b95b312533311e6ef988500783785b348d8dcd",
+              "full_sha256": "4c2640fe02c1b3f5f5ee544c0a4860e6bec6fc7af13ee693832b58c06ab5d6ae",
+              "mainline_plies": 6480,
+              "mainline_sha256": "c0f5c919bbc2d59defa8bd137c18cc451583829c66fd2c3bbe0b1f773ae61594",
+              "nags": 242,
+              "records": 100,
+              "roster_sha256": "9a72f5890f38955acd36d8116c90e0d5a5aaf4e8e5d041b52bbcc146174a655a",
+              "variations": 0
+            }
+          }
+        },
+        "official": {
+          "wall_ns": 84391035,
+          "rss_kib": 33256,
+          "exit": 0,
+          "result": {
+            "records": 100,
+            "open_ns": 70368000,
+            "export_and_flush_ns": 2306000,
+            "bytes": 92351
+          },
+          "bytes": 92351,
+          "sha256": "825ddd7a39c294de158c6ac8030879333391497b48bec8e66a80d68134672ced",
+          "semantic_audit": {
+            "wall_ns": 3676655,
+            "rss_kib": 19704,
+            "exit": 0,
+            "result": {
+              "all_moves": 6480,
+              "body_sha256": "b4650aea1d90dd4e437be2b4319abd8d7ab6bba8192eb4769215a482282848e3",
+              "comments": 914,
+              "extra_tags_sha256": "0c8f496208a6d531759ff65762b95b312533311e6ef988500783785b348d8dcd",
+              "full_sha256": "4c2640fe02c1b3f5f5ee544c0a4860e6bec6fc7af13ee693832b58c06ab5d6ae",
+              "mainline_plies": 6480,
+              "mainline_sha256": "c0f5c919bbc2d59defa8bd137c18cc451583829c66fd2c3bbe0b1f773ae61594",
+              "nags": 242,
+              "records": 100,
+              "roster_sha256": "9a72f5890f38955acd36d8116c90e0d5a5aaf4e8e5d041b52bbcc146174a655a",
+              "variations": 0
+            }
+          }
+        }
+      }
+    ],
+    "comparisons": {
+      "native": {
+        "semantic_parity": [
+          true,
+          true,
+          true
+        ],
+        "domains": {
+          "mainline_sha256": [
+            true,
+            true,
+            true
+          ],
+          "body_sha256": [
+            true,
+            true,
+            true
+          ],
+          "roster_sha256": [
+            true,
+            true,
+            true
+          ],
+          "extra_tags_sha256": [
+            true,
+            true,
+            true
+          ],
+          "full_sha256": [
+            true,
+            true,
+            true
+          ]
+        },
+        "wall": {
+          "median_ns": 9696917,
+          "p95_ns": 9955284,
+          "n": 3
+        }
+      },
+      "official": {
+        "semantic_parity": [
+          true,
+          true,
+          true
+        ],
+        "domains": {
+          "mainline_sha256": [
+            true,
+            true,
+            true
+          ],
+          "body_sha256": [
+            true,
+            true,
+            true
+          ],
+          "roster_sha256": [
+            true,
+            true,
+            true
+          ],
+          "extra_tags_sha256": [
+            true,
+            true,
+            true
+          ],
+          "full_sha256": [
+            true,
+            true,
+            true
+          ]
+        },
+        "wall": {
+          "median_ns": 85410717,
+          "p95_ns": 85532922,
+          "n": 3
+        }
+      },
+      "chess-rw": {
+        "semantic_parity": [
+          false,
+          false,
+          false
+        ],
+        "domains": {
+          "mainline_sha256": [
+            true,
+            true,
+            true
+          ],
+          "body_sha256": [
+            true,
+            true,
+            true
+          ],
+          "roster_sha256": [
+            true,
+            true,
+            true
+          ],
+          "extra_tags_sha256": [
+            false,
+            false,
+            false
+          ],
+          "full_sha256": [
+            false,
+            false,
+            false
+          ]
+        },
+        "wall": {
+          "median_ns": 113427178,
+          "p95_ns": 117769086,
+          "n": 3
+        }
+      }
+    }
+  }
+}
